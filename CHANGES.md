@@ -277,3 +277,34 @@ Deployed 10:59 PM CT (d9acf8ccd), redeployed 11:21 PM CT (0c392ada6, guest suffi
   www, and all 7 legal pages; /ads.txt and www/ads.txt 200 text/plain with the exact line, cf-cache-status DYNAMIC
   (no stale Cloudflare 404); /commit.txt = 6327767e0.
 - Note: GIT_COMMIT is a build arg (baked into static/commit.txt), so it must be set in .env before the build.
+
+## 2026-11-28 (~9:45-10:30 AM CT) Caps earned by playing (OPE-11), LIVE
+
+- Asked by Michael 9:43 AM CT ("add a way to earn caps"). Commit 5456cdce9, deployed ~10:05 AM CT.
+- Rules (shop-api/src/caps.js, revision 1; also served at /api-shop/public/caps/rules), per finished game of 60 s or
+  more by a signed-in player, credited automatically through the ledger (ref `caps:game:<game>:<user>`, once):
+  - played 100 + 20 per full minute (max 30 min = 600) + win 300, times: public 1x, ranked 1.25x (rated ranked games
+    only, from the ranked release), private 0.5x, singleplayer 0.25x.
+  - Daily cap per Central-time day: 3,000 Caps from games, of which at most 600 from singleplayer.
+  - First win of the day: +500 for the first victory in a public, ranked or private multiplayer game (outside the cap).
+  - Level rewards: +150 per level reached, +1,000 extra at every 10th level (once per level per account).
+  - Games under 60 s pay nothing. Earning starts with games finished after the deploy (no back pay; levels already
+    held before the deploy pay nothing).
+  - Typical 15 min public game: 400 Caps (loss) or 700 (win), +500 on the first win of the day. Store Caps prices
+    are 45x Plutonium: 3,375 (cheapest effects) about 5-8 games, 4,500 about 7-10, 9,000 about 15-20, 18,000 about
+    30-40, 45,000-49,500 about 80-100 games and at least 15 days at the daily cap.
+- Anti-farm: single-player uploads come from the browser, so they are now always scored as Singleplayer whatever
+  gameType they claim (this also fixes XP: a forged "Public" upload used to earn 1x XP).
+- UI: the end-of-game XP panel shows a "Caps earned" row (+N Caps, "Added"), from `rewards` in
+  /users/@me/xp/:gameId (all marked claimed, no claim step). Account page shows "Caps from games today: X / 3,000"
+  and whether the first-win bonus is still available (`player.caps` in /users/@me).
+- DB: game_players gains caps_game, caps_total, caps_day, caps_json (added on startup by ALTER, idempotent).
+- Tests: shop-api 16/16 (new test/caps.test.js); vitest GameXpRewards + AccountModal suites 62/62; tsc clean.
+- Backups: images `openfront-app:backup-pre-caps-20261128`, `openlinkd-shop:backup-pre-caps-20261128`, DB copy
+  /opt/stacks/openfront-backups/backup-pre-caps-20261128.db. Rollback: tag back to :local, GIT_COMMIT=6327767e0,
+  build-free `up -d` (the new columns are harmless to the old code).
+- Verified live: OL_StatsTest played a real 103 s solo game, got exactly 30 Caps (ledger caps:game:atJkywEvZ), the
+  account page and the end-of-game panel (real component, real server answer) show it on desktop and mobile, and a
+  Caps purchase through the store UI (Effects, Ember Wake 3,375 Caps, Confirm) succeeded and debited 3,375.
+  The temporary 4,470 test Caps grant (ref testcaps:grant:20261128), the purchase and the flare were removed; the
+  account keeps only the 30 Caps it earned. Screenshots: /workspace/openlinkd/caps/shots (box).
