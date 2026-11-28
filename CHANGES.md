@@ -190,3 +190,37 @@ Deployed ~10:10 PM CT (f0309670a), final deploy 10:30 PM CT (fe0cfd3ae, includes
   openlinkd-shop:backup-pre-auditfix-20261127 openlinkd-shop:local && sudo cp
   /root/openfront-env-backup-pre-auditfix-20261127 .env && sudo chmod 600 .env &&
   docker compose -f compose.yaml -f compose.shop.yaml up -d`
+
+## 2026-11-27 (~10:40-11:35 PM CT) Stats, profiles, leaderboard, XP; account usernames enforced, LIVE
+Deployed 10:59 PM CT (d9acf8ccd), redeployed 11:21 PM CT (0c392ada6, guest suffix fix). commit.txt = 0c392ada6.
+- shop-api `src/stats.js`: every archived game record (multiplayer and singleplayer) is attributed to signed-in
+  players by `players[].persistentID` (= users.id, the JWT sub). Tables `game_players` (one row per game and
+  user) and `game_processed`; processing is idempotent and runs at store time plus a startup backfill.
+  Backfill: the 2 records already stored belong to guest test players, so nothing could be attributed.
+- New routes (client zod schemas): /public/player/:id, /public/player/:id/games (cursor paging, ffa/team/hvn
+  and public/private/singleplayer filters), /public/player/:id/progress, /player/:id, /public/progression/config,
+  /users/@me/xp/:gameId, /users/@me/ffa_rating/:gameId, /users/@me/ffa_rank_position, /leaderboard/ranked
+  (50 per page, 20 pages), POST /users/@me/prestige (409, prestige is off), /internal/username-taken (API key).
+  /users/@me carries `progress`. Public reads limited to 240/min per IP.
+- XP: 25 per finished game + 5 per full minute (max 30 min) + 100 for a win; public x1, private x0.75,
+  singleplayer x0.5; games under 60 s give none. Level L costs 100 + 20*(L-1) XP, levels 1-100.
+- FFA Elo: start 1000, K 32, scored against the mean rating of the other signed-in humans (1000 if none).
+  Only public/private FFA games with a result count; first 3 games show as calibrating. No tiers or seasons.
+- Leaderboard: tabs "Players" (wins and games, public and private) and "FFA Elo". Clans, tribes and 2v2 tabs hidden.
+- Usernames: a signed-in player always plays under their account username. The name control shows it locked
+  (no free text, no random button) and Worker.ts replaces the join name with the /users/@me usernameBase for
+  the verified JWT, so a client cannot spoof it. A guest whose name is a registered username is renamed
+  "<name> guest" (a space is never in an account name and stays inside the wire charset; the first deploy
+  used "(guest)", which clients could not parse, fixed at 11:21 PM CT). Fails open if the shop is down.
+  Clan tags unchanged.
+- Verified live with Playwright (desktop and mobile), fresh account OL_StatsTest (agent inbox, real Brevo
+  verification mail): 2 public FFA games and 1 solo game show in account and profile stats, games and
+  progression (75 XP), and the Players leaderboard; guest "OL_StatsTest" joined as "OL_StatsTest guest".
+  Tests: shop-api node tests 12/12, vitest AccountNames, OpenlinkdStatsContract, UsernameAccountLock,
+  LeaderboardModal and related suites pass; tsc clean.
+- Backups: images `openfront-app:backup-pre-stats-20261127`, `openlinkd-shop:backup-pre-stats-20261127`;
+  DB copy `/data/shop-backup-pre-stats-20261127.db` in the shop-data volume.
+- Rollback: `docker tag openfront-app:backup-pre-stats-20261127 openfront-app:local && docker tag
+  openlinkd-shop:backup-pre-stats-20261127 openlinkd-shop:local`, set GIT_COMMIT in .env back to
+  56a1ac787, then `docker compose -f compose.yaml -f compose.shop.yaml up -d`. The new tables are ignored by
+  the old shop-api; restoring the DB copy is optional (it would drop accounts and stats made after 10:59 PM CT).
