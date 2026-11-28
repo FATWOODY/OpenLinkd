@@ -13,6 +13,7 @@ import {
   type PaymentsCheckoutRequest,
   type PaymentsCheckoutResult,
 } from "./Api";
+import { selfHostedShop } from "./ApiBase";
 import {
   desktopPlayBilling,
   isDesktopShell,
@@ -540,7 +541,7 @@ async function runPurchase(
   // OPENLINKD: the web rail is PayPal (self-hosted shop API), not Stripe.
   // Plutonium packs and custom amounts open PayPal's buttons in place; the
   // only subscription is OPENLINKD Supporter, sold from its own panel.
-  if (provider === "stripe") {
+  if (provider === "stripe" && selfHostedShop()) {
     if (request.kind === "subscription_tier") {
       return error("Subscriptions are sold as OPENLINKD Supporter.");
     }

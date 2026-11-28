@@ -18,7 +18,9 @@ import {
   getUserMe,
   invalidateUserMe,
 } from "./Api";
+import { selfHostedShop } from "./ApiBase";
 import {
+  googleLogin,
   linkGoogle,
   logOut,
   reauthAfterPortalChange,
@@ -96,7 +98,6 @@ let accountOpenings = 0;
 
 // OPENLINKD: sign-in is email + unique username + password, plus email magic
 // links. No Discord / Google / Steam identities.
-const OPENLINKD_EMAIL_ONLY = true;
 const AUTH_MESSAGES: Record<string, string> = {
   invalid_credentials: "Wrong username/email or password.",
   email_unverified:
@@ -868,7 +869,7 @@ export class AccountModal extends BaseModal {
   // already linked, otherwise the button to link one.
   private renderGoogleLink(): TemplateResult {
     // OPENLINKD: accounts are email + username + password only.
-    if (OPENLINKD_EMAIL_ONLY) return html``;
+    if (selfHostedShop()) return html``;
     const google = this.userMeResponse?.user?.google;
     if (google) {
       const label = google.email
@@ -1055,7 +1056,33 @@ export class AccountModal extends BaseModal {
           ${this.renderLoginError()}
 
           <div class="space-y-6">
-            ${this.renderPasswordForms()}
+            ${
+              selfHostedShop()
+                ? this.renderPasswordForms()
+                : html`
+                    <!-- Google Login Button (Google brand guidelines: white surface,
+                 dark text, the multicolor "G" mark) -->
+                    <button
+                      @click="${this.handleGoogleLogin}"
+                      class="w-full px-6 py-4 text-[#1f1f1f] bg-white hover:bg-[#f7f8f8] border border-[#dadce0] rounded-xl focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#4285F4] transition-colors duration-200 flex items-center justify-center gap-3 group relative overflow-hidden shadow-lg"
+                    >
+                      <img
+                        src=${assetUrl("images/GoogleLogo.svg")}
+                        alt=${translateText("account_modal.google_alt")}
+                        class="w-6 h-6 relative z-10"
+                      />
+                      <span class="font-bold relative z-10 tracking-wide"
+                        >${
+                          viaBrowser
+                            ? translateText(
+                                "account_modal.desktop_login_google",
+                              )
+                            : translateText("main.login_google")
+                        }</span
+                      >
+                    </button>
+                  `
+            }
 
             <!-- Divider -->
             <div class="flex items-center gap-4 py-2">
@@ -1229,6 +1256,10 @@ export class AccountModal extends BaseModal {
       this.authBusy = false;
     }
   };
+
+  private handleGoogleLogin() {
+    void googleLogin();
+  }
 
   private handleEmailInput(e: Event) {
     const target = e.target as HTMLInputElement;

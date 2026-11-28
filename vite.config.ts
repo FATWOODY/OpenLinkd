@@ -411,6 +411,8 @@ export default defineConfig(({ mode }) => {
         ...configDefaults.exclude,
         "**/.worktrees/**",
         "**/.claude/worktrees/**",
+        // OPENLINKD: the shop API has its own node:test suite (npm test there).
+        "shop-api/**",
       ],
       // Starting jsdom costs every file ~0.5s, more than many of them spend
       // running tests, so only the client tests get it. A test elsewhere that

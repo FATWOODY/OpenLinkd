@@ -170,6 +170,7 @@ export class ClientEnv {
       // Optional: a deployment without a key (or a desktop shell, which
       // buys on Steam) omits it, and the inline Stripe flow stays off.
       stripePublishableKey: bc.stripePublishableKey,
+      apiBase: bc.apiBase,
       // Optional: absent keeps client telemetry off (see Telemetry.ts).
       faroCollectorUrl: bc.faroCollectorUrl,
       // Absent on a static page: only a server that renders the page knows
@@ -194,6 +195,11 @@ export class ClientEnv {
   }
   static stripePublishableKey(): string | undefined {
     return ClientEnv.get().stripePublishableKey;
+  }
+  // OPENLINKD: set when the account/shop API lives somewhere other than
+  // https://api.<audience> (ours is same-origin at /api-shop).
+  static apiBase(): string | undefined {
+    return ClientEnv.get().apiBase;
   }
   static faroCollectorUrl(): string | undefined {
     return ClientEnv.get().faroCollectorUrl;
@@ -245,10 +251,12 @@ export class ClientEnv {
     return ClientEnv.get().gitCommit;
   }
   static jwtIssuer(): string {
+    const override = ClientEnv.apiBase();
+    if (override) return override;
     const audience = ClientEnv.jwtAudience();
     return audience === "localhost"
       ? "http://localhost:8787"
-      : `https://${audience}/api-shop`;
+      : `https://api.${audience}`;
   }
   static async jwkPublicKey(): Promise<JWK> {
     if (ClientEnv.publicKey) return ClientEnv.publicKey;
@@ -671,6 +679,8 @@ export interface ClientEnvValues {
   // shells). Environment-scoped like turnstileSiteKey, so a static page
   // carries it too.
   stripePublishableKey?: string;
+  // Optional (OPENLINKD): account/shop API base; see ClientEnv.apiBase().
+  apiBase?: string;
   // Optional: absent keeps client telemetry off (Telemetry.ts).
   faroCollectorUrl?: string;
   // "" on a static page, which no server rendered.

@@ -9,7 +9,9 @@ import {
   setSearchVisibility,
   type SetVisibilityResult,
 } from "../Api";
+import { selfHostedShop } from "../ApiBase";
 import { clearLocalSession, linkGoogle, sendMagicLink } from "../Auth";
+import { isSteamShell } from "../DesktopShell";
 import { gamePortal } from "../GamePortal";
 import { showInGameAlert } from "../InGameModal";
 import { refreshOwnHiddenLevelBadge } from "../OwnLevelBadge";
@@ -19,6 +21,7 @@ import "./baseComponents/Button";
 import "./DeleteAccountDialog";
 import "./IdentityTokenCard";
 import "./LevelBadge";
+import { googleLinkButton } from "./ui/GoogleLinkButton";
 
 type UserMePlayer = UserMeResponse["player"];
 type UserMeUser = UserMeResponse["user"];
@@ -303,7 +306,28 @@ export class AccountSettingsPanel extends LitElement {
     return html`
       <div class="mt-4 space-y-3">
         ${this.renderEmailField()}
-        <!-- OPENLINKD: email-only accounts; no Google linking. -->
+        <div class="flex items-center gap-4 py-1">
+          <div class="h-px bg-white/10 flex-1"></div>
+          <span
+            class="text-[10px] uppercase tracking-widest text-white/30 font-bold"
+          >
+            ${translateText("account_modal.or")}
+          </span>
+          <div class="h-px bg-white/10 flex-1"></div>
+        </div>
+        ${
+          // OPENLINKD: email-only accounts; no Google linking.
+          this.user?.google || selfHostedShop()
+            ? nothing
+            : googleLinkButton(
+                this.handleLinkGoogle,
+                // The shell sends the player to the website for this (see
+                // linkGoogle in Auth.ts); the caption has to say so.
+                isSteamShell()
+                  ? "account_modal.link_google_on_web"
+                  : "account_modal.link_google",
+              )
+        }
       </div>
     `;
   }

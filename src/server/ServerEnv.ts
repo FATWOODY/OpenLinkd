@@ -109,15 +109,19 @@ export class ServerEnv {
   static cdnBase(): string {
     return process.env.CDN_BASE ?? "";
   }
-  // OPENLINKD: the self-hosted shop API (shop-api/) is the issuer, served
-  // same-origin at https://<DOMAIN>/api-shop. API_PUBLIC_BASE overrides it.
+  // OPENLINKD: API_PUBLIC_BASE names the self-hosted shop API (shop-api/),
+  // e.g. https://openlinkd.com/api-shop. It is also the JWT issuer.
+  static apiPublicBase(): string | undefined {
+    const v = process.env.API_PUBLIC_BASE;
+    return v ? v.replace(/\/$/, "") : undefined;
+  }
   static jwtIssuer(): string {
-    const override = process.env.API_PUBLIC_BASE;
-    if (override) return override.replace(/\/$/, "");
+    const override = ServerEnv.apiPublicBase();
+    if (override) return override;
     const audience = ServerEnv.jwtAudience();
     return audience === "localhost"
       ? "http://localhost:8787"
-      : `https://${audience}/api-shop`;
+      : `https://api.${audience}`;
   }
   // Where this server itself reaches the shop API (e.g. http://shop:8080 on
   // the compose network) so account lookups skip the public edge. The JWT

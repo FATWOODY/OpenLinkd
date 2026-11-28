@@ -92,6 +92,11 @@ export async function renderHtmlContent(
     // Environment-scoped like the two above (so the static per-version page
     // carries it too), but optional: absent when the deployment has no key,
     // and the guarded template line then drops out entirely.
+    // OPENLINKD: self-hosted account/shop API base; line dropped when unset.
+    apiBase:
+      ServerEnv.apiPublicBase() === undefined
+        ? undefined
+        : JSON.stringify(ServerEnv.apiPublicBase()),
     stripePublishableKey:
       ServerEnv.stripePublishableKey() === undefined
         ? undefined

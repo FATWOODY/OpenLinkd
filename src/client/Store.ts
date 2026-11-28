@@ -6,7 +6,6 @@ import {
   StorePlacementTabSchema,
   UserMeResponse,
 } from "@openfront/shared/ApiSchemas";
-import "./components/SupporterPanel";
 import {
   CosmeticPack,
   Cosmetics,
@@ -14,9 +13,11 @@ import {
   Product,
   Subscription,
 } from "@openfront/shared/CosmeticSchemas";
+import "./components/SupporterPanel";
 import type { PropertyValues, TemplateResult } from "lit";
 import { html, nothing } from "lit";
 import { customElement, state } from "lit/decorators.js";
+import { selfHostedShop } from "./ApiBase";
 import { BaseModal } from "./components/BaseModal";
 import "./components/CosmeticCard";
 import type { CosmeticCard } from "./components/CosmeticCard";
@@ -182,9 +183,6 @@ function playProductIds(cosmetics: Cosmetics | null): string[] {
   );
 }
 
-// OPENLINKD: Supporter panel replaces the Stripe/Steam subscription tiers.
-const OPENLINKD_SUPPORTER = true;
-
 @customElement("store-modal")
 export class StoreModal extends BaseModal {
   protected routerName = "store";
@@ -223,10 +221,19 @@ export class StoreModal extends BaseModal {
       tabs: [
         { key: "packs", label: translateText("store.packs") },
         // OPENLINKD: the only subscription is Supporter (PayPal).
-        { key: "subscriptions", label: "Supporter" },
+        {
+          key: "subscriptions",
+          label: selfHostedShop()
+            ? "Supporter"
+            : translateText("store.subscriptions"),
+        },
         { key: "bundles", label: translateText("store.bundles") },
         { key: "cosmetics", label: translateText("store.cosmetics") },
         { key: "effects", label: translateText("store.effects") },
+        // OPENLINKD: tribes are not sold on the self-hosted shop.
+        ...(selfHostedShop()
+          ? []
+          : [{ key: "tribes" as const, label: translateText("store.tribes") }]),
       ] satisfies { key: StoreTab; label: string }[],
     };
   }
@@ -1100,7 +1107,7 @@ export class StoreModal extends BaseModal {
   }
 
   private renderSubscriptionGrid(): TemplateResult {
-    if (OPENLINKD_SUPPORTER) {
+    if (selfHostedShop()) {
       return html`<openlinkd-supporter-panel
         .userMeResponse=${this.userMeResponse}
       ></openlinkd-supporter-panel>`;
@@ -1324,8 +1331,10 @@ export class StoreModal extends BaseModal {
       case "subscriptions":
         return this.renderSubscriptionGrid();
       case "tribes":
-        // OPENLINKD: tribes are not sold.
-        return this.renderPackGrid();
+        // OPENLINKD: tribes are not sold on the self-hosted shop.
+        return selfHostedShop()
+          ? this.renderPackGrid()
+          : this.renderTribeGrid();
       case "packs":
       default:
         return this.renderPackGrid();

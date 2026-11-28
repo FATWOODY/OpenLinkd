@@ -30,6 +30,9 @@ declare global {
       // without one (dev, desktop shells) just keeps the inline Stripe flow
       // off.
       stripePublishableKey?: string;
+      // OPENLINKD: the self-hosted account/shop API base (e.g.
+      // https://openlinkd.com/api-shop). Absent keeps https://api.<audience>.
+      apiBase?: string;
       // Environment-scoped and optional like stripePublishableKey: the
       // Grafana Faro collector URL. Absent keeps client telemetry off.
       faroCollectorUrl?: string;
