@@ -308,3 +308,23 @@ Deployed 10:59 PM CT (d9acf8ccd), redeployed 11:21 PM CT (0c392ada6, guest suffi
   Caps purchase through the store UI (Effects, Ember Wake 3,375 Caps, Confirm) succeeded and debited 3,375.
   The temporary 4,470 test Caps grant (ref testcaps:grant:20261128), the purchase and the flare were removed; the
   account keeps only the 30 Caps it earned. Screenshots: /workspace/openlinkd/caps/shots (box).
+
+## 2026-11-28 (~11:36 AM-12:15 PM CT) Ranked verified live (OPE-12), plus two fixes
+
+- Found: multiplayer game records were refused by the game server's own schema since the AdSense deploy
+  (~9:56 AM CT) because GIT_COMMIT in .env was a 9-char short hash (`gitCommit` must be 40 hex). No public,
+  private or ranked game finished in that window was saved, so those games gave no XP, stats or Caps. Fixed by
+  deploying with the full hash (helper ~/ol-deploy.sh now always writes `git rev-parse HEAD`). /commit.txt now
+  shows the full hash.
+- Found: the Ranked leaderboard tab called /leaderboard/ranked/ffa/<tier> and /ffa/all, which did not exist (404,
+  "Try again"). Added both (tier boards and the global top 250, global rank numbers). Profile label "FFA Rating"
+  is now "Ranked Rating". Commit 0a22ea40b; shop-api tests 20 pass, 2 skipped.
+- Verified live: guests get "Sign in to play Ranked" (desktop and mobile); OL_StatsTest (desktop) and a new
+  verified test account OL_RankTest (mobile) both joined the ranked lobby (12 slots, Europe Classic, standard
+  settings) and played a 134 s ranked game. It was saved as ranked, unrated_no_winner (as designed), 140 Caps each.
+- Rating math checked with the live code: 6 synthetic ranked games between the two test accounts (first on a DB
+  copy, then briefly on the live DB for screenshots): placement K 48 gave +24/-24, game 6 at K 32; both placed
+  (Silver III 1039, Bronze I 961), board, tier tabs, profile tier and account all showed it. The synthetic games,
+  their Caps, level and first-win rewards were then removed; both accounts are back to 170 and 140 Caps.
+- Backups: images and DB `backup-pre-gitcommitfix-20261128`, `backup-pre-rankedboard-20261128`.
+- Screenshots: /workspace/openlinkd/ranked/shots (box).
