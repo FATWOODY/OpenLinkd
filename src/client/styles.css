@@ -1142,5 +1142,6 @@ unit-display .tutorial-highlight::after {
 @media (hover: none) {
   [data-cosmetic-shell] {
     transform: none !important;
+    translate: none !important;
   }
 }
