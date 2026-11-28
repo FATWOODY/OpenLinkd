@@ -375,7 +375,10 @@ export async function createApp(cfg, deps = {}) {
         }
         case "PAYMENT.CAPTURE.COMPLETED": {
           const orderId = r.supplementary_data?.related_ids?.order_id;
-          if (orderId) { const o = await paypal.getOrder(orderId); if (o.ok) fulfilOrder(orderId, o.json); }
+          // The PayPal app is shared with other sites: only touch our own orders.
+          if (orderId && db.prepare("SELECT 1 FROM orders WHERE paypal_order_id=? AND status!='COMPLETED'").get(orderId)) {
+            const o = await paypal.getOrder(orderId); if (o.ok) fulfilOrder(orderId, o.json);
+          }
           break;
         }
         case "PAYMENT.CAPTURE.REFUNDED":
