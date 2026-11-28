@@ -19,6 +19,9 @@ vi.mock("../../src/client/Utils", () => ({
       "leaderboard_modal.ranked_2v2_tab": "2v2 Ranked",
       "leaderboard_modal.ffa_rating_tab": "FFA Rating",
       "leaderboard_modal.ranked_ffa_tab": "FFA Ranked",
+      "leaderboard_modal.players_tab": "Players",
+      "leaderboard_modal.ffa_elo_tab": "FFA Elo",
+      "leaderboard_modal.wins": "Wins",
       "ffa_rating.rating": "Rating",
       "leaderboard_modal.ranked_no_stats": "No ranked games on this ladder",
       "leaderboard_modal.clans_tab": "Clans",
@@ -755,37 +758,16 @@ describe("LeaderboardModal", () => {
       expect(fetchMock.mock.calls.length).toBe(callCount);
     });
 
-    it("selects the 2v2 ladder from its tab", async () => {
-      // The tab click also prefetches the clan and tribe tabs, so route by
-      // URL: a blanket resolved value would feed them ladder-shaped JSON and
-      // crash their renders after the test ends.
-      (global.fetch as ReturnType<typeof vi.fn>).mockImplementation(
-        async (input: any) => {
-          const url =
-            typeof input === "string" ? input : (input?.url ?? String(input));
-          if (url.includes("/leaderboard/ranked")) {
-            return jsonRes({ "1v1": [], "2v2": [] });
-          }
-          return jsonRes({}, false, 404);
-        },
-      );
-
-      modal.inline = true;
-      await modal.updateComplete;
-      const oModal = modal.querySelector("o-modal");
-      await (oModal as unknown as { updateComplete: Promise<unknown> })
-        .updateComplete;
-      const tab = oModal!.shadowRoot!.querySelector(
-        'button[role="tab"][data-key="players2v2"]',
-      );
-      expect(tab).toBeTruthy();
-
-      tab!.dispatchEvent(new MouseEvent("click", { bubbles: true }));
-      expect((modal as unknown as { activeTab: string }).activeTab).toBe(
-        "players2v2",
-      );
-      await modal.updateComplete;
-      expect(getPlayerList()!.rankedType).toBe(RankedType.TwoVTwo);
+    it("OPENLINKD: shows only the Players (wins) and FFA Elo tabs", async () => {
+      const tabs = (
+        modal as unknown as {
+          modalConfig(): { tabs: { key: string; label: string }[] };
+        }
+      ).modalConfig().tabs;
+      expect(tabs.map((t) => [t.key, t.label])).toEqual([
+        ["players", "Players"],
+        ["playersFfa", "FFA Elo"],
+      ]);
     });
   });
 
@@ -832,13 +814,13 @@ describe("LeaderboardModal", () => {
         .modalConfig()
         .tabs.find((t) => t.key === "playersFfa")!.label;
 
-    it("keeps the FFA Ranked label while the board is the Elo ladder", async () => {
+    it("keeps the FFA Elo label while the board is the Elo ladder", async () => {
       fetchMock().mockResolvedValueOnce(
         jsonRes({ "1v1": [], "2v2": [], ffa: [entry(1, "p4", 1500)] }),
       );
       await getPlayerList()!.loadPlayerLeaderboard(true);
       await modal.updateComplete;
-      expect(ffaTabLabel()).toBe("FFA Ranked");
+      expect(ffaTabLabel()).toBe("FFA Elo");
     });
 
     it("labels the FFA tab FFA Rating once the board carries ratings", async () => {
@@ -872,9 +854,9 @@ describe("LeaderboardModal", () => {
       await rankOnce([rated(1, "p4", 2012.6, "Diamond II")]);
       await getPlayerList()!.loadPlayerLeaderboard(true);
       await getPlayerList()!.updateComplete;
-      expect(modal.querySelectorAll("ffa-tier-badge")).toHaveLength(0); // 1v1 tab
+      expect(modal.querySelectorAll("ffa-tier-badge")).toHaveLength(0); // wins tab
       expect(modal.querySelector("ofstats-credit")).toBeNull();
-      expect(ratingHeader()).toContain("Elo");
+      expect(ratingHeader()).toContain("Wins");
 
       await showLadder("playersFfa");
       const cell = modal.querySelector("[data-ffa-rating-cell]")!;
@@ -1607,37 +1589,15 @@ describe("LeaderboardModal", () => {
   });
 
   describe("Modal Interaction", () => {
-    it("should switch to clans tab and request clan leaderboard data", async () => {
-      (global.fetch as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
-        ok: true,
-        json: async () => ({
-          start: "2025-01-01T00:00:00Z",
-          end: "2025-01-07T23:59:59Z",
-          clans: [],
-        }),
-      });
-
+    it("OPENLINKD: has no clans tab", async () => {
       modal.inline = true;
       await modal.updateComplete;
       const oModal = modal.querySelector("o-modal");
       await (oModal as unknown as { updateComplete: Promise<unknown> })
         .updateComplete;
-      const tab = oModal!.shadowRoot!.querySelector(
-        'button[role="tab"][data-key="clans"]',
-      );
-      expect(tab).toBeTruthy();
-
-      tab!.dispatchEvent(new MouseEvent("click", { bubbles: true }));
-      expect((modal as unknown as { activeTab: string }).activeTab).toBe(
-        "clans",
-      );
-      expect(global.fetch).toHaveBeenCalledWith(
-        "http://localhost:3000/public/clans/leaderboard",
-        { headers: { Accept: "application/json" } },
-      );
-      await Promise.resolve();
-      await modal.updateComplete;
-      await awaitChildUpdate("leaderboard-clan-table");
+      expect(
+        oModal!.shadowRoot!.querySelector('button[role="tab"][data-key="clans"]'),
+      ).toBeNull();
     });
 
     it("should render a no data state for empty clan leaderboard", async () => {
