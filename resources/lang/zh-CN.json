@@ -242,7 +242,6 @@
     "title": "排行榜",
     "ranked_tab": "1v1 排位赛",
     "clans_tab": "军团",
-    "refresh_time": "每 1 小时刷新一次",
     "loading": "正在加载……",
     "error": "加载排行榜时出错",
     "no_stats": "暂无统计数据",

@@ -1485,7 +1485,9 @@ export class LeaderboardPlayerList extends LitElement {
                     ${translateText(
                       ratingLive
                         ? "ffa_rating.rating"
-                        : "leaderboard_modal.elo",
+                        : this.rankedType === RankedType.OneVOne
+                          ? "leaderboard_modal.wins"
+                          : "leaderboard_modal.elo",
                     )}
                   </th>
                   <th class="py-4 px-4 text-right font-bold">

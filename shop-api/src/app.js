@@ -11,6 +11,7 @@ import { createMailer } from "./mail.js";
 import { PayPal, completedCapture } from "./paypal.js";
 import { RateLimiter } from "./ratelimit.js";
 import { loadCatalog, ownedFlares, purchasePack, purchaseSingle, quote } from "./shop.js";
+import { createStats } from "./stats.js";
 
 const SUPPORTER_FLARES = ["pattern:supporter_sigil:ol_royal", "pattern:supporter_sigil:ol_neon"];
 const DAY = 86_400_000;
@@ -24,6 +25,11 @@ export async function createApp(cfg, deps = {}) {
   const paypal = deps.paypal ?? new PayPal(cfg, deps.fetch);
   const rl = deps.rateLimiter ?? new RateLimiter();
   const now = deps.now ?? (() => Date.now());
+  const stats = createStats(db, { now, log });
+  try {
+    const b = stats.backfill();
+    if (b.records) log.info("stats backfill", JSON.stringify(b));
+  } catch (e) { log.error("stats backfill", e.stack ?? e); }
 
   // ------------------------------------------------------------------ helpers
   const json = (res, status, body, headers = {}) => {
@@ -175,6 +181,7 @@ export async function createApp(cfg, deps = {}) {
         nextUsernameChangeAt: null,
         flares,
         achievements: { singleplayerMap: [], player: [] },
+        progress: stats.progress(u.id),
         currency: { soft: u.soft, hard: u.hard },
         friends: [],
         subscription: subObj,
@@ -504,6 +511,7 @@ export async function createApp(cfg, deps = {}) {
     if (parsed?.info?.gameID && parsed.info.gameID !== id) return json(res, 400, { error: "id_mismatch" });
     if (db.prepare("SELECT 1 FROM game_records WHERE id=?").get(id)) return json(res, 409, { error: "exists" });
     const r = storeGame(id, "multiplayer", null, raw);
+    attribute(parsed, null);
     return r === "ok" ? json(res, 204) : json(res, 413, { error: r });
   };
   route("POST", "/archive_singleplayer_game", authed(async (req, res, body, url, u, raw) => {
@@ -513,8 +521,69 @@ export async function createApp(cfg, deps = {}) {
     const id = String(parsed?.info?.gameID ?? "");
     if (!GAME_ID_RE.test(id)) return json(res, 400, { error: "bad_id" });
     const r = storeGame(id, "singleplayer", u.id, raw);
+    attribute(parsed, u.id);
     return r === "ok" ? json(res, 204) : json(res, 413, { error: r });
   }));
+
+  // ---- Stats, history, profiles, leaderboards, levels (see stats.js).
+  function attribute(rec, singleplayerUserId) {
+    try { stats.processRecord(rec, { singleplayerUserId }); } catch (e) { log.error("stats attribute", rec?.info?.gameID, e.stack ?? e); }
+  }
+  const proutes = [];
+  const proute = (m, re, fn) => proutes.push({ m, re, fn });
+  const userByPublicId = (pid) => db.prepare("SELECT * FROM users WHERE public_id=?").get(String(pid));
+  const publicLimited = (req, res) => limited(res, `pub:${clientIp(req)}`, 240, 60_000);
+  route("GET", "/public/progression/config", async (req, res) => json(res, 200, stats.config(), { "Cache-Control": "public, max-age=60" }));
+  proute("GET", /^\/public\/player\/([A-Za-z0-9_-]{1,40})$/, async (req, res, body, url) => {
+    if (publicLimited(req, res)) return;
+    const u = userByPublicId(url.params[0]);
+    return u ? json(res, 200, stats.profile(u)) : json(res, 404, { error: "not_found" });
+  });
+  proute("GET", /^\/public\/player\/([A-Za-z0-9_-]{1,40})\/games$/, async (req, res, body, url) => {
+    if (publicLimited(req, res)) return;
+    const u = userByPublicId(url.params[0]);
+    if (!u) return json(res, 404, { error: "not_found" });
+    const q = url.searchParams;
+    return json(res, 200, stats.games(u.id, { filter: q.get("filter"), type: q.get("type"), cursor: q.get("cursor") }));
+  });
+  proute("GET", /^\/public\/player\/([A-Za-z0-9_-]{1,40})\/progress$/, async (req, res, body, url) => {
+    if (publicLimited(req, res)) return;
+    const u = userByPublicId(url.params[0]);
+    if (!u) return json(res, 404, { error: "not_found" });
+    const p = stats.progress(u.id);
+    return json(res, 200, { prestige: p.prestige, level: p.level, lifetimeXp: p.lifetimeXp, legend: p.legend, xpInLevel: p.xpInLevel, xpForNext: p.xpForNext, prestigeHistory: [], milestones: [] });
+  });
+  proute("GET", /^\/player\/([A-Za-z0-9_-]{1,40})$/, authed(async (req, res, body, url) => {
+    const u = userByPublicId(url.params[0]);
+    return u ? json(res, 200, stats.profile(u)) : json(res, 404, { error: "not_found" });
+  }));
+  proute("GET", /^\/users\/@me\/xp\/([A-Za-z0-9_-]{4,40})$/, authed(async (req, res, body, url, u) => {
+    if (limited(res, `xp:${u.id}`, 120, 60_000)) return;
+    const r = stats.gameXp(u.id, url.params[0]);
+    return r ? json(res, 200, r) : json(res, 404, { error: "not_found" });
+  }));
+  proute("GET", /^\/users\/@me\/ffa_rating\/([A-Za-z0-9_-]{4,40})$/, authed(async (req, res, body, url, u) => {
+    if (limited(res, `xp:${u.id}`, 120, 60_000)) return;
+    const r = stats.gameRating(u.id, url.params[0]);
+    return r ? json(res, 200, r) : json(res, 404, { error: "not_found" });
+  }));
+  // Prestige needs level 100 and there is nothing to reset to yet.
+  route("POST", "/users/@me/prestige", authed(async (req, res) => json(res, 409, { error: "cannot_prestige" })));
+  route("GET", "/users/@me/ffa_rank_position", authed(async (req, res) => json(res, 200, { position: null, globalPosition: null })));
+  route("GET", "/leaderboard/ranked", async (req, res, body, url) => {
+    if (publicLimited(req, res)) return;
+    const page = Number(url.searchParams.get("page") ?? 1);
+    if (!Number.isInteger(page) || page < 1 || page > stats.MAX_PAGES) return json(res, 400, { message: `Page must be between 1 and ${stats.MAX_PAGES}` });
+    return json(res, 200, stats.leaderboard(page), { "Cache-Control": "public, max-age=30" });
+  });
+  // Game server: is this name a registered account username? Guests may not
+  // take one (src/server/Worker.ts suffixes it).
+  route("GET", "/internal/username-taken", async (req, res, body, url) => {
+    if (!hasApiKey(req)) return json(res, 401, { error: "unauthorized" });
+    const name = String(url.searchParams.get("name") ?? "").trim().toLowerCase();
+    const taken = Boolean(name) && Boolean(db.prepare("SELECT 1 FROM users WHERE username_lc=?").get(name));
+    return json(res, 200, { taken });
+  });
 
   // Endpoints the stock client calls that have no meaning here: answer quietly.
   for (const p of ["/store/events", "/users/@me/notices", "/users/@me/messages/seen"]) route("POST", p, async (req, res) => json(res, 204));
@@ -534,7 +603,13 @@ export async function createApp(cfg, deps = {}) {
       }
     }
     const isGame = url.pathname.startsWith("/game/") && (req.method === "GET" || req.method === "POST");
-    const fn = isGame ? gameRoute : routes.get(`${req.method} ${url.pathname}`);
+    let fn = isGame ? gameRoute : routes.get(`${req.method} ${url.pathname}`);
+    if (!fn) {
+      for (const p of proutes) {
+        const m = p.m === req.method && p.re.exec(url.pathname);
+        if (m) { url.params = m.slice(1).map(decodeURIComponent); fn = p.fn; break; }
+      }
+    }
     if (!fn) return json(res, 404, { error: "not_found" });
     // Game records are large (and the single-player one arrives gzipped).
     const bigBody = isGame || url.pathname === "/archive_singleplayer_game";
@@ -558,5 +633,5 @@ export async function createApp(cfg, deps = {}) {
       if (!res.headersSent) json(res, 500, { error: "internal" });
     }
   };
-  return { handler, server: () => http.createServer(handler), db, keys, catalog, userMe, syncSubscription, fulfilOrder };
+  return { handler, server: () => http.createServer(handler), db, keys, catalog, userMe, syncSubscription, fulfilOrder, stats };
 }

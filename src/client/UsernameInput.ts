@@ -336,6 +336,17 @@ export class UsernameInput extends LitElement {
     return accountVerifiedName(this.userMe);
   }
 
+  // OPENLINKD: a signed-in account always plays under its account username,
+  // which is unique (case-insensitive) across accounts. The game server
+  // enforces the same name from the JWT, so this only keeps the menu honest.
+  private accountName(): string | null {
+    const player = this.userMe ? this.userMe.player : undefined;
+    const base = player?.usernameBase;
+    return typeof base === "string" && base.length >= MIN_USERNAME_LENGTH
+      ? base
+      : null;
+  }
+
   // Turn the toggle on iff the player has not opted out AND is still eligible;
   // silently off otherwise (logout, lapsed sub, TEMPORARY rename).
   //
@@ -544,6 +555,13 @@ export class UsernameInput extends LitElement {
    * (see applyVerifiedPreference), so it is the opt-in the resolver wants.
    */
   public resolvedName(): ResolvedPlayerName {
+    const account = this.accountName();
+    if (account !== null) {
+      // The verified check stays a supporter perk: only when it is on and the
+      // bare account name is the verified one.
+      const verified = this.verifiedActive && this.verifiedName() === account;
+      return { name: account, source: verified ? "verified" : "stored", verified };
+    }
     return resolvePlayerName({
       verifiedName: this.verifiedName(),
       verifiedOptIn: this.verifiedActive,
@@ -1097,6 +1115,20 @@ export class UsernameInput extends LitElement {
   // Name field. Verified play swaps the free-text input for a badge-led chip so
   // the state reads as "this is my account name", not "the input broke".
   private renderNameControl() {
+    const account = this.accountName();
+    if (account !== null) {
+      const eligible = this.verifiedName() !== null;
+      return html`
+        ${this.renderAccountChip(account)}
+        ${
+          eligible && !this.verifiedActive
+            ? html`<div class="no-game-portal shrink-0 h-full max-h-[44px]">
+                ${this.renderUseVerifiedButton()}
+              </div>`
+            : null
+        }
+      `;
+    }
     return html`
       ${
         this.verifiedActive ? this.renderVerifiedChip() : this.renderNameInput()
@@ -1111,6 +1143,36 @@ export class UsernameInput extends LitElement {
             ? this.renderUseCustomButton()
             : this.renderUseVerifiedButton()
         }
+      </div>
+    `;
+  }
+
+  // Signed in: the account username, read-only, with a lock.
+  private renderAccountChip(name: string) {
+    const badge = this.verifiedActive && this.verifiedName() === name;
+    return html`
+      <div
+        id="account-username-locked"
+        data-account-username=${name}
+        class="flex items-center gap-1.5 ${NAME_BOX}"
+        title=${translateText("username.account_locked_hint")}
+        aria-label=${translateText("username.account_locked_hint")}
+      >
+        <svg
+          viewBox="0 0 24 24"
+          class="w-4 h-4 shrink-0 text-white/45"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <rect x="5" y="11" width="14" height="10" rx="2"></rect>
+          <path d="M8 11V7a4 4 0 0 1 8 0v4"></path>
+        </svg>
+        <span class="min-w-0 truncate text-white ${NAME_TEXT}">${name}</span>
+        ${badge ? verifiedBadge("w-5 h-5 sm:w-6 sm:h-6", "text-aquarius") : null}
       </div>
     `;
   }
@@ -1343,7 +1405,7 @@ export class UsernameInput extends LitElement {
     // Playing under the verified account name: it's server-issued, so skip
     // free-form validation and leave the stored free-form name untouched for
     // when the toggle turns off.
-    if (this.verifiedActive) {
+    if (this.verifiedActive || this.accountName() !== null) {
       this._isValid = true;
       this.validationError = "";
       if (!this.onGamePortal) {

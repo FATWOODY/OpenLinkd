@@ -1817,10 +1817,10 @@
     "rank": "Rank",
     "ranked_2v2_tab": "2v2 Ranked",
     "ranked_ffa_tab": "FFA Ranked",
-    "ranked_no_stats": "No ranked games have been played on this ladder yet",
+    "ranked_no_stats": "No games have been played yet. Sign in and play a public or private game to appear here.",
     "ranked_tab": "1v1 Ranked",
     "ratio": "Ratio",
-    "refresh_time": "Refreshed every 1 hour",
+    "refresh_time": "Updated after each game",
     "title": "Leaderboard",
     "tribes_boost": "Boosts",
     "tribes_boost_tooltip": "Boosted names appear more often in other players' games",
@@ -1838,7 +1838,10 @@
     "win_loss_ratio": "Win/Loss",
     "win_score": "Win Score",
     "win_score_tooltip": "Weighted wins based on clan participation and match difficulty",
-    "your_ranking": "Your Ranking"
+    "your_ranking": "Your Ranking",
+    "players_tab": "Players",
+    "ffa_elo_tab": "FFA Elo",
+    "wins": "Wins"
   },
   "legend_ceremony": {
     "continue": "Continue",
@@ -3532,7 +3535,8 @@
     "verified_sub_required_confirm": "View store",
     "verified_use": "Use verified",
     "verified_use_custom": "Switch back to a custom name",
-    "verified_use_hint": "Play under your verified account name"
+    "verified_use_hint": "Play under your verified account name",
+    "account_locked_hint": "Signed in: you play as your account username"
   },
   "win_modal": {
     "died": "You died",

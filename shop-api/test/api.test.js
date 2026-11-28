@@ -259,3 +259,120 @@ test("stub routes and game records", async () => {
     assert.equal((await t.call("GET", "/game/spGame01")).status, 200);
   } finally { t.srv.close(); }
 });
+
+test("stats: game records attribute to accounts; profile, history, leaderboard, XP, rating", async () => {
+  const t = await setup({ apiKey: "k" });
+  try {
+    const jwt = await registerAndVerify(t);
+    const jwt2 = await registerAndVerify(t, "two@example.test", "Second_Pl");
+    const uid = t.app.db.prepare("SELECT id, public_id FROM users WHERE username_lc='pilot_one'").get();
+    const uid2 = t.app.db.prepare("SELECT id, public_id FROM users WHERE username_lc='second_pl'").get();
+    const auth = { Authorization: `Bearer ${jwt}` };
+    const start = Date.parse("2026-11-27T20:00:00Z");
+    const ffa = (id, winnerClient, offset) => ({
+      info: {
+        gameID: id, start: start + offset, end: start + offset + 600_000, duration: 600, num_turns: 100,
+        config: { gameMap: "Europe", gameType: "Public", gameMode: "Free For All", difficulty: "Medium" },
+        players: [
+          { clientID: "c1", username: "Pilot_One", clanTag: null, persistentID: uid.id, stats: {} },
+          { clientID: "c2", username: "Second_Pl", clanTag: null, persistentID: uid2.id, stats: {} },
+          { clientID: "c3", username: "AnonGuest", clanTag: null, persistentID: "4199839e-67ad-4760-b8cb-e4948fe4c02d", stats: {} },
+        ],
+        winner: winnerClient ? ["player", winnerClient] : undefined,
+      }, version: "v0.0.2", turns: [],
+    });
+    const ffaGames = [["gFfa0001", "c1"], ["gFfa0002", "c1"], ["gFfa0003", "c2"], ["gFfa0004", "c1"], ["gFfa0005", null]];
+    for (const [i, [id, w]] of ffaGames.entries()) {
+      assert.equal((await t.call("POST", `/game/${id}`, ffa(id, w, i * 1_000_000), { "x-api-key": "k" })).status, 204);
+    }
+    // A team game the second player's team won.
+    const team = { info: { gameID: "gTeam001", start: start + 9e6, end: start + 9e6 + 300_000, duration: 300, num_turns: 50,
+      config: { gameMap: "Mars", gameType: "Public", gameMode: "Team", playerTeams: 2, difficulty: "Medium" },
+      players: [
+        { clientID: "c1", username: "Pilot_One", persistentID: uid.id, team: "Red", stats: {} },
+        { clientID: "c2", username: "Second_Pl", persistentID: uid2.id, team: "Blue", stats: {} },
+      ], winner: ["team", "Blue", "c2"] }, version: "v0.0.2", turns: [] };
+    assert.equal((await t.call("POST", "/game/gTeam001", team, { "x-api-key": "k" })).status, 204);
+    // Single-player: attributed to the uploader.
+    const sp = { info: { gameID: "gSolo001", start: start + 1e7, end: start + 1e7 + 120_000, duration: 120,
+      config: { gameMap: "Asia", gameType: "Singleplayer", gameMode: "Free For All", difficulty: "Hard" },
+      players: [{ clientID: "s1", username: "Pilot_One", persistentID: null, stats: {} }], winner: ["player", "s1"] }, version: "v0.0.2", turns: [] };
+    assert.equal((await t.call("POST", "/archive_singleplayer_game", sp, auth)).status, 204);
+
+    const prof = await t.call("GET", `/public/player/${uid.public_id}`);
+    assert.equal(prof.status, 200);
+    assert.equal(prof.body.username, "Pilot_One");
+    assert.deepEqual(prof.body.stats.Public["Free For All"].Medium, { wins: "3", losses: "1", total: "5", stats: {} });
+    assert.deepEqual(prof.body.stats.Public.Team.Medium, { wins: "0", losses: "1", total: "1", stats: {} });
+    assert.deepEqual(prof.body.stats.Singleplayer["Free For All"].Hard, { wins: "1", losses: "0", total: "1", stats: {} });
+    assert.equal(prof.body.stats.recent.all.games, 7);
+    assert.equal((await t.call("GET", "/public/player/nobody00")).status, 404);
+    assert.equal((await t.call("GET", `/player/${uid.public_id}`)).status, 401);
+    assert.equal((await t.call("GET", `/player/${uid.public_id}`, undefined, auth)).body.stats.recent.all.wins, 4);
+
+    const h1 = await t.call("GET", `/public/player/${uid.public_id}/games`);
+    assert.equal(h1.body.results.length, 7);
+    assert.equal(h1.body.results[0].gameId, "gSolo001");
+    assert.equal(h1.body.results[0].result, "victory");
+    assert.equal(h1.body.results.find((g) => g.gameId === "gFfa0005").result, "incomplete");
+    assert.equal(h1.body.nextCursor, null);
+    const team1 = await t.call("GET", `/public/player/${uid.public_id}/games?filter=team`);
+    assert.deepEqual(team1.body.results.map((g) => [g.gameId, g.playerTeams, g.result]), [["gTeam001", "2", "defeat"]]);
+    assert.equal((await t.call("GET", `/public/player/${uid.public_id}/games?type=singleplayer`)).body.results.length, 1);
+
+    const lb = await t.call("GET", "/leaderboard/ranked?page=1");
+    assert.equal(lb.status, 200);
+    assert.deepEqual(lb.body["1v1"].map((r) => [r.public_id, r.wins, r.total]), [[uid.public_id, 3, 6], [uid2.public_id, 2, 6]]);
+    assert.equal(lb.body.ffa[0].public_id, uid.public_id);
+    assert.ok(lb.body.ffa[0].elo > 1000 && lb.body.ffa[1].elo < 1000);
+    assert.deepEqual(lb.body["2v2"], []);
+    assert.match((await t.call("GET", "/leaderboard/ranked?page=99")).body.message, /^Page must be between \d+ and \d+$/);
+
+    // XP: 10 min public FFA win = 25 + 50 + 100.
+    const xp = await t.call("GET", "/users/@me/xp/gFfa0001", undefined, auth);
+    assert.equal(xp.status, 200);
+    assert.equal(xp.body.eligible, true);
+    assert.equal(xp.body.breakdown.total, 175);
+    assert.deepEqual(xp.body.before, { prestige: 0, level: 1, xpInLevel: 0, xpForNext: 100 });
+    assert.equal(xp.body.after.level, 2);
+    assert.equal((await t.call("GET", "/users/@me/xp/unknown01", undefined, auth)).status, 404);
+    const me = await t.call("GET", "/users/@me", undefined, auth);
+    // 3 wins 175, 1 loss 75, 1 incomplete 75, team loss 25+25=50, solo win (25+10+100)/2=67
+    assert.equal(me.body.player.progress.lifetimeXp, 175 * 3 + 75 + 75 + 50 + 67);
+    const pp = await t.call("GET", `/public/player/${uid.public_id}/progress`);
+    assert.equal(pp.body.lifetimeXp, me.body.player.progress.lifetimeXp);
+    assert.equal((await t.call("GET", "/public/progression/config")).body.levels.length, 100);
+    assert.equal((await t.call("POST", "/users/@me/prestige", undefined, auth)).status, 409);
+
+    const r1 = await t.call("GET", "/users/@me/ffa_rating/gFfa0001", undefined, auth);
+    assert.deepEqual(r1.body, { gameId: "gFfa0001", calibrating: true, calibrationGames: 1 });
+    const r4 = await t.call("GET", "/users/@me/ffa_rating/gFfa0004", undefined, auth);
+    assert.equal(r4.body.calibrating, false);
+    assert.ok(r4.body.ratingAfter > r4.body.ratingBefore);
+    assert.equal((await t.call("GET", "/users/@me/ffa_rating/gFfa0005", undefined, auth)).status, 404);
+
+    // Guests may not take a registered name (asked by the game server).
+    assert.equal((await t.call("GET", "/internal/username-taken?name=PILOT_ONE")).status, 401);
+    assert.equal((await t.call("GET", "/internal/username-taken?name=PILOT_ONE", undefined, { "x-api-key": "k" })).body.taken, true);
+    assert.equal((await t.call("GET", "/internal/username-taken?name=AnonOtter3", undefined, { "x-api-key": "k" })).body.taken, false);
+    void jwt2;
+  } finally { t.srv.close(); }
+});
+
+test("stats: backfill attributes stored records on startup", async () => {
+  const { DatabaseSync } = await import("node:sqlite");
+  void DatabaseSync;
+  const zlib = await import("node:zlib");
+  const db = openDb(":memory:");
+  const cfg = loadConfig({ dbPath: ":memory:", publicBase: "http://shop.test/api-shop", audience: "openlinkd.test", cookieSecure: false });
+  db.prepare("INSERT INTO users(id,public_id,username,username_lc,discriminator,email,email_lc,email_verified_at,pw_hash,created_at) VALUES (?,?,?,?,?,?,?,?,?,?)")
+    .run("11111111-2222-3333-4444-555555555555", "pubAAAA1", "Old_Timer", "old_timer", "0001", "o@example.test", "o@example.test", 1, "x", 1);
+  const rec = { info: { gameID: "gOld0001", start: 1, end: 400_001, duration: 400, config: { gameType: "Public", gameMode: "Team", playerTeams: "Humans Vs Nations" },
+    players: [{ clientID: "a", username: "Old_Timer", persistentID: "11111111-2222-3333-4444-555555555555", team: "Humans" }], winner: ["team", "Humans", "a"] } };
+  const gz = zlib.gzipSync(JSON.stringify(rec));
+  db.prepare("INSERT INTO game_records(id,kind,user_id,size,data,created_at) VALUES (?,?,?,?,?,?)").run("gOld0001", "multiplayer", null, gz.length, gz, 1);
+  const app = await createApp(cfg, { db, catalog, log: quiet, paypal: mockPayPal(), mailer: { enabled: true, async send() {} } });
+  const tree = app.stats.statsTree("11111111-2222-3333-4444-555555555555");
+  assert.deepEqual(tree.Public["Humans Vs Nations"].Medium, { wins: "1", losses: "0", total: "1", stats: {} });
+  assert.deepEqual(app.stats.backfill(), { records: 0, attributed: 0 });
+});

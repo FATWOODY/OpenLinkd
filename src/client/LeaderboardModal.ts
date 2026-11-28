@@ -14,13 +14,10 @@ import type { LeaderboardTribeTable } from "./components/leaderboard/Leaderboard
 import { modalHeader } from "./components/ui/ModalHeader";
 import { translateText } from "./Utils";
 
-const TAB_KEYS = [
-  "players",
-  "players2v2",
-  "playersFfa",
-  "clans",
-  "tribes",
-] as const;
+// OPENLINKD: no ranked queue, clans or tribe names, so the board is two
+// tabs. "players" is the wins board (public and private games; the API
+// serves it in the 1v1 slot) and "playersFfa" is the FFA Elo board.
+const TAB_KEYS = ["players", "playersFfa"] as const;
 
 // Tab key -> ladder. "players" predates the 2v2 ladder and stays the 1v1 tab
 // so existing `#modal=leaderboard&tab=players` links keep working. The ladder
@@ -58,22 +55,16 @@ export class LeaderboardModal extends BaseModal {
       tabs: [
         {
           key: "players",
-          label: translateText("leaderboard_modal.ranked_tab"),
-        },
-        {
-          key: "players2v2",
-          label: translateText("leaderboard_modal.ranked_2v2_tab"),
+          label: translateText("leaderboard_modal.players_tab"),
         },
         {
           key: "playersFfa",
           label: translateText(
             this.ffaRatingLive
               ? "leaderboard_modal.ffa_rating_tab"
-              : "leaderboard_modal.ranked_ffa_tab",
+              : "leaderboard_modal.ffa_elo_tab",
           ),
         },
-        { key: "clans", label: translateText("leaderboard_modal.clans_tab") },
-        { key: "tribes", label: translateText("leaderboard_modal.tribes_tab") },
       ],
     };
   }

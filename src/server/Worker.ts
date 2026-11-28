@@ -51,6 +51,7 @@ import {
   verifyJoin,
 } from "./JoinVerify";
 import { getUserMe, userMeFailureClose, verifyClientToken } from "./jwt";
+import { guestSafeUsername } from "./AccountNames";
 import { levelBadgeForPlayer } from "./LevelBadge";
 import { boostScheduledLobby } from "./LobbyBoost";
 import {
@@ -951,6 +952,21 @@ export async function startWorker() {
               ws.close(CloseCode.Forbidden, CloseReason.Forbidden);
               return;
             }
+          }
+        }
+
+        // OPENLINKD: a registered account plays under its unique account
+        // username (from /users/@me for the verified JWT), whatever the join
+        // message asked for. A guest may not wear a registered username.
+        if (
+          typeof accountUsername?.usernameBase === "string" &&
+          accountUsername.usernameBase.length > 0
+        ) {
+          username = accountUsername.usernameBase;
+        } else if (claims === null) {
+          username = await guestSafeUsername(username);
+          if (isSocketClosed(ws)) {
+            return;
           }
         }
 

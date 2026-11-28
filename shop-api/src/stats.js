@@ -1,0 +1,287 @@
+// Player stats, match history, leaderboards, XP levels and a basic FFA Elo,
+// all derived from the game records the game servers (and the single-player
+// client) archive here. Records are attributed to accounts by persistentID:
+// a signed-in player's persistentID is the account id (the JWT `sub`).
+//
+// XP formula (OPENLINKD, formula revision 1), per attributed game:
+//   played  25                   any game of at least 60 s
+//   time    5 per full minute    capped at 30 minutes (150)
+//   win     100                  victory (FFA, team or Humans vs Nations)
+//   subtotal x game multiplier:  public 1x, private 0.75x, singleplayer 0.5x
+// Games shorter than 60 s earn nothing (reason "too_short").
+// Level curve: level L -> L+1 costs 100 + 20*(L-1) XP, levels 1..100.
+// FFA rating: Elo, start 1000, K 32, against the mean rating of the other
+// signed-in humans in the game (1000 when there are none). Victory = 1,
+// defeat = 0, games with no winner are not rated. First 3 rated games are
+// "calibrating" in the per-game answer; the rating still moves.
+import zlib from "node:zlib";
+import { tx } from "./db.js";
+
+export const MAX_LEVEL = 100;
+export const MAX_PRESTIGE = 10;
+const MIN_GAME_SECONDS = 60;
+const ELO_START = 1000;
+const ELO_K = 32;
+const CALIBRATION_GAMES = 3;
+const FFA = "Free For All";
+const HVN = "Humans Vs Nations";
+
+export const STATS_SCHEMA = `
+CREATE TABLE IF NOT EXISTS game_players (
+  game_id TEXT NOT NULL, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  client_id TEXT, username TEXT NOT NULL, clan_tag TEXT,
+  game_type TEXT NOT NULL, game_mode TEXT NOT NULL, mode_key TEXT NOT NULL, difficulty TEXT,
+  map TEXT, player_teams TEXT, result TEXT NOT NULL,
+  start INTEGER NOT NULL, duration INTEGER NOT NULL, total_players INTEGER,
+  xp INTEGER NOT NULL DEFAULT 0, xp_before INTEGER NOT NULL DEFAULT 0, xp_json TEXT,
+  rating_before REAL, rating_after REAL, rated_index INTEGER, expected REAL,
+  created_at INTEGER NOT NULL,
+  PRIMARY KEY (game_id, user_id)
+);
+CREATE INDEX IF NOT EXISTS game_players_user ON game_players(user_id, start DESC, game_id DESC);
+CREATE TABLE IF NOT EXISTS game_processed (game_id TEXT PRIMARY KEY, processed_at INTEGER NOT NULL, attributed INTEGER NOT NULL);
+`;
+
+// ---- level curve
+export function xpToNext(level) { return level >= MAX_LEVEL ? 0 : 100 + 20 * (level - 1); }
+export function levelCurve() {
+  const levels = []; let cum = 0;
+  for (let l = 1; l <= MAX_LEVEL; l++) { levels.push({ level: l, xpToNext: xpToNext(l), cumulativeXp: cum }); cum += xpToNext(l); }
+  return levels;
+}
+const CURVE = levelCurve();
+export function positionFor(xp) {
+  let level = 1;
+  while (level < MAX_LEVEL && xp >= CURVE[level].cumulativeXp) level++;
+  const xpInLevel = level >= MAX_LEVEL ? 0 : xp - CURVE[level - 1].cumulativeXp;
+  return { prestige: 0, level, xpInLevel, xpForNext: xpToNext(level) };
+}
+export function progressFor(xp) {
+  return { ...positionFor(xp), lifetimeXp: xp, legend: false, canPrestige: false };
+}
+
+export function computeXp({ gameType, durationSec, result }) {
+  if (durationSec < MIN_GAME_SECONDS) return { eligible: false, reason: "too_short" };
+  const played = 25;
+  const time = Math.min(30, Math.floor(durationSec / 60)) * 5;
+  const win = result === "victory" ? 100 : 0;
+  const subtotal = played + time + win;
+  const gamePermille = gameType === "Singleplayer" ? 500 : gameType === "Private" ? 750 : 1000;
+  const total = Math.floor((subtotal * gamePermille) / 1000);
+  return { eligible: true, breakdown: { leftEarly: false, played, time, placement: 0, win, firstGame: 0, feats: 0, subtotal, gamePermille, subscriberPermille: 1000, total } };
+}
+
+// ---- result of one record player
+export function resultFor(player, winner) {
+  if (!Array.isArray(winner) || winner.length < 2) return "incomplete";
+  const ids = winner.slice(1).map(String);
+  if (winner[0] === "player") return ids.includes(String(player.clientID)) ? "victory" : "defeat";
+  if (winner[0] === "team") {
+    if (player.team !== undefined && player.team === winner[1]) return "victory";
+    return ids.slice(1).includes(String(player.clientID)) ? "victory" : "defeat";
+  }
+  return "defeat"; // a nation won
+}
+export function modeKey(config) {
+  if (config?.gameMode === FFA) return FFA;
+  if (config?.playerTeams === HVN) return HVN;
+  return "Team";
+}
+
+export function createStats(db, { now = () => Date.now(), log = console } = {}) {
+  db.exec(STATS_SCHEMA);
+  const userXp = (userId) => db.prepare("SELECT COALESCE(SUM(xp),0) AS x FROM game_players WHERE user_id=?").get(userId).x;
+  const ffaState = (userId) => db.prepare(
+    "SELECT rating_after AS r, rated_index AS n FROM game_players WHERE user_id=? AND rating_after IS NOT NULL ORDER BY rated_index DESC LIMIT 1").get(userId);
+  const ratingOf = (userId) => ffaState(userId)?.r ?? ELO_START;
+
+  /** Attribute one archived record (parsed JSON) to accounts. Idempotent per game id. */
+  function processRecord(rec, { singleplayerUserId = null } = {}) {
+    const info = rec?.info;
+    const gameId = String(info?.gameID ?? "");
+    if (!gameId) return 0;
+    if (db.prepare("SELECT 1 FROM game_processed WHERE game_id=?").get(gameId)) return 0;
+    const cfg = info.config ?? {};
+    const gameType = String(cfg.gameType ?? (singleplayerUserId ? "Singleplayer" : "Public"));
+    const players = Array.isArray(info.players) ? info.players : [];
+    const start = Number(info.start) || now();
+    const durationSec = Math.max(0, Math.round(Number(info.duration) || ((Number(info.end) - start) / 1000) || 0));
+    const mk = modeKey(cfg);
+    const rows = [];
+    for (const p of players) {
+      let userId = null;
+      if (singleplayerUserId) userId = singleplayerUserId;
+      else if (p?.persistentID) userId = db.prepare("SELECT id FROM users WHERE id=?").get(String(p.persistentID))?.id ?? null;
+      if (!userId || rows.some((r) => r.userId === userId)) continue;
+      rows.push({ userId, p, result: resultFor(p, info.winner) });
+      if (singleplayerUserId) break; // one human in a single-player game
+    }
+    return tx(db, () => {
+      // FFA Elo: expected score against the mean of the other rated humans.
+      const ratedFfa = mk === FFA && gameType !== "Singleplayer";
+      const before = new Map(rows.map((r) => [r.userId, ratingOf(r.userId)]));
+      for (const r of rows) {
+        const xpBefore = userXp(r.userId);
+        const xp = computeXp({ gameType, durationSec, result: r.result });
+        let ratingBefore = null, ratingAfter = null, ratedIndex = null, expected = null;
+        if (ratedFfa && r.result !== "incomplete") {
+          const others = rows.filter((o) => o.userId !== r.userId).map((o) => before.get(o.userId));
+          const opp = others.length ? others.reduce((a, b) => a + b, 0) / others.length : ELO_START;
+          ratingBefore = before.get(r.userId);
+          expected = 1 / (1 + 10 ** ((opp - ratingBefore) / 400));
+          ratingAfter = ratingBefore + ELO_K * ((r.result === "victory" ? 1 : 0) - expected);
+          ratedIndex = (ffaState(r.userId)?.n ?? 0) + 1;
+        }
+        db.prepare(`INSERT OR IGNORE INTO game_players(game_id,user_id,client_id,username,clan_tag,game_type,game_mode,mode_key,difficulty,map,
+          player_teams,result,start,duration,total_players,xp,xp_before,xp_json,rating_before,rating_after,rated_index,expected,created_at)
+          VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(
+          gameId, r.userId, r.p.clientID ?? null, String(r.p.username ?? "").slice(0, 40), r.p.clanTag ?? null,
+          gameType, String(cfg.gameMode ?? ""), mk, cfg.difficulty ?? null, String(cfg.gameMap ?? "").trim(),
+          cfg.playerTeams === undefined || cfg.playerTeams === null ? null : String(cfg.playerTeams),
+          r.result, start, durationSec, players.length,
+          xp.eligible ? xp.breakdown.total : 0, xpBefore, JSON.stringify(xp), ratingBefore, ratingAfter, ratedIndex, expected, now());
+      }
+      db.prepare("INSERT OR IGNORE INTO game_processed(game_id,processed_at,attributed) VALUES (?,?,?)").run(gameId, now(), rows.length);
+      return rows.length;
+    });
+  }
+
+  /** Attribute every stored record not processed yet (startup backfill). */
+  function backfill() {
+    const ids = db.prepare(`SELECT g.id, g.kind, g.user_id FROM game_records g LEFT JOIN game_processed p ON p.game_id=g.id
+      WHERE p.game_id IS NULL ORDER BY g.created_at ASC`).all();
+    let n = 0;
+    for (const { id, kind, user_id } of ids) {
+      try {
+        const row = db.prepare("SELECT data FROM game_records WHERE id=?").get(id);
+        const rec = JSON.parse(zlib.gunzipSync(Buffer.from(row.data)).toString("utf8"));
+        n += processRecord(rec, { singleplayerUserId: kind === "singleplayer" ? user_id : null });
+      } catch (e) { log.warn("stats backfill failed", id, e.message); }
+    }
+    return { records: ids.length, attributed: n };
+  }
+
+  // ---- read side
+  const leafOf = (rows) => {
+    const wins = rows.filter((r) => r.result === "victory").length;
+    const losses = rows.filter((r) => r.result === "defeat").length;
+    return { wins: String(wins), losses: String(losses), total: String(rows.length), stats: {} };
+  };
+  const recentOf = (rows) => ({ games: Math.min(100, rows.length), wins: Math.min(100, rows.filter((r) => r.result === "victory").length) });
+
+  function statsTree(userId) {
+    const rows = db.prepare("SELECT game_type, mode_key, difficulty, result, start FROM game_players WHERE user_id=? ORDER BY start DESC").all(userId);
+    const tree = {};
+    for (const type of ["Singleplayer", "Public", "Private"]) {
+      const t = rows.filter((r) => r.game_type === type);
+      if (!t.length) continue;
+      tree[type] = {};
+      for (const mode of [FFA, "Team", HVN]) {
+        const m = t.filter((r) => r.mode_key === mode);
+        if (!m.length) continue;
+        tree[type][mode] = {};
+        for (const d of ["Easy", "Medium", "Hard", "Impossible"]) {
+          const dd = m.filter((r) => (r.difficulty ?? "Medium") === d);
+          if (dd.length) tree[type][mode][d] = leafOf(dd);
+        }
+      }
+    }
+    const recent = rows.slice(0, 100);
+    tree.recent = { all: recentOf(recent) };
+    for (const type of ["Singleplayer", "Public", "Private"]) {
+      const t = recent.filter((r) => r.game_type === type);
+      if (t.length) tree.recent[type] = { all: recentOf(t) };
+    }
+    return tree;
+  }
+
+  function profile(user) {
+    return {
+      createdAt: new Date(user.created_at).toISOString(),
+      username: user.username,
+      stats: statsTree(user.id),
+      clans: [],
+      displayClanTag: null,
+    };
+  }
+
+  const encCursor = (start, id) => Buffer.from(`${start}:${id}`).toString("base64url");
+  const decCursor = (c) => {
+    try { const s = Buffer.from(String(c), "base64url").toString("utf8"); const i = s.indexOf(":"); const start = Number(s.slice(0, i)); return Number.isFinite(start) ? { start, id: s.slice(i + 1) } : null; } catch { return null; }
+  };
+  function games(userId, { filter, type, cursor, limit = 20 } = {}) {
+    const where = ["user_id=?"]; const args = [userId];
+    if (filter === "ffa") where.push(`mode_key='${FFA}'`);
+    else if (filter === "team") where.push("mode_key='Team'");
+    else if (filter === "hvn") where.push(`mode_key='${HVN}'`);
+    else if (filter === "ranked") where.push("0");
+    const typeMap = { public: "Public", private: "Private", singleplayer: "Singleplayer" };
+    if (type && typeMap[type]) { where.push("game_type=?"); args.push(typeMap[type]); }
+    const c = cursor ? decCursor(cursor) : null;
+    if (c) { where.push("(start < ? OR (start = ? AND game_id < ?))"); args.push(c.start, c.start, c.id); }
+    const rows = db.prepare(`SELECT * FROM game_players WHERE ${where.join(" AND ")} ORDER BY start DESC, game_id DESC LIMIT ?`).all(...args, limit + 1);
+    const page = rows.slice(0, limit);
+    return {
+      results: page.map((r) => ({
+        gameId: r.game_id, start: new Date(r.start).toISOString(), durationSeconds: r.duration,
+        map: r.map || "Unknown", mode: r.game_mode || r.mode_key, type: r.game_type, playerTeams: r.player_teams,
+        rankedType: "unranked", result: r.result, totalPlayers: r.total_players, username: r.username || "?", clanTag: r.clan_tag,
+      })),
+      nextCursor: rows.length > limit ? encCursor(page.at(-1).start, page.at(-1).game_id) : null,
+    };
+  }
+
+  const PAGE = 50, MAX_PAGES = 20;
+  /** Wins board (public + private multiplayer games) in the "1v1" slot, FFA Elo in "ffa". */
+  function leaderboard(page) {
+    const off = (page - 1) * PAGE;
+    const wins = db.prepare(`SELECT u.public_id, u.username, COUNT(*) AS games, SUM(gp.result='victory') AS wins, SUM(gp.result='defeat') AS losses
+      FROM game_players gp JOIN users u ON u.id=gp.user_id WHERE gp.game_type IN ('Public','Private')
+      GROUP BY gp.user_id ORDER BY wins DESC, CAST(wins AS REAL)/games DESC, games DESC, u.username_lc ASC LIMIT ? OFFSET ?`).all(PAGE, off);
+    const ffa = db.prepare(`SELECT u.public_id, u.username, gp.rating_after AS elo,
+        (SELECT MAX(rating_after) FROM game_players WHERE user_id=gp.user_id) AS peak,
+        (SELECT COUNT(*) FROM game_players WHERE user_id=gp.user_id AND rating_after IS NOT NULL) AS games,
+        (SELECT COUNT(*) FROM game_players WHERE user_id=gp.user_id AND rating_after IS NOT NULL AND result='victory') AS wins
+      FROM game_players gp JOIN users u ON u.id=gp.user_id
+      WHERE gp.rated_index = (SELECT MAX(rated_index) FROM game_players WHERE user_id=gp.user_id)
+      ORDER BY elo DESC, u.username_lc ASC LIMIT ? OFFSET ?`).all(PAGE, off);
+    const levelOf = (publicId) => {
+      const u = db.prepare("SELECT id FROM users WHERE public_id=?").get(publicId);
+      const p = positionFor(u ? userXp(u.id) : 0);
+      return { level: p.level, prestige: 0 };
+    };
+    return {
+      "1v1": wins.map((r, i) => ({ rank: off + i + 1, elo: Number(r.wins), peakElo: null, wins: Number(r.wins), losses: Number(r.losses),
+        total: Number(r.games), public_id: r.public_id, accountUsername: r.username, ...levelOf(r.public_id) })),
+      "2v2": [],
+      ffa: ffa.map((r, i) => ({ rank: off + i + 1, elo: Math.round(r.elo), peakElo: Math.round(r.peak), wins: Number(r.wins),
+        losses: Number(r.games) - Number(r.wins), total: Number(r.games), public_id: r.public_id, accountUsername: r.username, ...levelOf(r.public_id) })),
+    };
+  }
+
+  function gameXp(userId, gameId) {
+    const r = db.prepare("SELECT * FROM game_players WHERE user_id=? AND game_id=?").get(userId, gameId);
+    if (!r) return null;
+    const xp = r.xp_json ? JSON.parse(r.xp_json) : { eligible: false, reason: "not_scored" };
+    if (!xp.eligible) return { gameId, eligible: false, reason: xp.reason ?? "not_scored" };
+    const before = positionFor(r.xp_before);
+    const afterXp = r.xp_before + r.xp;
+    const after = progressFor(afterXp);
+    const levelsReached = [];
+    for (let l = before.level + 1; l <= after.level; l++) levelsReached.push({ prestige: 0, level: l });
+    return { gameId, eligible: true, breakdown: xp.breakdown, before, after, levelsReached, rewards: [], flares: [] };
+  }
+
+  function gameRating(userId, gameId) {
+    const r = db.prepare("SELECT * FROM game_players WHERE user_id=? AND game_id=?").get(userId, gameId);
+    if (!r || r.rating_after === null) return null;
+    if (r.rated_index <= CALIBRATION_GAMES) return { gameId, calibrating: true, calibrationGames: r.rated_index };
+    const deltaResult = r.rating_after - r.rating_before;
+    return { gameId, calibrating: false, calibrationGames: CALIBRATION_GAMES, ratingBefore: Math.round(r.rating_before),
+      ratingAfter: Math.round(r.rating_after), uncertaintyAfter: 0, expected: r.expected, deltaResult, deltaPlace: 0 };
+  }
+
+  const config = () => ({ version: 1, maxLevel: MAX_LEVEL, maxPrestige: MAX_PRESTIGE, levels: CURVE, requireStatsAgreed: false, scoresSingleplayer: true });
+
+  return { processRecord, backfill, statsTree, profile, games, leaderboard, gameXp, gameRating, config, progress: (userId) => progressFor(userXp(userId)), PAGE, MAX_PAGES };
+}
