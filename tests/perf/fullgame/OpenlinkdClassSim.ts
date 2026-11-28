@@ -4,7 +4,7 @@
 // not exercised; every passive perk is.
 // npx tsx tests/perf/fullgame/OpenlinkdClassSim.ts <map> <seed> <ticks>
 import { Difficulty, GameMapSize, GameMapType, GameMode, GameType, PlayerType } from "@openfront/engine-api/game/GameTypes";
-import { classModifiers, PLAYER_CLASSES, playerClassOf, type PlayerClass } from "@openfront/engine-api/game/PlayerClasses";
+import { CLASS_MODIFIERS, classModifiers, PLAYER_CLASSES, playerClassOf, type PlayerClass } from "@openfront/engine-api/game/PlayerClasses";
 import { GameConfig, GameStartInfo } from "@openfront/engine-api/Schemas";
 import { loadTerrainMap } from "@openfront/engine-lib/game/TerrainMapLoader";
 import { PseudoRandom } from "@openfront/engine-lib/PseudoRandom";
@@ -24,6 +24,10 @@ const mapName = process.argv[2] ?? "Europe";
 const seed = process.argv[3] ?? "1";
 const ticks = Number(process.argv[4] ?? 6000);
 
+// CLASS_TUNE={tycoon:{troopCap:0.9}} tries other numbers without editing the rules.
+const tune = JSON.parse(process.env.CLASS_TUNE ?? "{}") as Record<string, object>;
+for (const [c, v] of Object.entries(tune)) Object.assign((CLASS_MODIFIERS as any)[c], v);
+
 async function main() {
   console.debug = () => {};
   const print = console.log.bind(console);
@@ -33,7 +37,7 @@ async function main() {
   const gameConfig = {
     gameMap: (GameMapType as any)[mapName] ?? GameMapType.Europe,
     gameMapSize: GameMapSize.Normal, gameMode: GameMode.FFA,
-    gameType: GameType.Singleplayer, difficulty: Difficulty.Hard, nations: "default",
+    gameType: GameType.Public, difficulty: Difficulty.Hard, nations: "default",
     donateGold: false, donateTroops: false, bots: 150, infiniteGold: false,
     infiniteTroops: false, instantBuild: false, randomSpawn: false,
   } as GameConfig;
@@ -72,7 +76,7 @@ async function main() {
     cls: assigned.get(p.id())!, tiles: p.numTilesOwned(), alive: p.isAlive(),
     gold: Number(p.gold()), troops: p.troops(),
   })).sort((a, b) => b.tiles - a.tiles);
-  const out: Record<string, unknown> = { map: mapName, seed, ticks: game.ticks(), err: err ?? null, nations: rows.length };
+  const out: Record<string, unknown> = { tune: process.env.CLASS_TAG ?? "rules", map: mapName, seed, ticks: game.ticks(), err: err ?? null, nations: rows.length };
   for (const c of PLAYER_CLASSES) {
     const r = rows.filter((x) => x.cls === c);
     const n = r.length || 1;
