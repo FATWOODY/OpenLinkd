@@ -131,3 +131,23 @@ Michael approved (Brevo reuse; Supporter $4.99/month, 300 Pu, verified badge, Su
 - Not changed: gameplay, map rendering, AGPL "Based on OpenFront" line and Source link, halloween.css.
 - Rollback: docker tag openfront-app:backup-pre-theme-20261127 openfront-app:local && cd /opt/stacks/openfront && docker compose -f compose.yaml -f compose.shop.yaml up -d openfront
 - Note: the footer copyright image from 739e4e3b4 was deployed at 7:50 PM CT (a stuck watcher that never fired was killed first).
+
+## 2026-11-27 (~9:45-10:05 PM CT) Bot/nation fix for public team games
+
+Michael's report (9:39 PM): bots built nothing, sent no trade ships, did not push; no win at 80%.
+- Game was public team game aGA41WW7WV (w_2, 9:17-9:38 PM CT), 1 human (team Red) plus tribes only.
+  Upstream MapPlaylist sets `nations: "disabled"` for every public team lobby (humans are meant to fill the
+  teams). Tribes never build (TribeExecution deletes structures) and have no trade ships, so a lone human
+  faced passive filler. Our 5 s dev lobby timer makes this the normal case. Engine code is identical to upstream.
+- Headless sim (tests/perf/fullgame/OpenlinkdTeamSim.ts, Europe, 2 teams, 6000 ticks): nations disabled ->
+  only tribes, 1 unit total, land frozen at 99.3% after ~100 s; nations on -> cities 156, ports 124,
+  trade ships 738, factories 48, trains 392, warships 50, silos 41.
+- Fix: `TEAM_GAMES_HAVE_NATIONS = true` in src/server/MapPlaylist.ts so public team lobbies (regular and
+  special) keep nations; HvN and the 25M-gold rule unchanged. Test: tests/server/MapPlaylistTeamNations.test.ts.
+- Win at 80%: no bug found. The server log shows the client's win vote for team Red at tick 10521
+  (9:35:20 PM CT) and the server's replay agreed; Michael left at 9:38:06 PM. WinModal renders
+  ("Your team won", Exit Game / Keep Playing) in a browser test. Upstream keeps the map running after the
+  win card if the player picks Keep Playing.
+- Vitest (node 24 container, copy in /tmp/oltest): MapPlaylist*, TribeBehavior, NationStructureBehavior,
+  NationCreation: 9 files, 97 tests pass.
+- Image backup: `openfront-app:backup-pre-botfix-20261127`.

@@ -39,6 +39,12 @@ const CROWDED_PLAYER_COUNT = 125;
 // this self-hosted deployment, so those lobbies would be unjoinable).
 const TRUSTED_PUBLIC_EVERY = 0;
 
+// OPENLINKD: upstream leaves nations out of public team games because humans
+// fill the teams. With few players here a lone human got a team game against
+// tribes only, which never build, trade or push. Nations (the building AI)
+// join the teams instead, as they already do in private team lobbies.
+const TEAM_GAMES_HAVE_NATIONS = true;
+
 // Trusted-only lobbies draw from a much smaller pool of eligible accounts, so
 // cap them well below the open-lobby sizes to keep them filling and starting.
 const TRUSTED_MAX_PLAYER_COUNT = 25;
@@ -228,7 +234,9 @@ export class MapPlaylist {
       instantBuild: false,
       randomSpawn: false,
       nations:
-        mode === GameMode.Team && playerTeams !== HumansVsNations
+        mode === GameMode.Team &&
+        playerTeams !== HumansVsNations &&
+        !TEAM_GAMES_HAVE_NATIONS
           ? "disabled"
           : "default",
       gameMode: mode,
@@ -434,7 +442,9 @@ export class MapPlaylist {
     );
 
     const nations: GameConfig["nations"] =
-      (mode === GameMode.Team && playerTeams !== HumansVsNations) ||
+      (mode === GameMode.Team &&
+        playerTeams !== HumansVsNations &&
+        !TEAM_GAMES_HAVE_NATIONS) ||
       // Nations don't have PVP immunity, so 25M starting gold wouldn't work well with them
       (startingGold !== undefined && startingGold >= 25_000_000)
         ? "disabled"
