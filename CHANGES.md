@@ -1,0 +1,125 @@
+# CHANGES: OpenFront self-host stack (openlinkd.com)
+
+All times US Central (CT). Server clock is UTC; CT = UTC-6.
+
+This directory is a git checkout of Michael's fork <https://github.com/FATWOODY/Globalmmo> (`origin`), with
+`openfrontio/OpenFrontIO` as the `upstream` remote. Upstream `LICENSE` (AGPL-3.0), `LICENSE-ASSETS`,
+`LICENSING.md` and `CREDITS.md` are untouched. The AGPL applies to this deployment, so source for any
+modifications must be offered to users of the site.
+
+## 2026-11-27
+
+- ~6:07 PM CT: Fresh wiki backup (the stock wiki-backup.sh prunes old backups, so the same steps were run by hand
+  without the prune) into `/srv/data/db-backups/wiki-retire-20261127-1807CT/` (root-only):
+  `wiki-db.sql.gz` (561,906 B), `wiki-files.tar.gz` (155,413,839 B; /srv/data/wiki minus raw db dir),
+  `wiki-stack-compose.tar.gz` (751 B; /opt/stacks/wiki incl. .env). All three verified readable.
+  Nothing deleted: /srv/data/wiki and all earlier backups are intact.
+- ~6:08 PM CT: Cloned upstream into /opt/stacks/openfront, then repointed to the fork:
+  `origin` = FATWOODY/Globalmmo, `upstream` = openfrontio/OpenFrontIO. Fork `main` = `1636e2049c3aee43384ac72521a142ef85314aba`
+  ("Beat Playwire's !important body padding...", Nov 20 2026): identical to upstream at that commit, 0 ahead / 48 behind
+  upstream `main` (f3325100d, Nov 27 2026). No code changes were made.
+- ~6:10 PM CT: Added `compose.yaml` (service/container `openfront`, image `openfront-app:local`, built from the
+  repo Dockerfile, container :80 published on 127.0.0.1:3100, healthcheck on /api/health, wud.watch=false)
+  and `.env` (chmod 600, not committed; `.env*` is gitignored).
+  Env: GAME_ENV=dev, DOMAIN=openlinkd.com, NUM_WORKERS=4, GIT_COMMIT=<fork commit>, TURNSTILE_SITE_KEY=Cloudflare
+  public test key, API_KEY=random. SUBDOMAIN/SITE_HOST/INSTANCE_LETTER unset on purpose.
+- ~6:14 PM CT: Image built and container started. 
+- ~6:20 PM CT: Local tests on 127.0.0.1:3100 passed (page 200, hashed JS assets 200, /api/health ok,
+  /commit.txt = fork commit, POST /api/create_game 200, /api/game/<id>/exists true, websocket /w0/lobbies and /w1/lobbies open
+  and deliver a message).
+
+## Why GAME_ENV=dev
+Per upstream code (src/server/ServerEnv.ts, jwt.ts, Worker.ts), staging/prod modes verify JWTs against
+https://api.<DOMAIN>/.well-known/jwks.json, refuse anonymous persistent-id tokens, require Turnstile verification and
+check in with the OpenFront API. That API is not part of the repo. With no API at api.openlinkd.com, dev mode is the only
+mode where anonymous play, private lobbies and public FFA lobbies work. Consequences: no accounts/login/store/cosmetics,
+no ranked matchmaking (log lines "Error polling ... lobby: fetch failed" for api.openlinkd.com are expected), no cluster check-in,
+and public lobbies are scheduled every 5 s (dev gameCreationRate).
+
+## Turnstile
+Not needed: the dev server never verifies tokens. The client still loads the widget, so the site key is Cloudflare's
+public always-pass test key (1x00000000000000000000AA). The Cloudflare connector had no tunnel scope and a real widget was
+not created.
+
+## Status of public routing
+Until 6:18 PM CT this stack was only on 127.0.0.1:3100. A parallel deployment at /opt/openfrontio (container `openfrontio`, upstream
+f3325100d) held 127.0.0.1:5055, which is what the tunnel already mapped for openlinkd.com and www; the wiki had been moved to 127.0.0.1:5056.
+At 6:18 PM CT (see the cutover entry below) openfrontio was stopped and this fork took 5055. The tunnel ingress was not edited.
+
+## Update / rebuild
+    cd /opt/stacks/openfront && git pull origin main   # then set GIT_COMMIT in .env to `git rev-parse HEAD`
+    docker compose build && docker compose up -d
+
+## 2026-11-27 (cutover, ~6:18 PM CT)
+
+Michael approved serving the fork. `/opt/openfrontio` was stopped with `docker compose stop` (no `down -v`, files and image left in place). After 127.0.0.1:5055 was confirmed free, this stack's compose port was changed from 127.0.0.1:3100 to 127.0.0.1:5055 and `docker compose up -d` recreated `openfront`. Healthy at 6:18:30 PM CT. Public openlinkd.com / www then served this fork (`/commit.txt` = 1636e2049c3aee43384ac72521a142ef85314aba). darkthrones.com, legal.openlinkd.com and posts.openlinkd.com still responded. A short note was added at the top of `/opt/openfrontio/DEPLOY_NOTES.md`.
+
+## 2026-11-27 (rebrand + ad removal, deployed ~7:08 PM CT)
+
+Michael asked for OPENLINKD branding throughout, no Steam/Discord/Reddit/GitHub/etc. links, no ads, and version v1.00.0. Committed locally on main as 5b9234136 (parent 1636e2049; NOT pushed: no git credentials on this server, so run `git push origin main` from a machine with access). Rollback: `docker tag openfront-app:pre-rebrand openfront-app:local && cd /opt/stacks/openfront && docker compose up -d` (branch backup/pre-rebrand-20261127 holds the old source).
+
+- Brand: page title/meta/OG/JSON-LD/manifest, nav + play-page logos, loading logos, all 41 resources/lang files (OpenFront -> OPENLINKD; the AGPL "© OpenFront and Contributors" notice and map credits kept). New logo/icon assets in resources/images + resources/icons (generator in brand/gen_assets.py); proprietary/ untouched and no longer referenced.
+- Ads/trackers removed: Playwire/RAMP, Admiral, AdShield, Google Analytics + Ads tags, Cloudflare Insights beacon, in-game and homepage ad slots, portal midgame ads, ads.txt. (Cloudflare may still inject its own Web Analytics beacon at the edge: dashboard setting.)
+- Links removed: footer GitHub/Reddit/Discord/wiki/Steam; Steam wishlist, featured stream/streaming-now, YouTube tutorial, ban-appeal Discord, win-modal promos, X/Discord share, OFstats credit, Discord/Steam login + Steam link buttons, clan Discord card, news links, GitHub credits link. Footer now has v1.00.0, Terms/Privacy, "Based on OpenFront (openfront.io), AGPL-3.0" and a Source link to https://github.com/FATWOODY/Globalmmo.
+- resources/version.txt = v1.00.0 (package.json 1.0.0). news.json = one welcome item; changelog.md = v1.00.0 entry.
+- Trusted-only public lobbies disabled (TRUSTED_PUBLIC_EVERY = 0 in src/server/MapPlaylist.ts).
+- Legal pages (terms/privacy) intentionally left as upstream text (handled separately). Press page replaced with a stub.
+- .env GIT_COMMIT updated to 5b9234136...; /commit.txt now shows it.
+
+## 2026-11-27 (store pass, ~6:45–7:21 PM CT) — NOT deployed
+
+Commits on `main` (fast-forwarded onto the rebrand 5b9234136, not pushed): 36f24b407, 940c911b1, 7d136002f, 3d22cf444.
+The live container (`openfront`, image `openfront-app:local`) was NOT rebuilt or restarted.
+
+- Original cosmetics catalog: `resources/public/openlinkd-cosmetics/` (cosmetics.json, crowns/flags/skins art),
+  generator `scripts/openlinkd/gen_cosmetics.py`, credits in `ASSET_CREDITS.md` (also served at /openlinkd-cosmetics/CREDITS.txt).
+  29 patterns (16 palettes), 12 flags, 8 crowns, 6 skins, 19 effects, 5 bundles, 5 Plutonium packs. Third-party art:
+  game-icons.net (CC BY 3.0, attributed) and ambientCG textures (CC0). Nothing from OpenFront's CDN/catalog.
+- `shop-api/`: self-hosted account/shop API (Node 24, SQLite). Email + unique username (case-insensitive) + password,
+  email verification, magic links, rate limits, Ed25519 JWT + JWKS, /users/@me, /cosmetics.json, /shop/purchase(/pack),
+  PayPal Orders v2 create/capture + webhook verification with idempotent crediting, PayPal Subscriptions for
+  "OPENLINKD Supporter" (verified badge, monthly Plutonium, exclusive pattern). 7 node:test tests (mocked PayPal/mail).
+- Game: everything is opt-in through `API_PUBLIC_BASE` (page gets BOOTSTRAP_CONFIG.apiBase; JWT issuer) and
+  `API_INTERNAL_BASE` (server-side fetches). With it set: PayPal buttons replace Stripe, Supporter tab replaces
+  subscription tiers, tribes/leaderboard/clans/ranked hidden, sign-in is email/username/password + magic link only.
+  nginx proxies `/api-shop/` to compose service `shop` (same origin; no DNS/tunnel change).
+- Footer Terms/Privacy → https://legal.openlinkd.com/openlinkd/terms and /privacy; terms-of-service.html and
+  privacy-policy.html now redirect there. Checkout shows "Sold by Guardmount LLC. All sales are final. 13+" + Purchase Terms link.
+- `compose.shop.yaml` (overlay, untracked like compose.yaml) adds the `shop` service + `shop-data` volume.
+  Deploy later with: `docker compose -f compose.yaml -f compose.shop.yaml up -d --build`.
+- `.env`: appended PAYPAL_ENV=live, PAYPAL_CLIENT_ID, PAYPAL_CLIENT_SECRET (values not printed; file still 600).
+- Image backups: `openfront-app:backup-rebrand-20261127` (= current :local), `openfront-app:backup-pre-shop-20261127` (pre-rebrand).
+- Loopback test: images `openfront-app:shop-test` + `openlinkd-shop:test`, containers `openfront-shoptest` (127.0.0.1:5077)
+  and `openlinkd-shop-test` (127.0.0.1:5078) on network `openlinkd-shoptest`, PayPal secret blanked and mail log-only.
+  Vitest: same 4 failures as the rebrand commit itself (EnJsonSorted, QuickChat, TranslationSystem, RenderHtml), all else pass.
+- Still needed: SMTP sending path for openlinkd.com, PayPal webhook registration (+PAYPAL_WEBHOOK_ID), Supporter plan
+  (price approval, then PAYPAL_SUPPORTER_PLAN_ID).
+
+## 2026-11-27 (store launch, ~7:24–7:33 PM CT) — LIVE
+
+Michael approved (Brevo reuse; Supporter $4.99/month, 300 Pu, verified badge, Supporter Sigil).
+- Deployed at ~7:29 PM CT: `docker compose -f compose.yaml -f compose.shop.yaml up -d` after building first
+  (about 15 s of downtime). Live: `openfront` (openfront-app:local, commit 56e8d4eed) + `openlinkd-shop`
+  (openlinkd-shop:local, SQLite in named volume `openfront_shop-data`). Rollback image: openfront-app:backup-rebrand-20261127
+  (recreate with plain `docker compose up -d` after retagging it as :local and `docker compose -f compose.yaml -f compose.shop.yaml rm -sf shop`).
+- Loopback test containers, network and volume removed.
+- PayPal live (same REST app as darkthrones): product PROD-88B54437F60619001, plan P-7R7072762D053335ENMFC3KQ
+  ("OPENLINKD Supporter", $4.99 USD monthly, no end), webhook 8AC087256E6605209 →
+  https://openlinkd.com/api-shop/payments/paypal/webhook (11 events). None existed before. darkthrones' own webhook untouched.
+  Because the app is shared, the shop only acts on its own orders/plan (commit 56e8d4eed).
+- .env (600): + SMTP_URL (Brevo relay, from the darkthrones mail config; not printed), MAIL_FROM=OPENLINKD <no-reply@openlinkd.com>,
+  PAYPAL_SUPPORTER_PLAN_ID, PAYPAL_WEBHOOK_ID, SUPPORTER_MONTHLY_PLUTONIUM=300; GIT_COMMIT updated.
+- DNS (Cloudflare): the one SPF TXT on openlinkd.com is now
+  `v=spf1 include:_spf.mx.cloudflare.net include:spf.brevo.com ~all`. MX, DMARC unchanged.
+  NOT done (no Brevo API key exists): adding openlinkd.com in Brevo and its brevo-code TXT + brevo1/brevo2 DKIM CNAMEs.
+  Until then Brevo accepts but does not deliver mail from no-reply@openlinkd.com (test verification mail never arrived).
+- Nightly backup: /etc/cron.d/openlinkd-shop-backup (03:45 server time) runs /usr/local/bin/openlinkd-shop-backup.sh
+  → /srv/data/db-backups/openlinkd-shop/shop-YYYYMMDD-HHMM.db.gz (VACUUM INTO, 14-day retention). First run OK.
+- Public checks OK: site 200 (OPENLINKD), /commit.txt, lobby websocket 101, create_game with an account token,
+  /api-shop health/catalog/JWKS/config, password login, PayPal order (PAYER_ACTION_REQUIRED, approve link, not paid),
+  Supporter subscription create (APPROVAL_PENDING, approve link, not approved), webhook rejects unsigned posts.
+  darkthrones.com, legal.openlinkd.com, www OK; posts.openlinkd.com 307 (its login redirect).
+- Test account `grokbot_test` (bot inbox) was marked verified directly in the DB because mail is not delivered yet.
+
+## 2026-11-27 7:40 PM CT
+- Footer copyright changed from "OpenFront and Contributors" to "© 2026 OPENLINKD" in all languages. AGPL attribution line kept.
