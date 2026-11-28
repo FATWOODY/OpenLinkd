@@ -150,15 +150,15 @@ describe("class mechanics", () => {
     expect(players.aviator.playerClass()).toBe("aviator");
   });
 
-  test("army size: Tycoon 75%, Aviator 85%, others 100%", () => {
+  test("army size: Tycoon 90%, Aviator 95%, others 100%", () => {
     const tiles: number[] = [];
     game.map().forEachTile((t) => {
       if (game.map().isLand(t)) tiles.push(t);
     });
     for (const p of Object.values(players)) p.conquer(tiles.pop()!);
     const base = game.config().maxTroops(players.commander);
-    expect(game.config().maxTroops(players.tycoon)).toBeCloseTo(base * 0.75);
-    expect(game.config().maxTroops(players.aviator)).toBeCloseTo(base * 0.85);
+    expect(game.config().maxTroops(players.tycoon)).toBeCloseTo(base * 0.9);
+    expect(game.config().maxTroops(players.aviator)).toBeCloseTo(base * 0.95);
     expect(game.config().maxTroops(players.warlord)).toBe(base);
     expect(game.config().maxTroops(players.admiral)).toBe(base);
   });
@@ -213,8 +213,8 @@ describe("class mechanics", () => {
     expect(cfg.attackLogic(noClass)).toEqual(c);
     expect(w.attackerTroopLoss).toBeCloseTo(c.attackerTroopLoss * 0.9);
     expect(w.tickFraction).toBeCloseTo(c.tickFraction / 1.1);
-    expect(a.attackerTroopLoss).toBeCloseTo(c.attackerTroopLoss * 1.15);
-    expect(a.tickFraction).toBeCloseTo(c.tickFraction / 0.9);
+    expect(a.attackerTroopLoss).toBeCloseTo(c.attackerTroopLoss * 1.05);
+    expect(a.tickFraction).toBeCloseTo(c.tickFraction / 0.95);
     expect(al).toEqual(c);
     // Expansion into empty land: Warlord bonus applies, Admiral penalty does not.
     const tn = (cls: PlayerClass) =>

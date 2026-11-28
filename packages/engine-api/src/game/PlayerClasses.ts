@@ -153,7 +153,7 @@ export const CLASS_MODIFIERS: Readonly<Record<PlayerClass, ClassModifiers>> =
     tycoon: {
       ...BASE,
       gold: 1.25,
-      troopCap: 0.75,
+      troopCap: 0.9,
       marketGoldPerCityLevel: 3,
       domesticTrade: true,
     },
@@ -169,8 +169,8 @@ export const CLASS_MODIFIERS: Readonly<Record<PlayerClass, ClassModifiers>> =
     },
     admiral: {
       ...BASE,
-      landAttackLoss: 1.15,
-      landAttackSpeed: 0.9,
+      landAttackLoss: 1.05,
+      landAttackSpeed: 0.95,
       boatMax: 6,
       boatStepsPer2Ticks: 3,
       warshipCost: 0.5,
@@ -178,7 +178,7 @@ export const CLASS_MODIFIERS: Readonly<Record<PlayerClass, ClassModifiers>> =
     },
     aviator: {
       ...BASE,
-      troopCap: 0.85,
+      troopCap: 0.95,
       airlift: true,
       samCost: 0.5,
       samReload: 0.5,

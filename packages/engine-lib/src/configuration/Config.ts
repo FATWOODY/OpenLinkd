@@ -375,7 +375,7 @@ export class Config {
     }
 
     if (player.type() === PlayerType.Human) {
-      // OPENLINKD class army size (Tycoon 0.75, Aviator 0.85).
+      // OPENLINKD class army size (Tycoon 0.9, Aviator 0.95).
       return maxTroops * classModifiers(playerClassOf(player)).troopCap;
     }
 

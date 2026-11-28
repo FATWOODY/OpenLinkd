@@ -20,7 +20,7 @@ export class HomeShoutbox extends LitElement {
     const saved = localStorage.getItem(KEY);
     this.open =
       saved === null
-        ? window.matchMedia("(min-width: 1024px)").matches
+        ? (window.matchMedia?.("(min-width: 1024px)").matches ?? false)
         : saved === "1";
   }
 

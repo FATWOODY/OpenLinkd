@@ -309,7 +309,7 @@ catalog = {
         n: {"name": n, "displayName": d, "description": desc, "rarity": "rare", "priceHard": 400, "priceSoft": 18000}
         for n, d, desc in [
             ("admiral", "Admiral", "Twice the landing boats, 50% faster boats, cheap tough warships; weaker on land."),
-            ("aviator", "Aviator", "Airlift troops anywhere, Aegis SAMs, Stealth atom bombs; 15% smaller army.")]},
+            ("aviator", "Aviator", "Airlift troops anywhere, Aegis SAMs, Stealth atom bombs; 5% smaller army.")]},
 }
 with open(os.path.join(OUT, "cosmetics.json"), "w") as f:
     json.dump(catalog, f, indent=1)

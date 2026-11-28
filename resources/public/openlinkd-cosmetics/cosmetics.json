@@ -1665,7 +1665,7 @@
   "aviator": {
    "name": "aviator",
    "displayName": "Aviator",
-   "description": "Airlift troops anywhere, Aegis SAMs, Stealth atom bombs; 15% smaller army.",
+   "description": "Airlift troops anywhere, Aegis SAMs, Stealth atom bombs; 5% smaller army.",
    "rarity": "rare",
    "priceHard": 400,
    "priceSoft": 18000
