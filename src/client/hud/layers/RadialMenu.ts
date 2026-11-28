@@ -7,6 +7,7 @@ import {
   FORWARDED_CLICK,
   FORWARDED_TOUCH_CLICK,
 } from "../../InputHandler";
+import { DoubleTapEvent } from "../../InputHandler";
 import { PlaySoundEffectEvent } from "../../sound/Sounds";
 import { getSvgAspectRatio, translateText } from "../../Utils";
 import {
@@ -220,6 +221,7 @@ export class RadialMenu implements Controller {
         this.hideRadialMenu();
       });
     this.ignoreClicksFromBeforeShow(this.menuElement.node()!);
+    this.catchDoubleTap(this.menuElement.node()!);
 
     // Calculate the total svg size needed for all potential nested menus
     const totalSize =
@@ -317,6 +319,46 @@ export class RadialMenu implements Controller {
       },
       true,
     );
+  }
+
+  // OPENLINKD (OPE-15): a tap opens this menu, so the second tap of a
+  // double tap lands on it, at its centre. Within a moment of opening, that
+  // press closes the menu and becomes a DoubleTapEvent instead of picking the
+  // centre item. Its touchstart and click are swallowed too.
+  private shownAt = 0;
+  private swallowUntil = 0;
+  private catchDoubleTap(overlay: HTMLDivElement) {
+    overlay.addEventListener(
+      "pointerdown",
+      (event: PointerEvent) => {
+        const now = performance.now();
+        if (
+          !this.isVisible ||
+          now - this.shownAt > 400 ||
+          Math.abs(event.clientX - this.anchorX) +
+            Math.abs(event.clientY - this.anchorY) >
+            24
+        ) {
+          return;
+        }
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        this.swallowUntil = now + 600;
+        const x = this.anchorX;
+        const y = this.anchorY;
+        this.hideRadialMenu();
+        this.eventBus.emit(new DoubleTapEvent(x, y));
+      },
+      true,
+    );
+    const swallow = (event: Event) => {
+      if (performance.now() > this.swallowUntil) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    };
+    for (const type of ["touchstart", "touchend", "pointerup", "click"]) {
+      overlay.addEventListener(type, swallow, { capture: true, passive: false });
+    }
   }
 
   private createTooltipElement() {
@@ -980,6 +1022,7 @@ export class RadialMenu implements Controller {
 
     this.isVisible = true;
     this.pressedSinceShown = false;
+    this.shownAt = performance.now();
 
     this.renderMenuItems(this.currentMenuItems, this.currentLevel);
     this.onCenterButtonHover(true);

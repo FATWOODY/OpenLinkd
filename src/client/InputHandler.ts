@@ -1418,7 +1418,12 @@ export class InputHandler {
       // that click's usual action with DoubleTapEvent; the first one has
       // already done its usual thing, so single clicks are unchanged.
       if (this.takeDoubleTap(event)) {
-        if (this.userSettings.leftClickOpensMenu()) {
+        // Close a radial menu the first tap opened, or stop one still
+        // being looked up from opening late.
+        if (
+          event.pointerType === "touch" ||
+          this.userSettings.leftClickOpensMenu()
+        ) {
           this.eventBus.emit(new CloseViewEvent());
         }
         this.eventBus.emit(new DoubleTapEvent(event.x, event.y));
