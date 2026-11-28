@@ -1172,6 +1172,25 @@ export class AccountModal extends BaseModal {
           .value=${this.regPassword}
           @input=${(e: Event) => (this.regPassword = (e.target as HTMLInputElement).value)}
         />
+        <p class="text-xs text-white/50">
+          By creating an account you confirm you are 13 or older and agree to
+          the
+          <a
+            class="underline"
+            href="https://legal.openlinkd.com/openlinkd/terms"
+            target="_blank"
+            rel="noopener"
+            >Terms</a
+          >
+          and
+          <a
+            class="underline"
+            href="https://legal.openlinkd.com/openlinkd/privacy"
+            target="_blank"
+            rel="noopener"
+            >Privacy Policy</a
+          >.
+        </p>
         ${message}
         <o-button
           variant="primary"

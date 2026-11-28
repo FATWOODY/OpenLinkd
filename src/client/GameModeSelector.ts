@@ -4,6 +4,7 @@ import { PublicGameInfo, PublicGames } from "@openfront/shared/WireSchemas";
 import { html, LitElement, nothing, type TemplateResult } from "lit";
 import { customElement, state } from "lit/decorators.js";
 import { ClientEnv } from "src/client/ClientEnv";
+import { selfHostedShop } from "./ApiBase";
 import { getDesktopSessionState } from "./Auth";
 import {
   canJoinTrustedLobby,
@@ -698,26 +699,31 @@ export class GameModeSelector extends LitElement {
             undefined,
             true,
           )}
-          ${this.renderSmallActionCard(
-            translateText("mode_selector.ranked_title"),
-            this.openRankedMenu,
-            SECONDARY_ACTION,
-            undefined,
-            true,
-            // Ranked admits trusted accounts only. A trusted viewer gets the
-            // green open lock; anyone else meets the red locks and the trust
-            // popup inside the ranked modal. Small, so it clears the label on
-            // narrow (mobile) buttons.
-            this.viewerTrusted
-              ? trustLockIcon(true, {
-                  tooltipTitle: translateText(
-                    "mode_selector.ranked_trust_tooltip_title",
-                  ),
-                  position: "top-1 right-1",
-                  small: true,
-                })
-              : nothing,
-          )}
+          ${
+            // OPENLINKD: ranked is not served by the self-hosted API.
+            selfHostedShop()
+              ? nothing
+              : this.renderSmallActionCard(
+                  translateText("mode_selector.ranked_title"),
+                  this.openRankedMenu,
+                  SECONDARY_ACTION,
+                  undefined,
+                  true,
+                  // Ranked admits trusted accounts only. A trusted viewer gets the
+                  // green open lock; anyone else meets the red locks and the trust
+                  // popup inside the ranked modal. Small, so it clears the label on
+                  // narrow (mobile) buttons.
+                  this.viewerTrusted
+                    ? trustLockIcon(true, {
+                        tooltipTitle: translateText(
+                          "mode_selector.ranked_trust_tooltip_title",
+                        ),
+                        position: "top-1 right-1",
+                        small: true,
+                      })
+                    : nothing,
+                )
+          }
           ${this.renderSmallActionCard(
             translateText("main.join"),
             this.openJoinLobby,

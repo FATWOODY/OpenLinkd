@@ -1,6 +1,7 @@
 import { assetUrl } from "@openfront/shared/AssetUrls";
-import { html, LitElement, TemplateResult } from "lit";
+import { html, nothing, LitElement, TemplateResult } from "lit";
 import { customElement } from "lit/decorators.js";
+import { selfHostedShop } from "../ApiBase";
 import { NavNotificationsController } from "./NavNotificationsController";
 
 const MOBILE_ITEM =
@@ -121,16 +122,26 @@ export class MobileNavBar extends LitElement {
           data-page="page-inventory"
           data-i18n="main.inventory"
         ></button>
-        <button
-          class="${MOBILE_ITEM}"
-          data-page="page-leaderboard"
-          data-i18n="main.leaderboard"
-        ></button>
-        <button
-          class="no-game-portal ${MOBILE_ITEM}"
-          data-page="page-clan"
-          data-i18n="main.clans"
-        ></button>
+        ${
+          // OPENLINKD: not served by the self-hosted API.
+          selfHostedShop()
+            ? nothing
+            : html`<button
+                class="${MOBILE_ITEM}"
+                data-page="page-leaderboard"
+                data-i18n="main.leaderboard"
+              ></button>`
+        }
+        ${
+          // OPENLINKD: not served by the self-hosted API.
+          selfHostedShop()
+            ? nothing
+            : html`<button
+                class="no-game-portal ${MOBILE_ITEM}"
+                data-page="page-clan"
+                data-i18n="main.clans"
+              ></button>`
+        }
         <div
           class="flex flex-col w-full mt-auto [.in-game_&]:hidden items-end justify-end pt-4 border-t border-white/10"
         ></div>

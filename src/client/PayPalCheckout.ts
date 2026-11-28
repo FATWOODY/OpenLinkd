@@ -6,6 +6,16 @@
 import { getApiBase } from "./ApiBase";
 import { getAuthHeader } from "./Auth";
 
+// Legal (OPENLINKD is operated by Guardmount LLC).
+export const LEGAL = {
+  operator: "Guardmount LLC",
+  terms: "https://legal.openlinkd.com/openlinkd/terms",
+  privacy: "https://legal.openlinkd.com/openlinkd/privacy",
+  purchases: "https://legal.openlinkd.com/openlinkd/purchases",
+} as const;
+export const PURCHASE_NOTICE =
+  "Sold by Guardmount LLC. All sales are final. You must be 13 or older to buy.";
+
 export interface PayPalConfig {
   clientId: string | null;
   env: string;
@@ -126,7 +136,18 @@ function openDialog(
   cancel.textContent = "Cancel";
   cancel.style.cssText =
     "margin-top:12px;width:100%;padding:10px;border-radius:10px;background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.15);cursor:pointer;font-weight:700";
-  panel.append(h, p, slot, status, cancel);
+  // Purchase terms, shown right at checkout.
+  const legal = document.createElement("p");
+  legal.style.cssText = "margin:0 0 12px;font-size:12px;opacity:.7";
+  legal.append(`${PURCHASE_NOTICE} `);
+  const terms = document.createElement("a");
+  terms.href = LEGAL.purchases;
+  terms.target = "_blank";
+  terms.rel = "noopener";
+  terms.textContent = "Purchase Terms";
+  terms.style.cssText = "color:#7dd3fc;text-decoration:underline";
+  legal.append(terms);
+  panel.append(h, p, legal, slot, status, cancel);
   backdrop.appendChild(panel);
   document.body.appendChild(backdrop);
   let done!: () => void;

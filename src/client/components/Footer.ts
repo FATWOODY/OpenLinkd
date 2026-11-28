@@ -42,16 +42,18 @@ export class Footer extends LitElement {
           </div>
           <div class="text-xs mt-1 flex items-center justify-center gap-4 px-4">
             <a
-              href="/terms-of-service.html"
+              href="https://legal.openlinkd.com/openlinkd/terms"
               data-i18n="main.terms_of_service"
               target="_blank"
+              rel="noopener"
               class="hover:text-white transition-colors"
             ></a>
             <span data-i18n="main.copyright"></span>
             <a
-              href="/privacy-policy.html"
+              href="https://legal.openlinkd.com/openlinkd/privacy"
               data-i18n="main.privacy_policy"
               target="_blank"
+              rel="noopener"
               class="hover:text-white transition-colors"
             ></a>
           </div>

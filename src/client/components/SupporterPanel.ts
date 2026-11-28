@@ -6,6 +6,8 @@ import type { UserMeResponse } from "@openfront/shared/ApiSchemas";
 import { html, LitElement, nothing } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 import {
+  LEGAL,
+  PURCHASE_NOTICE,
   getPayPalConfig,
   subscribeSupporter,
   type PayPalConfig,
@@ -78,6 +80,16 @@ export class SupporterPanel extends LitElement {
           <li>✔ Exclusive Supporter Sigil territory pattern</li>
           <li>✔ Helps keep the servers running</li>
         </ul>
+        <p class="mt-3 text-xs text-white/50">
+          ${PURCHASE_NOTICE} Renews monthly until you cancel in PayPal.
+          <a
+            class="underline text-sky-300"
+            href=${LEGAL.purchases}
+            target="_blank"
+            rel="noopener"
+            >Purchase Terms</a
+          >
+        </p>
         ${
           this.active
             ? html`<p
