@@ -110,7 +110,6 @@
     "search_visibility_desc": "Pagina ta publică de profil poate apărea în Google și alte rezultate de căutare. Dezactivați acest lucru pentru a nu căuta; motoarele de căutare pot dura o vreme pentru a plasa o pagină pe care deja au indexat-o. Oricine are această legătură o poate deschide.",
     "search_visibility_failed": "Nu s-a putut actualiza abonamentul. Vă rugăm să încercați din nou.",
     "search_visibility_title": "Arată profilul meu în motoarele de căutare",
-    "sign_in_desc": "Autentifică-te pentru a salva statisticile și progresul",
     "sub_granted_from_purchase": "Inclus de achiziția de Steam, plătit o dată pe Steam. Nu este facturat și nu se reînnoiește așa că nu este nimic de gestionat sau anulat. Când se termină, păstrezi jocul complet fără nici o taxă; doar ecranul {tier} se oprește.",
     "sub_granted_indefinite": "Acces gratuit acordat contului dvs. Nu este facturat, deci nu este nimic de administrat sau anulat.",
     "sub_granted_perks_end_on": "{tier} Avantaje se sfârșesc pe {date}",
@@ -2162,7 +2161,6 @@
     "medals_earned": "Medalii",
     "medals_of_maps": "Din {total} hărți",
     "options_changed_no_achievements": "Setări personalizate - realizări dezactivate",
-    "sign_in_for_achievements": "Autentifică-te pentru realizări",
     "toggle_achievements": "Comută realizările"
   },
   "spawn_timer": {

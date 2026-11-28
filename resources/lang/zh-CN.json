@@ -193,7 +193,6 @@
   "single_modal": {
     "random_spawn": "随机出生点",
     "toggle_achievements": "切换成就",
-    "sign_in_for_achievements": "登录以获取成就",
     "options_title": "选项",
     "bots": "部落：",
     "bots_disabled": "已禁用",
@@ -227,7 +226,6 @@
     "stats_overview": "统计概览",
     "link_discord": "链接 Discord 帐号",
     "log_out": "退出登录",
-    "sign_in_desc": "登录以保存您的统计数据和进度",
     "or": "或",
     "email_placeholder": "请输入您的电子邮件地址",
     "get_magic_link": "获取魔法链接",

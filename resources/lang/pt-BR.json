@@ -110,7 +110,6 @@
     "search_visibility_desc": "A página pública do seu perfil pode aparecer no Google e outros resultados de pesquisa. Desative-o para escondê-lo das pesquisas; mecanismos de busca podem demorar um pouco para esconder uma página que já exista publicamente. Qualquer um com o link ainda pode acessá-la.",
     "search_visibility_failed": "Não foi possível atualizar sua privacidade de pesquisa. Por favor, tente novamente.",
     "search_visibility_title": "Mostrar meu perfil em mecanismos de busca",
-    "sign_in_desc": "Entre para salvar suas estatísticas e progresso",
     "sub_granted_from_purchase": "Incluso gratuitamente em sua compra pela Steam. Ele não é cobrado ou renovado, então não há nada para gerenciar ou cancelar.",
     "sub_granted_indefinite": "Acesso gratuito concedido à sua conta. Ele não é cobrado, então não há nada para gerenciar ou cancelar.",
     "sub_granted_perks_end_on": "Os benefícios do {tier} terminam em {date}",
@@ -2162,7 +2161,6 @@
     "medals_earned": "Medalhas",
     "medals_of_maps": "dos {total} mapas",
     "options_changed_no_achievements": "Configurações personalizadas — conquistas desativadas",
-    "sign_in_for_achievements": "Faça login para receber conquistas",
     "toggle_achievements": "Ativar/desativar conquistas"
   },
   "spawn_timer": {

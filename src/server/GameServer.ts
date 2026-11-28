@@ -664,7 +664,7 @@ export class GameServer {
     // Skipped in dev: local testing (multi-tab, the matchmaking e2e) is
     // inherently same-IP.
     if (
-      this.deps.env() !== GameEnv.Dev &&
+      (this.deps.env() !== GameEnv.Dev || ServerEnv.enforceIpCapInDev()) &&
       this.gameConfig.gameType === GameType.Public &&
       this.clients
         .active()

@@ -81,7 +81,6 @@
     "recovery_email_sent": "已向 {email} 發送恢復郵件",
     "reward_daily": "每日訂閱獎勵",
     "reward_signup_bonus": "訂閱獎勵",
-    "sign_in_desc": "登入以保存您的遊戲生涯紀錄和進度",
     "sub_granted_from_purchase": "隨您的 Steam 付款免費附贈。這不會包含在付款內，也不會續訂，所以不用管理或取消。",
     "sub_granted_indefinite": "免費體驗已套用至您的帳號。這不會包含在付款內，所以所以不用管理或取消。",
     "sub_price_monthly": "{price}/月",
@@ -1805,7 +1804,6 @@
     "medals_earned": "成就",
     "medals_of_maps": "全 {total} 地圖中",
     "options_changed_no_achievements": "自訂設定 - 成就已禁用",
-    "sign_in_for_achievements": "登入以取得成就",
     "toggle_achievements": "切換成就顯示"
   },
   "spawn_timer": {

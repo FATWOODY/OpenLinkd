@@ -211,3 +211,51 @@ test("supporter subscription: verified name, exclusive flares, monthly stipend o
     assert.equal((await t.call("POST", "/payments/paypal/subscription/confirm", { subscriptionId: "I-OTHER" }, H)).status, 400);
   } finally { t.srv.close(); }
 });
+
+test("login lockout is per IP: another address can still sign in", async () => {
+  const t = await setup();
+  try {
+    await registerAndVerify(t, "v@example.test", "Victim");
+    for (let i = 0; i < 9; i++) await t.call("POST", "/auth/password/login", { login: "victim", password: "nope-nope-nope" }, { "cf-connecting-ip": "203.0.113.9" });
+    const ok = await t.call("POST", "/auth/password/login", { login: "victim", password: "correct horse battery" }, { "cf-connecting-ip": "198.51.100.7" });
+    assert.equal(ok.status, 200);
+  } finally { t.srv.close(); }
+});
+
+test("register reports a failed verification email and frees the name", async () => {
+  const cfg = loadConfig({ dbPath: ":memory:", publicBase: "http://shop.test/api-shop", audience: "openlinkd.test", siteOrigin: "http://site.test", cookieSecure: false });
+  let fail = true;
+  const app = await createApp(cfg, { db: openDb(":memory:"), catalog, paypal: mockPayPal(), log: quiet,
+    mailer: { enabled: true, async send() { if (fail) throw new Error("smtp down"); } } });
+  const srv = app.server().listen(0); await new Promise((r) => srv.once("listening", r));
+  const post = (b) => fetch(`http://127.0.0.1:${srv.address().port}/auth/register`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(b) });
+  try {
+    const r = await post({ email: "m@example.test", username: "Mailless", password: "longenough1" });
+    assert.equal(r.status, 503); assert.equal((await r.json()).code, "email_failed");
+    fail = false;
+    const r2 = await post({ email: "m@example.test", username: "Mailless", password: "longenough1" });
+    assert.equal(r2.status, 201);
+  } finally { srv.close(); }
+});
+
+test("stub routes and game records", async () => {
+  const t = await setup({ apiKey: "k", checkinHoldMs: 1, newsPath: new URL("../../resources/news.json", import.meta.url).pathname });
+  try {
+    assert.deepEqual((await t.call("GET", "/cluster.json")).body, { servers: {} });
+    assert.ok(Array.isArray((await t.call("GET", "/news.json")).body));
+    assert.deepEqual((await t.call("GET", "/friends/requests")).body, { incoming: [], outgoing: [] });
+    assert.equal((await t.call("POST", "/matchmaking/checkin", {})).status, 401);
+    assert.equal((await t.call("POST", "/matchmaking/checkin", {}, { "x-api-key": "k" })).body.assignment, null);
+    assert.deepEqual((await t.call("POST", "/custom_tribes", { players: [] }, { "x-api-key": "k" })).body, { tribes: [] });
+    assert.equal((await t.call("GET", "/game/abcdEFGH")).status, 404);
+    const rec = { info: { gameID: "abcdEFGH" }, turns: [] };
+    assert.equal((await t.call("POST", "/game/abcdEFGH", rec)).status, 401);
+    assert.equal((await t.call("POST", "/game/abcdEFGH", rec, { "x-api-key": "k" })).status, 204);
+    assert.equal((await t.call("POST", "/game/abcdEFGH", rec, { "x-api-key": "k" })).status, 409);
+    assert.deepEqual((await t.call("GET", "/game/abcdEFGH")).body, rec);
+    const jwt = await registerAndVerify(t);
+    const sp = await t.call("POST", "/archive_singleplayer_game", { info: { gameID: "spGame01" }, turns: [] }, { Authorization: `Bearer ${jwt}` });
+    assert.equal(sp.status, 204);
+    assert.equal((await t.call("GET", "/game/spGame01")).status, 200);
+  } finally { t.srv.close(); }
+});

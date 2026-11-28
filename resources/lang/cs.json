@@ -81,7 +81,6 @@
     "recovery_email_sent": "E-mail pro obnovení byl odeslán na {email}",
     "reward_daily": "Denní odměna za předplatné",
     "reward_signup_bonus": "Bonus za aktivaci předplatného",
-    "sign_in_desc": "Přihlaste se, abyste si uložili statistiky a postup",
     "sub_granted_from_purchase": "Zahrnuto zdarma k nákupu přes Steam. Není účtováno ani se neobnovuje, takže není co spravovat ani rušit.",
     "sub_granted_indefinite": "Vašemu účtu byl udělen bezplatný přístup. Není účtován, takže není co spravovat ani rušit.",
     "sub_price_monthly": "{price}/měsíc",
@@ -1805,7 +1804,6 @@
     "medals_earned": "Medaile",
     "medals_of_maps": "z {total} map",
     "options_changed_no_achievements": "Vlastní nastavení – úspěchy zakázány",
-    "sign_in_for_achievements": "Přihlaste se pro získávání úspěchů",
     "toggle_achievements": "Zapnout/vypnout úspěchy"
   },
   "spawn_timer": {

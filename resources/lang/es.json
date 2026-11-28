@@ -81,7 +81,6 @@
     "recovery_email_sent": "Correo de recuperación enviado a {email}",
     "reward_daily": "Recompensa de suscripción diaria",
     "reward_signup_bonus": "Bono de registro de suscripción",
-    "sign_in_desc": "Iniciar sesión para guardar tus estadísticas y progreso",
     "sub_granted_from_purchase": "Incluido gratis con tu compra de Steam. No se factura ni se renueva, así que no hay nada que administrar o cancelar.",
     "sub_granted_indefinite": "Acceso gratuito a tu cuenta. No es cobrado, así que no hay nada que administrar o cancelar.",
     "sub_price_monthly": "{price}/mes",
@@ -1805,7 +1804,6 @@
     "medals_earned": "Medallas",
     "medals_of_maps": "en {total} mapas",
     "options_changed_no_achievements": "Ajustes personalizados — logros desactivados",
-    "sign_in_for_achievements": "Iniciar sesión para ver los logros",
     "toggle_achievements": "Activar o desactivar logros"
   },
   "spawn_timer": {

@@ -110,7 +110,6 @@
     "search_visibility_desc": "Trang hồ sơ công khai của bạn có thể xuất hiện trên Google và các kết quả tìm kiếm khác. Tắt tùy chọn này để giữ trang khỏi kết quả tìm kiếm; các công cụ tìm kiếm có thể mất một thời gian để loại bỏ một trang đã được lập chỉ mục. Bất kỳ ai có đường link vẫn có thể mở trang.",
     "search_visibility_failed": "Không thể cập nhật cài đặt tìm kiếm của bạn. Vui lòng thử lại.",
     "search_visibility_title": "Hiển thị hồ sơ của tôi trên công cụ tìm kiếm",
-    "sign_in_desc": "Đăng nhập để lưu lại thống kê và tiến độ của bạn",
     "sub_granted_from_purchase": "Đi kèm với giao dịch mua trên Steam của bạn, chỉ trả một lần trên Steam. Khoản này không bị tính phí định kỳ và không tự gia hạn, nên không có gì cần quản lý hay hủy. Khi hết hạn, bạn vẫn giữ được toàn bộ trò chơi mà không mất thêm phí.",
     "sub_granted_indefinite": "Quyền truy cập miễn phí đã được cấp cho tài khoản của bạn. Không bị tính phí, vì vậy không có gì để quản lý hoặc hủy.",
     "sub_granted_perks_end_on": "Các đặc quyền {tier} sẽ kết thúc vào {date}",
@@ -2162,7 +2161,6 @@
     "medals_earned": "Huy chương",
     "medals_of_maps": "trong tổng số {total} bản đồ",
     "options_changed_no_achievements": "Cài đặt tùy chỉnh – Thành tựu bị vô hiệu hóa",
-    "sign_in_for_achievements": "Đăng nhập để nhận thành tựu",
     "toggle_achievements": "Bật/tắt thành tựu"
   },
   "spawn_timer": {

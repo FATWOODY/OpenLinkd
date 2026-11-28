@@ -101,6 +101,9 @@ export async function renderHtmlContent(
       ServerEnv.stripePublishableKey() === undefined
         ? undefined
         : JSON.stringify(ServerEnv.stripePublishableKey()),
+    // OPENLINKD: public lobby countdown, so the lobby card's placeholder
+    // matches the server (ServerEnv.gameCreationRate).
+    lobbyWaitMs: JSON.stringify(ServerEnv.gameCreationRate()),
     // Same shape: environment-scoped, optional, line dropped when unset.
     faroCollectorUrl:
       ServerEnv.faroCollectorUrl() === undefined

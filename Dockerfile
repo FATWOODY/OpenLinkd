@@ -71,6 +71,7 @@ COPY supervisord.conf /etc/supervisor/conf.d/supervisord.conf
 
 # Copy Nginx configuration
 COPY nginx.conf /etc/nginx/conf.d/default.conf
+COPY openlinkd-security-headers.conf /etc/nginx/openlinkd-security-headers.conf
 RUN rm -f /etc/nginx/sites-enabled/default
 
 # Script that generates the create-game worker upstream at container start.

@@ -156,8 +156,18 @@ export class ServerEnv {
   static turnIntervalMs(): number {
     return 100;
   }
+  // OPENLINKD: LOBBY_WAIT_SECONDS sets how long a public lobby counts down
+  // before it starts (bots fill empty slots at start, as upstream). Without
+  // it: 5 s in dev, 2 min otherwise.
   static gameCreationRate(): number {
+    const raw = Number(process.env.LOBBY_WAIT_SECONDS);
+    if (Number.isFinite(raw) && raw >= 5 && raw <= 600) return raw * 1000;
     return ServerEnv.gameEnv === GameEnv.Dev ? 5 * 1000 : 2 * 60 * 1000;
+  }
+  // OPENLINKD: apply the 3-clients-per-IP cap on public games in dev too
+  // (upstream skips it in dev for local multi-tab testing).
+  static enforceIpCapInDev(): boolean {
+    return process.env.ENFORCE_IP_CAP === "1";
   }
   static workerIndex(gameID: GameID): number {
     return simpleHash(gameID) % ServerEnv.numWorkers();

@@ -110,7 +110,6 @@
     "search_visibility_desc": "Je openbare profielpagina kan worden weergegeven in Google en andere zoekresultaten. Schakel dit uit om het niet te zoeken; zoekmachines kunnen een tijdje duren om een pagina te laten vallen die ze al hebben geïndexeerd. Iedereen met de link kan hem nog steeds openen.",
     "search_visibility_failed": "Kon je zoekinstelling niet bijwerken. Probeer het opnieuw.",
     "search_visibility_title": "Mijn profiel weergeven in zoekmachines",
-    "sign_in_desc": "Meld je aan om statistieken en voortgang op te slaan",
     "sub_granted_from_purchase": "Inbegrepen bij je Steam aankoop, eenmaal betaald op Steam. Deze wordt niet gefactureerd en vernieuwd, dus er is niets om te beheren of te annuleren. Wanneer het eindigt houd je het volledige spel kosteloos.",
     "sub_granted_indefinite": "Gratis toegang verleend aan uw account. Er is geen rekening mee gekoppelt, dus er is niets om te beheren of te annuleren.",
     "sub_granted_perks_end_on": "{tier} voordelen eindigen op {date}",
@@ -2162,7 +2161,6 @@
     "medals_earned": "Medailles",
     "medals_of_maps": "van {total} kaarten",
     "options_changed_no_achievements": "Aangepaste instellingen – prestaties uitgeschakeld",
-    "sign_in_for_achievements": "Meld je aan voor prestaties",
     "toggle_achievements": "Prestaties in- of uitschakelen"
   },
   "spawn_timer": {

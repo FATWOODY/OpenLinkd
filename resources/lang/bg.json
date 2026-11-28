@@ -57,7 +57,6 @@
     "recovery_email_sent": "Имейл за възстановяване беше изпратен на {email}",
     "reward_daily": "Дневна абонаментна награда",
     "reward_signup_bonus": "Бонус при записване за абонамент",
-    "sign_in_desc": "Впиши се, за да запазиш статистиките и напредъка си",
     "sub_price_monthly": "{price}/месец",
     "sub_renews_on": "Подновява се на {date}",
     "sub_status_active": "Активен",
@@ -1633,7 +1632,6 @@
     "medals_earned": "Медали",
     "medals_of_maps": "от {total} карти",
     "options_changed_no_achievements": "Персонализирани настройки – постиженията са деактивирани",
-    "sign_in_for_achievements": "Впиши се, за да получаваш постижения",
     "toggle_achievements": "Превключване на постижения"
   },
   "spawn_timer": {

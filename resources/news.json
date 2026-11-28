@@ -1,9 +1,9 @@
 [
   {
-    "id": "openlinkd-v1-00-0",
-    "title": "Welcome to OPENLINKD v1.00.0",
-    "description": "Conquer the world with your friends. Based on OpenFront.",
+    "id": "openlinkd-welcome-v1",
+    "title": "Welcome to OPENLINKD",
+    "description": "Build your nation, link up with allies and take the map. Public lobbies now wait 75 seconds so you can meet real players. The store and the Supporter plan are open.",
     "url": null,
-    "type": "tutorial"
+    "type": "announcement"
   }
 ]

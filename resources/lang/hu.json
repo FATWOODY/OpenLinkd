@@ -81,7 +81,6 @@
     "recovery_email_sent": "Helyreállítási e-mail elküldve a(z) {email} címre",
     "reward_daily": "Napi előfizetői jutalom",
     "reward_signup_bonus": "Előfizetői bónusz",
-    "sign_in_desc": "Jelentkezz be a statisztikáid és a haladásod mentéséhez",
     "sub_granted_ends_on": "Az ingyenes hozzáférés {date}-ig érvényes",
     "sub_granted_from_purchase": "A Steam-vásárlásodhoz ingyenesen jár. Nem jár külön díjjal és nem újul meg automatikusan, így nincs mit kezelned vagy lemondanod.",
     "sub_granted_indefinite": "Ingyenes hozzáférést kaptál a fiókodhoz. Nem jár külön díjjal, így nincs mit kezelned vagy lemondanod.",
@@ -1724,7 +1723,6 @@
     "medals_earned": "Medálok",
     "medals_of_maps": "a(z) {total} térképből",
     "options_changed_no_achievements": "Egyéni beállítások - teljesítmények letiltva",
-    "sign_in_for_achievements": "Jelentkezzen be a teljesítményekért",
     "toggle_achievements": "Teljesítmények ki-/bekapcsolása"
   },
   "spawn_timer": {

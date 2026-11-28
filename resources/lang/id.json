@@ -184,7 +184,6 @@
   "single_modal": {
     "random_spawn": "Kemunculan acak",
     "toggle_achievements": "Tampilkan / Sembunyikan pencapaian",
-    "sign_in_for_achievements": "Masuk untuk melihat pencapaian",
     "options_title": "Opsi",
     "bots": "Suku-suku: ",
     "bots_disabled": "Dinonaktifkan",
@@ -217,7 +216,6 @@
     "stats_overview": "Gambaran Umum Statistik",
     "link_discord": "Tautkan Akun Discord",
     "log_out": "Keluar",
-    "sign_in_desc": "Masuk untuk menyimpan statistik dan kemajuan Anda",
     "or": "ATAU",
     "email_placeholder": "Masukkan alamat email Anda",
     "get_magic_link": "Dapatkan Tautan Ajaib",

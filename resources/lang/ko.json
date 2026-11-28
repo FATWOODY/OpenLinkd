@@ -91,7 +91,6 @@
     "recovery_email_sent": "{email}(으)로 복구 이메일을 보냈습니다.",
     "reward_daily": "일일 구독 보상",
     "reward_signup_bonus": "구독 가입 보너스",
-    "sign_in_desc": "통계와 진행 상황을 저장하려면 로그인하세요",
     "sub_granted_from_purchase": "Steam 구매에 포함된 혜택으로, Steam에서 1회 결제되었습니다. 추가 청구되거나 자동 갱신되지 않으므로 관리하거나 취소할 항목이 없습니다. 종료 후에도 게임 전체는 무료로 유지되며 {tier} 혜택만 중단됩니다.",
     "sub_granted_indefinite": "계정에 무료 이용 권한이 부여되었습니다. 청구되지 않으므로 관리하거나 취소할 필요가 없습니다.",
     "sub_granted_perks_end_on": "{tier} 혜택 종료: {date}",
@@ -1889,7 +1888,6 @@
     "medals_earned": "메달",
     "medals_of_maps": "/ {total}개 지도",
     "options_changed_no_achievements": "사용자 지정 설정 – 업적 비활성화",
-    "sign_in_for_achievements": "업적을 달성하려면 로그인하세요",
     "toggle_achievements": "업적 토글"
   },
   "spawn_timer": {

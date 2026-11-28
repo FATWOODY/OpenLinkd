@@ -1,2 +1,10 @@
 User-agent: *
 Allow: /
+Disallow: /api-shop/
+Disallow: /api/
+Disallow: /w0/
+Disallow: /w1/
+Disallow: /w2/
+Disallow: /w3/
+
+Sitemap: https://openlinkd.com/sitemap.xml

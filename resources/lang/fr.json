@@ -110,7 +110,6 @@
     "search_visibility_desc": "Votre page de profil peut apparaître sur Google et sur d'autres résultats de recherche. Désactivez cette option pour rendre votre profil invisible aux recherches, les navigateurs peuvent mettre un certain temps à abandonner une page indexée. N'importe quelle personne en possession du lien peut toujours y accéder.",
     "search_visibility_failed": "La mise à jour de vos paramètres de recherches a échoué. Merci de réessayer.",
     "search_visibility_title": "Montrer mon profil sur les moteurs de recherche",
-    "sign_in_desc": "Connectez-vous pour enregistrer vos statistiques et progrès",
     "sub_granted_from_purchase": "Fourni automatiquement avec votre achat Steam. Il n'est pas facturé et ne se renouvelle pas, il n'y a donc rien à gérer ni à annuler. Lorsqu'il arrive à échéance, vous gardez le jeu complet sans facturation.",
     "sub_granted_indefinite": "Accès gratuit accordé à votre compte. Ce n'est pas facturé, il n'y a donc rien à gérer ou à annuler.",
     "sub_granted_perks_end_on": "Les avantages du grade {tier} prendront fin le {date}",
@@ -2162,7 +2161,6 @@
     "medals_earned": "Médailles",
     "medals_of_maps": "sur {total} cartes",
     "options_changed_no_achievements": "Paramètres personnalisés - succès désactivés",
-    "sign_in_for_achievements": "Connectez-vous pour obtenir des succès",
     "toggle_achievements": "Activer / Désactiver les succès"
   },
   "spawn_timer": {

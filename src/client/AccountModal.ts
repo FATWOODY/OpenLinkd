@@ -110,6 +110,8 @@ const AUTH_MESSAGES: Record<string, string> = {
   weak_password: "Use a password of at least 10 characters.",
   email_unavailable:
     "Account email is not available right now. Try again later.",
+  email_failed:
+    "We couldn't send your verification email, so the account wasn't created. Try again in a few minutes.",
   failed: "Something went wrong. Try again.",
 };
 

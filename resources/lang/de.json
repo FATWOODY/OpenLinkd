@@ -110,7 +110,6 @@
     "search_visibility_desc": "Deine öffentliche Profilseite kann in den Suchergebnissen von Google und anderen Suchmaschinen erscheinen. Deaktiviere diese Option, um dein Profil aus den Suchergebnissen herauszuhalten. Es kann jedoch etwas dauern, bis Suchmaschinen eine bereits indexierte Seite entfernen. Personen, die den direkten Link besitzen, können dein Profil weiterhin aufrufen.",
     "search_visibility_failed": "Die Sucheinstellung konnte nicht aktualisiert werden. Bitte versuche es erneut.",
     "search_visibility_title": "Mein Profil in Suchmaschinen anzeigen",
-    "sign_in_desc": "Melde dich an, um deine Statistiken und Fortschritt zu speichern",
     "sub_granted_from_purchase": "Im Steam‑Kauf enthalten, einmal auf Steam bezahlt. Es wird nicht berechnet und nicht verlängert, daher gibt es nichts zu verwalten oder zu kündigen. Wenn es endet, behältst du das vollständige Spiel ohne Kosten; nur die {tier}-Vorteile enden.",
     "sub_granted_indefinite": "Kostenloser Zugriff wurde deinem Account gewährt. Es wird nicht abgerechnet, daher gibt es nichts zu verwalten oder zu kündigen.",
     "sub_granted_perks_end_on": "{tier} Perks Ende {date}",
@@ -2162,7 +2161,6 @@
     "medals_earned": "Medaillen",
     "medals_of_maps": "von den {total} Karten",
     "options_changed_no_achievements": "Benutzerdefinierte Einstellungen - Erfolge deaktiviert",
-    "sign_in_for_achievements": "Anmelden für Errungenschaften",
     "toggle_achievements": "Errungenschaften an/ausschalten"
   },
   "spawn_timer": {

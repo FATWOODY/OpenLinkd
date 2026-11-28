@@ -48,6 +48,10 @@ CREATE TABLE IF NOT EXISTS subscriptions (
   status TEXT NOT NULL, current_period_end INTEGER, cancel_at_period_end INTEGER NOT NULL DEFAULT 0,
   created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL
 );
+CREATE TABLE IF NOT EXISTS game_records (
+  id TEXT PRIMARY KEY, kind TEXT NOT NULL, user_id TEXT, size INTEGER NOT NULL, data BLOB NOT NULL, created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS game_records_created ON game_records(created_at);
 CREATE TABLE IF NOT EXISTS webhook_events (id TEXT PRIMARY KEY, type TEXT NOT NULL, received_at INTEGER NOT NULL);
 `;
 

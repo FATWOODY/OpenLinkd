@@ -110,7 +110,6 @@
     "search_visibility_desc": "公開プロフィールは、Googleなどの検索結果に表示されることがあります。オフにすると検索結果に表示されなくなりますが、検索エンジンに登録済みのページが削除されるまで時間がかかる場合があります。リンクを知っている人は、引き続きプロフィールを開けます。",
     "search_visibility_failed": "検索表示の設定を変更できませんでした。もう一度お試しください。",
     "search_visibility_title": "検索エンジンにプロフィールを表示",
-    "sign_in_desc": "統計と進捗状況を保存するにはサインインしてください。",
     "sub_granted_from_purchase": "Steamでの購入で無償で付属しています。料金は請求されず、自動更新もされないため、管理や解約は必要ありません。",
     "sub_granted_indefinite": "アカウントに無料アクセスが付与されています。料金は請求されないため、管理や解約は必要ありません。",
     "sub_granted_perks_end_on": "{tier}の特典は{date}に終了します",
@@ -2162,7 +2161,6 @@
     "medals_earned": "メダル",
     "medals_of_maps": "全{total}マップ中",
     "options_changed_no_achievements": "カスタム設定 - 実績は無効です",
-    "sign_in_for_achievements": "実績を確認するにはサインインしてください。",
     "toggle_achievements": "実績の表示の切り替え"
   },
   "spawn_timer": {

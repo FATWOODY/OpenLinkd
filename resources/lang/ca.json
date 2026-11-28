@@ -181,7 +181,6 @@
   "single_modal": {
     "random_spawn": "Punt de partida aleatori",
     "toggle_achievements": "Activa o desactiva els assoliments",
-    "sign_in_for_achievements": "Inicia la sessió per rebre assoliments",
     "options_title": "Opcions",
     "bots": "Bots: ",
     "bots_disabled": "Desactivat",
@@ -212,7 +211,6 @@
     "stats_overview": "Visió general d'estadístiques",
     "link_discord": "Enllaça compte de Discord",
     "log_out": "Tanca la sessió",
-    "sign_in_desc": "Inicia la sessió per desar les teves estadístiques i el teu progrés",
     "or": "O",
     "email_placeholder": "Introdueix la teva adreça de correu electrònic",
     "get_magic_link": "Obtén Magic Link",

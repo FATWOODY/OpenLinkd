@@ -81,7 +81,6 @@
     "recovery_email_sent": "Pošalji email za oporavak naloga na {email}",
     "reward_daily": "Dnevna nagrada zbog pretplate",
     "reward_signup_bonus": "Bonus zbog pretplate",
-    "sign_in_desc": "Ulogujte se da bi ste sačuvali Vaše statistike i napredak",
     "sub_granted_ends_on": "Besplatan pristup se završava {date}",
     "sub_granted_from_purchase": "Uključeno besplatno uz vašu Steam kupovinu. Ne naplaćuje se i ne obnavlja, tako da nema potrebe za otkazivanjem ili upravljanjem.",
     "sub_granted_indefinite": "Vašem nalogu je odobren besplatan pristup. Ne naplaćuje se, tako da nema potrebe za otkazivanjem ili upravljanjem.",
@@ -1724,7 +1723,6 @@
     "medals_earned": "Medalje",
     "medals_of_maps": "od ukupno {total} mapa",
     "options_changed_no_achievements": "Prilagođena podešavanja – dostignuća isključena",
-    "sign_in_for_achievements": "Prijavite se za dostignuća",
     "toggle_achievements": "Uključi / Isključi dostignuća"
   },
   "spawn_timer": {

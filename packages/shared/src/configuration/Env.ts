@@ -33,6 +33,8 @@ declare global {
       // OPENLINKD: the self-hosted account/shop API base (e.g.
       // https://openlinkd.com/api-shop). Absent keeps https://api.<audience>.
       apiBase?: string;
+      // OPENLINKD: public lobby countdown in ms (ServerEnv.gameCreationRate).
+      lobbyWaitMs?: number;
       // Environment-scoped and optional like stripePublishableKey: the
       // Grafana Faro collector URL. Absent keeps client telemetry off.
       faroCollectorUrl?: string;

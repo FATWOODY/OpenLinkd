@@ -336,7 +336,13 @@ app.get("/api/health", (_req, res) => {
 });
 
 // SPA fallback route
-app.get("/{*splat}", async function (_req, res) {
+app.get("/{*splat}", async function (req, res) {
+  // OPENLINKD: a missing file (a path ending in an extension) is a real 404,
+  // not the app shell. Client routes (/game/<id>, /join/<id>) have no dot.
+  if (/\.[A-Za-z0-9]{1,8}$/.test(req.path) && !req.path.endsWith(".html")) {
+    res.status(404).type("text/plain").send("Not found");
+    return;
+  }
   try {
     const htmlPath = path.join(__dirname, "../../static/index.html");
     await renderAppShell(res, htmlPath);

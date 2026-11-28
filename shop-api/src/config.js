@@ -32,6 +32,13 @@ export function loadConfig(overrides = {}) {
     supporterPlanId: env.PAYPAL_SUPPORTER_PLAN_ID ?? "",
     supporterMonthlyPlutonium: Number(env.SUPPORTER_MONTHLY_PLUTONIUM ?? 300),
     supporterPriceLabel: env.SUPPORTER_PRICE_LABEL ?? "$4.99/month",
+    newsPath: env.NEWS_PATH ?? "./news.json",
+    checkinHoldMs: Number(env.CHECKIN_HOLD_MS ?? 15000),
+    // Game records (replays): per-record and total caps on stored (gzipped) size.
+    gameRecordMaxBodyBytes: Number(env.GAME_RECORD_MAX_BODY_BYTES ?? 32 * 1024 * 1024),
+    gameRecordMaxRawBytes: Number(env.GAME_RECORD_MAX_RAW_BYTES ?? 64 * 1024 * 1024),
+    gameRecordMaxBytes: Number(env.GAME_RECORD_MAX_BYTES ?? 8 * 1024 * 1024),
+    gameRecordsTotalBytes: Number(env.GAME_RECORDS_TOTAL_BYTES ?? 1024 * 1024 * 1024),
     // Plutonium pricing (approved by Michael 2026-11-27)
     customRatePerDollar: 20,
     customMin: 20,

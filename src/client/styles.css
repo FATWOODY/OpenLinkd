@@ -164,8 +164,10 @@
   --color-neutral-800: #1c3130;
   --color-neutral-900: #10211f;
   --color-neutral-950: #071413;
-  --font-sans: "Barlow", ui-sans-serif, system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --font-display: "Barlow Condensed", "Barlow", Arial, sans-serif;
+  /* CJK system sans faces follow Barlow (which has no CJK glyphs), so Japanese,
+     Chinese and Korean get a clean sans instead of a thin fallback. */
+  --font-sans: "Barlow", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Yu Gothic", Meiryo, "Noto Sans JP", "Noto Sans CJK JP", "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans CJK KR", ui-sans-serif, system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-display: "Barlow Condensed", "Barlow", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Yu Gothic", Meiryo, "Noto Sans JP", "Noto Sans CJK JP", "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans CJK KR", Arial, sans-serif;
 
   /* OPENLINKD brand palette (names kept from upstream so existing classes work) */
   --color-malibu-blue: #0a8f70;
@@ -1132,5 +1134,13 @@ unit-display .tutorial-highlight::after {
   body:not(.in-game) :is(desktop-nav-bar, mobile-nav-bar) :is(a, button, [role="tab"]) {
     font-family: var(--font-display);
     letter-spacing: 0.06em;
+  }
+}
+
+/* OPENLINKD: on touch screens a tapped store card must not stay lifted out of
+   its row (hover sticks after a tap on some browsers). */
+@media (hover: none) {
+  [data-cosmetic-shell] {
+    transform: none !important;
   }
 }

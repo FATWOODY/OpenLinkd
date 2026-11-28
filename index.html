@@ -69,18 +69,26 @@
     <link rel="canonical" href="https://openlinkd.com/" />
     <meta
       name="description"
-      content="Conquer the world in this multiplayer battle royale! Expand your nation, eliminate opponents, and dominate the map in this fast-paced IO game."
+      content="A free real-time strategy game in your browser. Expand your nation, build cities and ports, trade, form alliances and conquer the map against players and AI nations."
     />
 
     <!-- Open Graph -->
     <meta property="og:url" content="https://openlinkd.com/" />
-    <meta property="og:title" content="OPENLINKD - Battle Royale" />
+    <meta property="og:title" content="OPENLINKD - Multiplayer Strategy" />
     <meta
       property="og:description"
-      content="Conquer the world in this multiplayer battle royale! Expand your nation, eliminate opponents, and dominate the map in this fast-paced IO game."
+      content="A free real-time strategy game in your browser. Expand your nation, build cities and ports, trade, form alliances and conquer the map against players and AI nations."
     />
-    <meta property="og:image" content="<%- gameplayScreenshotUrl %>" />
-    <meta property="og:type" content="game" />
+    <meta property="og:image" content="<%- (String(gameplayScreenshotUrl).startsWith('/') ? 'https://openlinkd.com' : '') + gameplayScreenshotUrl %>" />
+    <meta property="og:image:alt" content="OPENLINKD key art" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="OPENLINKD" />
+
+    <!-- Twitter / X card -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="OPENLINKD - Multiplayer Strategy" />
+    <meta name="twitter:description" content="A free real-time strategy game in your browser. Expand your nation, build cities and ports, trade, form alliances and conquer the map against players and AI nations." />
+    <meta name="twitter:image" content="<%- (String(gameplayScreenshotUrl).startsWith('/') ? 'https://openlinkd.com' : '') + gameplayScreenshotUrl %>" />
 
     <!-- Structured Data -->
     <script type="application/ld+json">
@@ -89,8 +97,8 @@
         "@type": "VideoGame",
         "name": "OPENLINKD",
         "url": "https://openlinkd.com/",
-        "image": "<%- gameplayScreenshotUrl %>",
-        "description": "Conquer the world in this multiplayer battle royale! Expand your nation, eliminate opponents, and dominate the map in this fast-paced IO game.",
+        "image": "<%- (String(gameplayScreenshotUrl).startsWith('/') ? 'https://openlinkd.com' : '') + gameplayScreenshotUrl %>",
+        "description": "A free real-time strategy game in your browser. Expand your nation, build cities and ports, trade, form alliances and conquer the map against players and AI nations.",
         "applicationCategory": "Game",
         "operatingSystem": "Any",
         "gamePlatform": ["Web Browser", "PC", "Mobile"],
@@ -124,7 +132,7 @@
         cdnBase: <%- cdnBase %>,
         gameEnv: <%- gameEnv %>,<%- typeof cluster !== "undefined" && cluster ? "\n        cluster: " + cluster + "," : "" %><%- typeof instanceLetter !== "undefined" && instanceLetter ? "\n        instanceLetter: " + instanceLetter + "," : "" %>
         turnstileSiteKey: <%- turnstileSiteKey %>,
-        jwtAudience: <%- jwtAudience %>,<%- typeof stripePublishableKey !== "undefined" && stripePublishableKey ? "\n        stripePublishableKey: " + stripePublishableKey + "," : "" %><%- typeof apiBase !== "undefined" && apiBase ? "\n        apiBase: " + apiBase + "," : "" %><%- typeof faroCollectorUrl !== "undefined" && faroCollectorUrl ? "\n        faroCollectorUrl: " + faroCollectorUrl + "," : "" %><%- typeof instanceId !== "undefined" && instanceId ? "\n        instanceId: " + instanceId + "," : "" %><%- typeof serverHost !== "undefined" && serverHost ? "\n        serverHost: " + serverHost + "," : "" %><%- typeof siteHost !== "undefined" && siteHost ? "\n        siteHost: " + siteHost + "," : "" %>
+        jwtAudience: <%- jwtAudience %>,<%- typeof stripePublishableKey !== "undefined" && stripePublishableKey ? "\n        stripePublishableKey: " + stripePublishableKey + "," : "" %><%- typeof apiBase !== "undefined" && apiBase ? "\n        apiBase: " + apiBase + "," : "" %><%- typeof lobbyWaitMs !== "undefined" && lobbyWaitMs ? "\n        lobbyWaitMs: " + lobbyWaitMs + "," : "" %><%- typeof faroCollectorUrl !== "undefined" && faroCollectorUrl ? "\n        faroCollectorUrl: " + faroCollectorUrl + "," : "" %><%- typeof instanceId !== "undefined" && instanceId ? "\n        instanceId: " + instanceId + "," : "" %><%- typeof serverHost !== "undefined" && serverHost ? "\n        serverHost: " + serverHost + "," : "" %><%- typeof siteHost !== "undefined" && siteHost ? "\n        siteHost: " + siteHost + "," : "" %>
       };
       // Set here rather than from the bundle so the first paint already has the
       // desktop layout. The shell's preload defines openfrontDesktop before

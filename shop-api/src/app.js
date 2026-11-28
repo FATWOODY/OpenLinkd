@@ -1,5 +1,7 @@
 import crypto from "node:crypto";
 import http from "node:http";
+import fs from "node:fs";
+import zlib from "node:zlib";
 import { applyLedger, openDb, tx } from "./db.js";
 import {
   EMAIL_RE, PASSWORD_MIN, USERNAME_RE, hashPassword, loadSigningKey, newPublicId, newToken, sha256,
@@ -202,7 +204,9 @@ export async function createApp(cfg, deps = {}) {
 
   route("POST", "/auth/register", async (req, res, body) => {
     const ip = clientIp(req);
-    if (limited(res, `reg:${ip}`, 5, 3600_000)) return;
+    if (limited(res, `reg:${ip}`, 5, 3600_000) || limited(res, `reg-day:${ip}`, 10, DAY) || limited(res, "reg-global", 60, 3600_000)) return;
+    // Honeypot: the sign-up form has no "website" field; bots that fill every input do.
+    if (body?.website) return json(res, 400, { code: "invalid_email" });
     const email = String(body?.email ?? "").trim();
     const username = String(body?.username ?? "").trim();
     const password = String(body?.password ?? "");
@@ -225,7 +229,15 @@ export async function createApp(cfg, deps = {}) {
       db.prepare("UPDATE users SET email_verified_at=? WHERE id=?").run(now(), id);
       return json(res, 201, { status: "created", ...(await startSession(res, user)) });
     }
-    try { await sendVerification(user); } catch (e) { log.error("verification mail failed", e.message); }
+    try {
+      await sendVerification(user);
+    } catch (e) {
+      // Don't claim a mail went out when it didn't. Remove the half-made
+      // account so the same email and username can try again later.
+      log.error("verification mail failed", e.message);
+      db.prepare("DELETE FROM users WHERE id=?").run(id);
+      return json(res, 503, { code: "email_failed" });
+    }
     return json(res, 201, { status: "verification_sent" });
   });
 
@@ -250,7 +262,9 @@ export async function createApp(cfg, deps = {}) {
   route("POST", "/auth/password/login", async (req, res, body) => {
     const ip = clientIp(req);
     const login = String(body?.login ?? "").trim().toLowerCase();
-    if (limited(res, `login-ip:${ip}`, 20, 900_000) || limited(res, `login:${login}`, 8, 900_000)) return;
+    // Keyed by account AND address, so a stranger guessing at your username
+    // only locks out their own IP, plus a looser cap per IP across accounts.
+    if (limited(res, `login-ip:${ip}`, 40, 900_000) || limited(res, `login:${login}:${ip}`, 8, 900_000)) return;
     const password = String(body?.password ?? "");
     const u = db.prepare("SELECT * FROM users WHERE username_lc=? OR email_lc=?").get(login, login);
     if (!u) { verifyDummy(password); return json(res, 401, { code: "invalid_credentials" }); }
@@ -303,10 +317,10 @@ export async function createApp(cfg, deps = {}) {
     return json(res, 200, { ok: true });
   });
 
-  const authed = (fn) => async (req, res, body, url) => {
+  const authed = (fn) => async (req, res, body, url, raw) => {
     const u = await bearerUser(req);
     if (!u) return json(res, 401, { error: "unauthorized" });
-    return fn(req, res, body, url, u);
+    return fn(req, res, body, url, u, raw);
   };
   route("GET", "/users/@me", authed(async (req, res, body, url, u) => json(res, 200, userMe(u))));
   route("POST", "/shop/purchase", authed(async (req, res, body, url, u) => {
@@ -418,6 +432,88 @@ export async function createApp(cfg, deps = {}) {
     return json(res, 200, { ok: true });
   });
 
+  // ---- Stubs and small features the stock client and game server expect.
+  const hasApiKey = (req) => Boolean(cfg.apiKey) && req.headers["x-api-key"] === cfg.apiKey;
+  // Ranked matchmaking is off on OPENLINKD. Each game worker long-polls this;
+  // hold the poll (like the real queue would) and answer "no match".
+  route("POST", "/matchmaking/checkin", async (req, res) => {
+    if (!hasApiKey(req)) return json(res, 401, { error: "unauthorized" });
+    await new Promise((r) => setTimeout(r, cfg.checkinHoldMs));
+    return json(res, 200, { assignment: null, disabled: true });
+  });
+  // One self-hosted server: no multi-server list (the client treats an
+  // empty list as "use the server that rendered the page").
+  route("GET", "/cluster.json", async (req, res) => json(res, 200, { servers: {} }, { "Cache-Control": "public, max-age=60" }));
+  route("GET", "/news.json", async (req, res) => {
+    let news = [];
+    try { news = JSON.parse(fs.readFileSync(cfg.newsPath, "utf8")); } catch (e) { log.warn("news.json unreadable", e.message); }
+    return json(res, 200, news, { "Cache-Control": "public, max-age=60" });
+  });
+  route("GET", "/friends/requests", async (req, res) => json(res, 200, { incoming: [], outgoing: [] }));
+  route("GET", "/friends", async (req, res, body, url) =>
+    json(res, 200, { results: [], total: 0, page: Number(url.searchParams.get("page") ?? 1) || 1, limit: Number(url.searchParams.get("limit") ?? 20) || 20 }));
+  route("POST", "/custom_tribes", async (req, res) => {
+    if (!hasApiKey(req)) return json(res, 401, { error: "unauthorized" });
+    return json(res, 200, { tribes: [] });
+  });
+
+  // Content-Security-Policy-Report-Only violations (nginx header). Logged,
+  // throttled, so the policy can be tightened later without guessing.
+  route("POST", "/csp-report", async (req, res, body) => {
+    if (rl.hit(`csp:${clientIp(req)}`, 20, 600_000) && rl.hit("csp-global", 300, 3600_000)) {
+      const r = body?.["csp-report"] ?? body ?? {};
+      log.warn("csp-report", JSON.stringify({ doc: r["document-uri"], dir: r["violated-directive"] ?? r["effective-directive"], blocked: r["blocked-uri"] }).slice(0, 500));
+    }
+    return json(res, 204);
+  });
+
+  // ---- Game records (replays). Stored gzipped, total size capped.
+  const GAME_ID_RE = /^[A-Za-z0-9_-]{4,40}$/;
+  function storeGame(id, kind, userId, rawJson) {
+    const gz = zlib.gzipSync(rawJson);
+    if (gz.length > cfg.gameRecordMaxBytes) return "too_large";
+    tx(db, () => {
+      db.prepare("INSERT OR IGNORE INTO game_records(id,kind,user_id,size,data,created_at) VALUES (?,?,?,?,?,?)")
+        .run(id, kind, userId, gz.length, gz, now());
+      // Prune oldest records past the total cap.
+      let total = db.prepare("SELECT COALESCE(SUM(size),0) AS t FROM game_records").get().t;
+      while (total > cfg.gameRecordsTotalBytes) {
+        const old = db.prepare("SELECT id,size FROM game_records ORDER BY created_at ASC LIMIT 1").get();
+        if (!old || old.id === id) break;
+        db.prepare("DELETE FROM game_records WHERE id=?").run(old.id);
+        total -= old.size;
+      }
+    });
+    return "ok";
+  }
+  const gameRoute = async (req, res, body, url, raw) => {
+    const id = decodeURIComponent(url.pathname.slice("/game/".length));
+    if (!GAME_ID_RE.test(id)) return json(res, 404, { error: "not_found" });
+    if (req.method === "GET") {
+      if (limited(res, `game:${clientIp(req)}`, 120, 60_000)) return;
+      const row = db.prepare("SELECT data FROM game_records WHERE id=?").get(id);
+      if (!row) return json(res, 404, { error: "not_found" });
+      res.writeHead(200, { "Content-Type": "application/json", "Content-Encoding": "gzip", "Cache-Control": "public, max-age=3600" });
+      return res.end(Buffer.from(row.data));
+    }
+    if (!hasApiKey(req)) return json(res, 401, { error: "unauthorized" });
+    let parsed;
+    try { parsed = JSON.parse(raw); } catch { return json(res, 400, { error: "bad_json" }); }
+    if (parsed?.info?.gameID && parsed.info.gameID !== id) return json(res, 400, { error: "id_mismatch" });
+    if (db.prepare("SELECT 1 FROM game_records WHERE id=?").get(id)) return json(res, 409, { error: "exists" });
+    const r = storeGame(id, "multiplayer", null, raw);
+    return r === "ok" ? json(res, 204) : json(res, 413, { error: r });
+  };
+  route("POST", "/archive_singleplayer_game", authed(async (req, res, body, url, u, raw) => {
+    if (limited(res, `sp:${u.id}`, 20, 3600_000)) return;
+    let parsed;
+    try { parsed = JSON.parse(raw); } catch { return json(res, 400, { error: "bad_json" }); }
+    const id = String(parsed?.info?.gameID ?? "");
+    if (!GAME_ID_RE.test(id)) return json(res, 400, { error: "bad_id" });
+    const r = storeGame(id, "singleplayer", u.id, raw);
+    return r === "ok" ? json(res, 204) : json(res, 413, { error: r });
+  }));
+
   // Endpoints the stock client calls that have no meaning here: answer quietly.
   for (const p of ["/store/events", "/users/@me/notices", "/users/@me/messages/seen"]) route("POST", p, async (req, res) => json(res, 204));
 
@@ -435,14 +531,24 @@ export async function createApp(cfg, deps = {}) {
         return res.end();
       }
     }
-    const fn = routes.get(`${req.method} ${url.pathname}`);
+    const isGame = url.pathname.startsWith("/game/") && (req.method === "GET" || req.method === "POST");
+    const fn = isGame ? gameRoute : routes.get(`${req.method} ${url.pathname}`);
     if (!fn) return json(res, 404, { error: "not_found" });
+    // Game records are large (and the single-player one arrives gzipped).
+    const bigBody = isGame || url.pathname === "/archive_singleplayer_game";
+    const maxBytes = bigBody ? cfg.gameRecordMaxBodyBytes : 65536;
     let raw = "";
     if (req.method === "POST") {
-      for await (const chunk of req) { raw += chunk; if (raw.length > 65536) return json(res, 413, { error: "too_large" }); }
+      const chunks = []; let n = 0;
+      for await (const chunk of req) { n += chunk.length; if (n > maxBytes) return json(res, 413, { error: "too_large" }); chunks.push(chunk); }
+      let buf = Buffer.concat(chunks);
+      if (String(req.headers["content-encoding"] ?? "").toLowerCase() === "gzip") {
+        try { buf = zlib.gunzipSync(buf, { maxOutputLength: cfg.gameRecordMaxRawBytes }); } catch { return json(res, 400, { reason: "Bad request" }); }
+      }
+      raw = buf.toString("utf8");
     }
     let body = null;
-    if (raw) { try { body = JSON.parse(raw); } catch { return json(res, 400, { reason: "Bad request" }); } }
+    if (raw && !bigBody) { try { body = JSON.parse(raw); } catch { return json(res, 400, { reason: "Bad request" }); } }
     try {
       await fn(req, res, body, url, raw);
     } catch (e) {

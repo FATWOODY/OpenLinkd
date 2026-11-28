@@ -184,7 +184,6 @@
   "single_modal": {
     "random_spawn": "Zuefäuige Spawn",
     "toggle_achievements": "Errungenschaften a/usschaute",
-    "sign_in_for_achievements": "Log di i für Errungeschafte",
     "options_title": "Optione",
     "bots": "Stämm: ",
     "bots_disabled": "Usgschaute",
@@ -217,7 +216,6 @@
     "stats_overview": "Statistike Übersicht",
     "link_discord": "Discord Konto verknüpfe",
     "log_out": "Abmäude",
-    "sign_in_desc": "Mäud di a, um dini Statistike und Fortschritte z spichere",
     "or": "ODER",
     "email_placeholder": "Gib dini email adrässe i",
     "get_magic_link": "Überchum e magische Link",

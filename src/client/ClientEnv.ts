@@ -171,6 +171,7 @@ export class ClientEnv {
       // buys on Steam) omits it, and the inline Stripe flow stays off.
       stripePublishableKey: bc.stripePublishableKey,
       apiBase: bc.apiBase,
+      lobbyWaitMs: bc.lobbyWaitMs,
       // Optional: absent keeps client telemetry off (see Telemetry.ts).
       faroCollectorUrl: bc.faroCollectorUrl,
       // Absent on a static page: only a server that renders the page knows
@@ -280,6 +281,8 @@ export class ClientEnv {
     return 100;
   }
   static gameCreationRate(): number {
+    const injected = ClientEnv.get().lobbyWaitMs;
+    if (typeof injected === "number" && injected > 0) return injected;
     return ClientEnv.env() === GameEnv.Dev ? 5 * 1000 : 2 * 60 * 1000;
   }
   static workerIndex(gameID: GameID): number {
@@ -681,6 +684,8 @@ export interface ClientEnvValues {
   stripePublishableKey?: string;
   // Optional (OPENLINKD): account/shop API base; see ClientEnv.apiBase().
   apiBase?: string;
+  // Optional (OPENLINKD): public lobby countdown from the server.
+  lobbyWaitMs?: number;
   // Optional: absent keeps client telemetry off (Telemetry.ts).
   faroCollectorUrl?: string;
   // "" on a static page, which no server rendered.
