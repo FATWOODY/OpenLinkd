@@ -327,3 +327,19 @@ export function adjustForTeams(
   const rounded = count - (count % size);
   return Math.max(size, rounded);
 }
+
+// OPENLINKD (OPE-16): team color picks in team lobbies. Only for a plain
+// numeric team count with named colors (2 to 7 teams), never ranked or
+// matchmade. A team takes picks up to max(2, ceil(players / teams)) so two
+// friends can always pair up and nobody can stack one side; everyone else is
+// placed by assignTeams around the picks.
+export function teamPickTeamCount(
+  config: TeamCountConfig | undefined,
+): number | null {
+  return typeof config === "number" && config >= 2 && config <= 7
+    ? config
+    : null;
+}
+export function teamPickCap(players: number, teams: number): number {
+  return Math.max(2, Math.ceil(players / Math.max(1, teams)));
+}

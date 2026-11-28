@@ -40,7 +40,8 @@ export type ClientMessage =
   | ClientLogMessage
   | ClientHashMessage
   | ClientSpectateMessage
-  | ClientReportMessage;
+  | ClientReportMessage
+  | ClientTeamPickMessage;
 
 export type ServerMessage =
   | ServerTurnMessage
@@ -107,6 +108,8 @@ export type ClientLogMessage = z.infer<typeof ClientLogMessageSchema>;
 export type ClientHashMessage = z.infer<typeof ClientHashSchema>;
 
 export type ClientSpectateMessage = z.infer<typeof ClientSpectateMessageSchema>;
+
+export type ClientTeamPickMessage = z.infer<typeof ClientTeamPickMessageSchema>;
 
 export type PlayerCosmeticRefs = z.infer<typeof PlayerCosmeticRefsSchema>;
 
@@ -760,6 +763,13 @@ export const ClientSpectateMessageSchema = z.object({
   spectator: z.boolean(),
 });
 
+// OPENLINKD (OPE-16): pick a team color in a team lobby. teamIndex absent =
+// back to automatic. Lobby-phase only; the server checks the per-team cap.
+export const ClientTeamPickMessageSchema = z.object({
+  type: z.literal("team_pick"),
+  teamIndex: zb.uint().optional(),
+});
+
 export const ClientMessageSchema = zb.compile(
   zb.discriminatedUnion("type", [
     ClientSendWinnerSchema,
@@ -772,6 +782,7 @@ export const ClientMessageSchema = zb.compile(
     ClientHashSchema,
     ClientSpectateMessageSchema,
     ClientReportMessageSchema,
+    ClientTeamPickMessageSchema,
   ]),
 );
 

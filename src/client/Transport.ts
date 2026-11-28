@@ -35,6 +35,7 @@ import {
   ClientSendLiveStatsMessage,
   ClientSendWinnerMessage,
   ClientSpectateMessage,
+  ClientTeamPickMessage,
   LiveStats,
   ReportReason,
   ServerMessage,
@@ -54,6 +55,7 @@ import { showInGameConfirm } from "./InGameModal";
 import {
   SendKickPlayerIntentEvent,
   SendSpectateEvent,
+  SendTeamPickEvent,
   SendToggleGameStartTimer,
   SendUpdateGameConfigIntentEvent,
 } from "./LobbyEvents";
@@ -377,6 +379,12 @@ export class Transport {
     this.subscribe(SendToggleGameStartTimer, (e) =>
       this.onSendToggleGameStartTimer(e),
     );
+    this.subscribe(SendTeamPickEvent, (e) => {
+      this.sendMsg({
+        type: "team_pick",
+        ...(e.teamIndex === null ? {} : { teamIndex: e.teamIndex }),
+      } satisfies ClientTeamPickMessage);
+    });
     this.subscribe(SendSpectateEvent, (e) => {
       this.lobbyConfig.spectator = e.spectator;
       this.sendMsg({

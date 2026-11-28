@@ -18,6 +18,11 @@ export class SendToggleGameStartTimer implements GameEvent {
 }
 
 // Switch between playing and watching from the lobby screen.
+// OPENLINKD (OPE-16): pick a team color (null = automatic).
+export class SendTeamPickEvent implements GameEvent {
+  constructor(public readonly teamIndex: number | null) {}
+}
+
 export class SendSpectateEvent implements GameEvent {
   constructor(public readonly spectator: boolean) {}
 }

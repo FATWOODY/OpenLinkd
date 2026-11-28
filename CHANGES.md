@@ -339,3 +339,14 @@ Deployed 10:59 PM CT (d9acf8ccd), redeployed 11:21 PM CT (0c392ada6, guest suffi
   form, so links already sent still work until they expire (15 min). Shop-api test updated.
 - Team color pick (OPE-16) work in progress is stashed (`git stash` "OPE-16 team pick WIP", patch copy
   /tmp/ope16-wip.patch on the server).
+
+## 2026-11-28 OPE-16 team color pick in team lobbies
+- Team lobbies with 2 to 7 colored teams (host or public/private join view) show a "Pick your team" row of color
+  swatches (36 px tall, wraps on phones). Tap a color to join it, tap it again to go back to automatic. Friends on
+  the same color are allies. A color takes picks up to max(2, ceil(players / teams)), so two friends can always
+  pair up and nobody can stack a side; full colors are greyed out. Everyone without a pick is balanced around the
+  picks by the existing assignTeams.
+- Server: new `team_pick` message (lobby phase only, players only). Picks are dropped when a player leaves or
+  spectates, and trimmed to the cap at start if players left. Not offered in ranked, matchmade, Humans vs Nations,
+  or Duos/Trios/Quads lobbies.
+- Tests: tests/server/TeamPick.test.ts (5).

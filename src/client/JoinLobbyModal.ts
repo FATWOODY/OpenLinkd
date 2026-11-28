@@ -37,7 +37,7 @@ import { inviteFriendsButton } from "./components/ui/InviteFriendsButton";
 import { DEFAULT_TITLE_CLASS, modalHeader } from "./components/ui/ModalHeader";
 import { fetchCosmetics, InsufficientCurrency } from "./Cosmetics";
 import { gamePortal } from "./GamePortal";
-import { SendSpectateEvent } from "./LobbyEvents";
+import { SendSpectateEvent, SendTeamPickEvent } from "./LobbyEvents";
 import { PublicLobbySocket } from "./LobbySocket";
 import { JoinLobbyEvent } from "./Main";
 import { openReplayViewer } from "./replay/ReplayEntry";
@@ -55,6 +55,7 @@ import {
 } from "./utilities/LobbySettingsSummary";
 import { normaliseMapKey } from "./Utils";
 import "./components/ChatBox";
+import "./components/TeamPicker";
 import { findVersionedShell } from "./VersionedReplay";
 
 @customElement("join-lobby-modal")
@@ -360,6 +361,19 @@ export class JoinLobbyModal extends BaseModal {
               : html`
                   ${this.gameConfig ? this.renderGameConfig() : html``}
                   ${
+                    this.gameConfig?.gameMode === GameMode.Team &&
+                    this.gameConfig?.rankedType === undefined
+                      ? html`<team-picker
+                          class="block mt-4"
+                          .teamCount=${this.gameConfig?.playerTeams}
+                          .clients=${this.players}
+                          .currentClientID=${this.currentClientID}
+                          .onPick=${(i: number | null) =>
+                            this.eventBus?.emit(new SendTeamPickEvent(i))}
+                        ></team-picker>`
+                      : ""
+                  }
+                  ${
                     this.players.length > 0
                       ? html`
                           <lobby-player-view
@@ -385,11 +399,21 @@ export class JoinLobbyModal extends BaseModal {
                   }
                   ${
                     this.currentLobbyId
-                      ? html`
-          <section class="ol-lobby-chat mt-6 rounded-xl border border-white/10 bg-white/5 px-3 py-2" aria-label="Lobby chat">
-            <div class="pb-1 text-[10px] font-bold uppercase tracking-widest text-white/50">Lobby chat</div>
-            <ol-chat-box room=${`lobby:${this.currentLobbyId}`} variant="lobby" .pollMs=${4000}></ol-chat-box>
-          </section>`
+                      ? html` <section
+                          class="ol-lobby-chat mt-6 rounded-xl border border-white/10 bg-white/5 px-3 py-2"
+                          aria-label="Lobby chat"
+                        >
+                          <div
+                            class="pb-1 text-[10px] font-bold uppercase tracking-widest text-white/50"
+                          >
+                            Lobby chat
+                          </div>
+                          <ol-chat-box
+                            room=${`lobby:${this.currentLobbyId}`}
+                            variant="lobby"
+                            .pollMs=${4000}
+                          ></ol-chat-box>
+                        </section>`
                       : ""
                   }
                 `

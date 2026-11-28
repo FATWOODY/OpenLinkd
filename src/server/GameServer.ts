@@ -24,6 +24,8 @@ import {
   adjustForTeams,
   assignTeamsLobbyPreview,
   resolveTeamsList,
+  teamPickCap,
+  teamPickTeamCount,
 } from "@openfront/engine-lib/game/TeamAssignment";
 import { isAdminRole } from "@openfront/shared/ApiSchemas";
 import { CloseCode, CloseReason } from "@openfront/shared/CloseCodes";
@@ -847,6 +849,10 @@ export class GameServer {
         this.setSpectator(client, clientMsg.spectator);
         break;
       }
+      case "team_pick": {
+        this.setTeamPick(client, clientMsg.teamIndex);
+        break;
+      }
       case "winner": {
         this.handleWinner(client, clientMsg);
         break;
@@ -870,6 +876,7 @@ export class GameServer {
 
   private handleClientDisconnect(client: Client) {
     this.clients.markLeft(client);
+    if (!this.hasStarted()) this.teamPicks.delete(client.clientID);
     this.checkWinnerAfterElectorateShrink();
     this.startBoostGrace(client);
 
@@ -1141,6 +1148,7 @@ export class GameServer {
     // if no client connects/pings.
     this.lastPingUpdate = Date.now();
 
+    this.pruneTeamPicks();
     this.convertClanOverflowToSpectators();
 
     const friendsFor = friendsLookup(this.clients.active());
@@ -1374,9 +1382,66 @@ export class GameServer {
       if (max !== undefined && this.playerCount() >= max) return;
     }
     client.spectator = spectator;
+    if (spectator) this.teamPicks.delete(client.clientID);
     // The lobby list is derived from this flag, so everyone's view of who is
     // playing has to be refreshed rather than waiting out the next tick.
     this.broadcastLobbyInfo();
+  }
+
+  // OPENLINKD (OPE-16): team color picks (clientID -> team index).
+  private teamPicks = new Map<string, number>();
+
+  private teamPickTeams(): number | null {
+    if (
+      this.gameConfig.gameMode !== GameMode.Team ||
+      this.matchmakingTeams !== undefined ||
+      this.gameConfig.rankedType !== undefined
+    ) {
+      return null;
+    }
+    return teamPickTeamCount(this.gameConfig.playerTeams);
+  }
+
+  private setTeamPick(client: Client, teamIndex: number | undefined): void {
+    const teams = this.teamPickTeams();
+    if (teams === null || this.hasStarted() || client.spectator) return;
+    if (teamIndex === undefined) {
+      this.teamPicks.delete(client.clientID);
+    } else {
+      if (!Number.isInteger(teamIndex) || teamIndex < 0 || teamIndex >= teams) {
+        return;
+      }
+      const cap = teamPickCap(this.playerCount(), teams);
+      let taken = 0;
+      for (const [id, t] of this.teamPicks) {
+        if (t === teamIndex && id !== client.clientID) taken++;
+      }
+      if (taken >= cap) return;
+      this.teamPicks.set(client.clientID, teamIndex);
+    }
+    this.broadcastLobbyInfo();
+  }
+
+  // At start: forget picks of players who left or now spectate, and drop the
+  // latest picks on any team over the cap (fewer players than when they
+  // picked), so assignTeams can balance.
+  private pruneTeamPicks(): void {
+    const teams = this.teamPickTeams();
+    if (teams === null) {
+      this.teamPicks.clear();
+      return;
+    }
+    const playing = new Set(this.clients.players().map((c) => c.clientID));
+    const cap = teamPickCap(playing.size, teams);
+    const counts = new Map<number, number>();
+    for (const [id, t] of [...this.teamPicks]) {
+      const n = counts.get(t) ?? 0;
+      if (!playing.has(id) || n >= cap) {
+        this.teamPicks.delete(id);
+        continue;
+      }
+      counts.set(t, n + 1);
+    }
   }
 
   // Pin a publicId to a team slot after the lobby exists, so a lobby that fills
@@ -1421,7 +1486,12 @@ export class GameServer {
   // client isn't in the assignment.
   private matchmakingTeamIndex(c: Client): number | undefined {
     const publicId = c.publicId;
-    if (this.matchmakingTeams === undefined || publicId === undefined) {
+    if (this.matchmakingTeams === undefined) {
+      if (this.teamPickTeams() === null) return undefined;
+      const pick = this.teamPicks.get(c.clientID);
+      return c.spectator ? undefined : pick;
+    }
+    if (publicId === undefined) {
       return undefined;
     }
     const idx = this.matchmakingTeams.findIndex((team) =>
