@@ -1,4 +1,8 @@
 import { Tick } from "@openfront/engine-api/game/GameTypes";
+import {
+  DEFAULT_PLAYER_CLASS,
+  type PlayerClass,
+} from "@openfront/engine-api/game/PlayerClasses";
 import { ClientID, Winner } from "@openfront/engine-api/Schemas";
 import { TokenPayload } from "@openfront/shared/ApiSchemas";
 import {
@@ -51,6 +55,8 @@ export class Client {
     // undefined for guests, players who hide their level, or when the API sent
     // no progress. Display-only.
     public readonly levelBadge: LevelBadge | undefined = undefined,
+    // OPENLINKD class, already checked against what the account owns.
+    public readonly playerClass: PlayerClass = DEFAULT_PLAYER_CLASS,
   ) {
     this.wireLevelBadge = packLevelBadge(levelBadge);
   }

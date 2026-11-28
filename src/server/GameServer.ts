@@ -8,6 +8,10 @@ import {
 } from "@openfront/engine-api/game/GameTypes";
 import { maps } from "@openfront/engine-api/game/Maps.gen";
 import {
+  DEFAULT_PLAYER_CLASS,
+  type PlayerClass,
+} from "@openfront/engine-api/game/PlayerClasses";
+import {
   AllPlayersStats,
   ClientID,
   GameConfig,
@@ -1172,6 +1176,7 @@ export class GameServer {
         isLobbyCreator: this.lobbyCreatorID === c.clientID,
         friends: friendsFor(c),
         teamIndex: this.matchmakingTeamIndex(c),
+        playerClass: this.startPlayerClass(c),
       })),
       tribes: this.tribes,
     });
@@ -1400,6 +1405,13 @@ export class GameServer {
       return null;
     }
     return teamPickTeamCount(this.gameConfig.playerTeams);
+  }
+
+  // OPENLINKD classes: ranked plays Commander only (one fair ruleset for a
+  // rated ladder). Commander is sent as absent to keep the start info small.
+  private startPlayerClass(c: Client): PlayerClass | undefined {
+    if (this.gameConfig.rankedType !== undefined) return undefined;
+    return c.playerClass === DEFAULT_PLAYER_CLASS ? undefined : c.playerClass;
   }
 
   private setTeamPick(client: Client, teamIndex: number | undefined): void {
@@ -2316,6 +2328,8 @@ export class GameServer {
           teamIndex: player.teamIndex,
           friends: player.friends,
           isLobbyCreator: player.isLobbyCreator,
+          // Simulation input too (OPENLINKD classes).
+          playerClass: player.playerClass,
         } satisfies PlayerRecord;
       },
     );

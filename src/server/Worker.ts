@@ -1,4 +1,5 @@
 import { GameMode } from "@openfront/engine-api/game/GameTypes";
+import { resolveJoinClass } from "@openfront/engine-api/game/PlayerClasses";
 import {
   ID,
   isValidGameID,
@@ -1042,6 +1043,14 @@ export async function startWorker() {
           clientMsg.platform,
           clientMsg.device,
           levelBadge,
+          // OPENLINKD: keep the requested class only if this player owns it
+          // (Commander, the daily free class, account classes, shop unlocks).
+          resolveJoinClass(
+            clientMsg.cosmetics?.playerClass,
+            flares,
+            claims !== null,
+            Date.now(),
+          ),
         );
 
         const joinResult = gm.joinClient(client, clientMsg.gameID);

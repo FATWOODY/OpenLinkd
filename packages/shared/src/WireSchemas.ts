@@ -1,4 +1,5 @@
 import { GameMapSize, GameMapType } from "@openfront/engine-api/game/GameTypes";
+import { PlayerClassSchema } from "@openfront/engine-api/game/PlayerClasses";
 import {
   ArchivedPlayerStatsSchema,
   PlayerStatsSchema,
@@ -421,6 +422,10 @@ export const PlayerCosmeticRefsSchema = z.object({
   // (resolveVerifiedJoin in src/server/Privilege.ts); the name is never
   // replaced and nothing sent here can mint a badge.
   verified: z.boolean().optional(),
+  // OPENLINKD class request. Last field so a stale bundle's frame still
+  // decodes; the server keeps it only if the account owns the class
+  // (resolveJoinClass) and stamps the result on the player.
+  playerClass: PlayerClassSchema.optional(),
 });
 
 export const FlagSchema = z.string();

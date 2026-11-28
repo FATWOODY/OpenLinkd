@@ -23,6 +23,7 @@ import {
   Skin,
   Subscription,
 } from "@openfront/shared/CosmeticSchemas";
+import type { PlayerClass } from "@openfront/engine-api/game/PlayerClasses";
 import {
   PlayerCosmeticRefs,
   PlayerCosmetics,
@@ -39,6 +40,7 @@ import {
   purchaseWithCurrency,
 } from "./Api";
 import { isDesktopShell } from "./DesktopShell";
+import { joinPlayerClass } from "./PlayerClassChoice";
 import { showInGameAlert, showInGameConfirm } from "./InGameModal";
 import {
   classifyPurchaseReturn,
@@ -1776,7 +1778,14 @@ export async function getPlayerCosmeticsRefs(
     crownName,
     effects: Object.keys(effects).length > 0 ? effects : undefined,
     verified: opts.verified ? true : undefined,
+    // OPENLINKD class pick (Commander is sent as absent).
+    playerClass: await joinClassRef(),
   };
+}
+
+async function joinClassRef(): Promise<PlayerClass | undefined> {
+  const c = await joinPlayerClass();
+  return c === "commander" ? undefined : c;
 }
 
 export async function getPlayerCosmetics(

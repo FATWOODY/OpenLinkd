@@ -323,6 +323,7 @@ export class LocalServer {
         clientID: this.clientID!,
         stats: this.allPlayersStats[this.clientID!],
         cosmetics: this.lobbyConfig.gameStartInfo?.players[0].cosmetics,
+        playerClass: this.lobbyConfig.gameStartInfo?.players[0].playerClass,
       },
     ];
     if (this.lobbyConfig.gameStartInfo === undefined) {

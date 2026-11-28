@@ -34,6 +34,7 @@ import {
 import "./components/ToggleInputCard";
 import { modalHeader } from "./components/ui/ModalHeader";
 import { getPlayerCosmetics, prewarmCosmetics } from "./Cosmetics";
+import { joinPlayerClass } from "./PlayerClassChoice";
 import { gamePortal } from "./GamePortal";
 import { GameStartingModal } from "./GameStartingModal";
 import { showInGameAlert } from "./InGameModal";
@@ -1282,6 +1283,7 @@ export class SinglePlayerModal extends BaseModal {
       );
       const clientID = generateID();
       const gameID = generateSingleplayerGameID();
+      const playerClass = await joinPlayerClass();
       return {
         gameID: gameID,
         gameStartInfo: {
@@ -1292,6 +1294,8 @@ export class SinglePlayerModal extends BaseModal {
               username: resolvedName.name,
               clanTag: usernameInput?.getClanTag() ?? null,
               cosmetics,
+              // OPENLINKD class (Commander is sent as absent).
+              ...(playerClass !== "commander" ? { playerClass } : {}),
             },
           ],
           config: {
