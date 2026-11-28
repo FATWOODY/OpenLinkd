@@ -141,7 +141,27 @@ const WEIGHT_KEYS = {
   ffa: "ffaWeight",
   team: "teamWeight",
   special: "specialWeight",
+  ranked: "ffaWeight",
 } as const satisfies Record<ScheduledPublicGameType, string>;
+
+// OPENLINKD Ranked FFA: standard settings on a fixed pool of mid-size maps,
+// no modifiers, trusted-only (signed-in, verified accounts), rated by the
+// shop API from the game record (rankedType "ffa").
+export const RANKED_FFA_MAP_POOL: readonly GameMapType[] = [
+  GameMapType.Europe,
+  GameMapType.EuropeClassic,
+  GameMapType.Asia,
+  GameMapType.Africa,
+  GameMapType.Australia,
+  GameMapType.NorthAmerica,
+  GameMapType.SouthAmerica,
+  GameMapType.Mena,
+  GameMapType.Britannia,
+  GameMapType.Iceland,
+  GameMapType.EastAsia,
+  GameMapType.MiddleEast,
+];
+export const RANKED_FFA_MAX_PLAYERS = 12;
 
 export class MapPlaylist {
   private playlists: Record<PlaylistKey, GameMapType[]> = {
@@ -170,6 +190,7 @@ export class MapPlaylist {
   }
 
   public async gameConfig(type: ScheduledPublicGameType): Promise<GameConfig> {
+    if (type === "ranked") return this.getRankedFfaConfig();
     this.scheduled++;
     const trusted =
       TRUSTED_PUBLIC_EVERY > 0 && this.scheduled % TRUSTED_PUBLIC_EVERY === 0;
@@ -195,7 +216,7 @@ export class MapPlaylist {
       mode === GameMode.Team ? this.getTeamCount(map) : undefined;
 
     let isCompact: boolean | undefined =
-      this.playlists[type].length % 3 === 0 || undefined;
+      this.playlists[this.playlistKey(type)].length % 3 === 0 || undefined;
     if (
       isCompact &&
       mode === GameMode.Team &&
@@ -525,6 +546,38 @@ export class MapPlaylist {
     } satisfies GameConfig;
   }
 
+  public getRankedFfaConfig(): GameConfig {
+    const map =
+      RANKED_FFA_MAP_POOL[
+        Math.floor(Math.random() * RANKED_FFA_MAP_POOL.length)
+      ];
+    return {
+      donateGold: false,
+      donateTroops: false,
+      gameMap: map,
+      maxPlayers: RANKED_FFA_MAX_PLAYERS,
+      gameType: GameType.Public,
+      gameMapSize: GameMapSize.Normal,
+      publicGameModifiers: { isCompact: undefined },
+      difficulty: Difficulty.Medium,
+      rankedType: RankedType.FreeForAll,
+      trusted: true,
+      infiniteGold: false,
+      infiniteTroops: false,
+      maxTimerValue: undefined,
+      instantBuild: false,
+      randomSpawn: false,
+      nations: "default",
+      gameMode: GameMode.FFA,
+      playerTeams: undefined,
+      bots: 400,
+      spawnImmunityDuration: this.getSpawnImmunityDuration(undefined),
+      disabledUnits: [],
+      disableClanTags: true,
+      overtime: { enabled: true },
+    } satisfies GameConfig;
+  }
+
   public get1v1Config(): GameConfig {
     const maps = [
       GameMapType.Australia, // 40%
@@ -655,6 +708,7 @@ export class MapPlaylist {
     if (type === "special") {
       return mode === GameMode.Team ? "specialTeam" : "specialFfa";
     }
+    if (type === "ranked") return "ffa";
     return type;
   }
 

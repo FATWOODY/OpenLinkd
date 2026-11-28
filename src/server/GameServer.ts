@@ -204,6 +204,11 @@ function defaultGameServerDeps(): GameServerDeps {
   };
 }
 
+// OPENLINKD Ranked FFA lobby minimum (see maybeExtendRankedCountdown).
+export const RANKED_MIN_PLAYERS = 2;
+export const RANKED_EXTENSION_MS = 60_000;
+export const RANKED_MAX_EXTENSIONS = 4;
+
 export class GameServer {
   // Compares the per-turn state hashes clients report; a disagreeing client
   // is told once and its votes are ignored from then on.
@@ -1639,6 +1644,7 @@ export class GameServer {
       return GamePhase.Finished;
     }
     const now = Date.now();
+    this.maybeExtendRankedCountdown(now);
 
     const lessThanLifetime = this.startsAt ? Date.now() < this.startsAt : true;
     if (
@@ -1684,6 +1690,38 @@ export class GameServer {
     }
 
     return GamePhase.Active;
+  }
+
+  // OPENLINKD Ranked FFA needs RANKED_MIN_PLAYERS players to be rated. When
+  // the countdown ends with fewer (but at least one), it restarts for
+  // RANKED_EXTENSION_MS, up to RANKED_MAX_EXTENSIONS times; after that the game
+  // starts anyway and the shop API records it as unrated ranked.
+  private rankedExtensions = 0;
+  private maybeExtendRankedCountdown(now: number): void {
+    if (
+      this.gameConfig.rankedType !== RankedType.FreeForAll ||
+      !this.isPublic() ||
+      this.hasStarted() ||
+      this.startsAt === undefined ||
+      now < this.startsAt
+    ) {
+      return;
+    }
+    const players = this.playerCount();
+    if (
+      players === 0 ||
+      players >= RANKED_MIN_PLAYERS ||
+      this.rankedExtensions >= RANKED_MAX_EXTENSIONS
+    ) {
+      return;
+    }
+    this.rankedExtensions++;
+    this.startsAt = now + RANKED_EXTENSION_MS;
+    this.log.info("ranked lobby short of players, countdown extended", {
+      gameID: this.id,
+      players,
+      extension: this.rankedExtensions,
+    });
   }
 
   hasStarted(): boolean {

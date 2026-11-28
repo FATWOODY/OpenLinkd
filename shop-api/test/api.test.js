@@ -323,8 +323,9 @@ test("stats: game records attribute to accounts; profile, history, leaderboard, 
     const lb = await t.call("GET", "/leaderboard/ranked?page=1");
     assert.equal(lb.status, 200);
     assert.deepEqual(lb.body["1v1"].map((r) => [r.public_id, r.wins, r.total]), [[uid.public_id, 3, 6], [uid2.public_id, 2, 6]]);
-    assert.equal(lb.body.ffa[0].public_id, uid.public_id);
-    assert.ok(lb.body.ffa[0].elo > 1000 && lb.body.ffa[1].elo < 1000);
+    // The "ffa" slot is the Ranked board now: casual games never reach it.
+    assert.deepEqual(lb.body.ffa, []);
+    assert.equal(lb.body.ffaSeason.number, 1);
     assert.deepEqual(lb.body["2v2"], []);
     assert.match((await t.call("GET", "/leaderboard/ranked?page=99")).body.message, /^Page must be between \d+ and \d+$/);
 
@@ -344,12 +345,9 @@ test("stats: game records attribute to accounts; profile, history, leaderboard, 
     assert.equal((await t.call("GET", "/public/progression/config")).body.levels.length, 100);
     assert.equal((await t.call("POST", "/users/@me/prestige", undefined, auth)).status, 409);
 
-    const r1 = await t.call("GET", "/users/@me/ffa_rating/gFfa0001", undefined, auth);
-    assert.deepEqual(r1.body, { gameId: "gFfa0001", calibrating: true, calibrationGames: 1 });
-    const r4 = await t.call("GET", "/users/@me/ffa_rating/gFfa0004", undefined, auth);
-    assert.equal(r4.body.calibrating, false);
-    assert.ok(r4.body.ratingAfter > r4.body.ratingBefore);
-    assert.equal((await t.call("GET", "/users/@me/ffa_rating/gFfa0005", undefined, auth)).status, 404);
+    // Casual FFA games still keep their Elo in the DB, but the per-game rating answer is Ranked only.
+    assert.equal((await t.call("GET", "/users/@me/ffa_rating/gFfa0001", undefined, auth)).status, 404);
+    assert.ok(t.app.db.prepare("SELECT rating_after FROM game_players WHERE game_id='gFfa0004' AND user_id=?").get(uid.id).rating_after > 1000);
 
     // Guests may not take a registered name (asked by the game server).
     assert.equal((await t.call("GET", "/internal/username-taken?name=PILOT_ONE")).status, 401);

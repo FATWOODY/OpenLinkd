@@ -46,7 +46,7 @@ describe("<ffa-tier-badge>", () => {
 
   it("clamps and rounds the calibration count", async () => {
     await render({ calibrationGames: 12 });
-    expect(badge.textContent).toContain('ffa_rating.calibrating:{"n":10}');
+    expect(badge.textContent).toContain('ffa_rating.calibrating:{"n":5}');
     badge.calibrationGames = -2;
     await badge.updateComplete;
     expect(badge.textContent).toContain('ffa_rating.calibrating:{"n":0}');

@@ -2,6 +2,7 @@ import {
   GameMode,
   GameType,
   PlayerType,
+  RankedType,
 } from "@openfront/engine-api/game/GameTypes";
 import type { UserMeResponse } from "@openfront/shared/ApiSchemas";
 import type { PublicGameType } from "@openfront/shared/WireSchemas";
@@ -18,14 +19,13 @@ export interface FfaRatingGame {
 }
 
 /**
- * The game as an FFA rating candidate: a public, unranked FFA game that filled
- * the plain FFA lobby slot and that the viewer played (not a replay, not as a
- * spectator, and spawned in). null for anything else.
+ * The game as an FFA rating candidate. OPENLINKD: only Ranked FFA is rated
+ * (a public FFA game whose config carries rankedType "ffa", scheduled in the
+ * "ranked" lobby bucket), and only when the viewer played it (not a replay,
+ * not as a spectator, and spawned in). null for anything else.
  *
- * `publicGameType` is the slot from the lobby info. Special lobbies are FFA
- * too but never rated, and the game config can't tell them apart, so an
- * unknown slot (a tab that never saw the lobby) counts as not rated: the panel
- * would otherwise poll a 404 for its whole timeout.
+ * `publicGameType` is the slot from the lobby info; the config alone decides
+ * here, so it is kept for callers but no longer needed.
  */
 export function ffaRatingGameOf(
   game: Pick<GameView, "config" | "myPlayer" | "players" | "gameID">,
@@ -33,11 +33,11 @@ export function ffaRatingGameOf(
 ): FfaRatingGame | null {
   const config = game.config();
   const { gameType, gameMode, rankedType } = config.gameConfig();
+  void publicGameType;
   if (
-    publicGameType !== "ffa" ||
     gameType !== GameType.Public ||
     gameMode !== GameMode.FFA ||
-    rankedType !== undefined ||
+    rankedType !== RankedType.FreeForAll ||
     config.isReplay() ||
     game.myPlayer()?.hasSpawned() !== true
   ) {

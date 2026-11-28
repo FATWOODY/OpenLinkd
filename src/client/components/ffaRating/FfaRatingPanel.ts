@@ -14,7 +14,8 @@ import "./FfaTierBadge";
 import "./OfstatsCredit";
 
 /** The smallest lobby (humans) whose FFA games are rated. */
-export const FFA_RATING_MIN_HUMANS = 10;
+// OPENLINKD: Ranked FFA is rated from 2 signed-in players (shop API RANKED.minPlayers).
+export const FFA_RATING_MIN_HUMANS = 2;
 
 export type FfaRatingPanelView =
   | { kind: "hidden" }

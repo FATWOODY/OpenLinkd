@@ -14,9 +14,10 @@ import type { LeaderboardTribeTable } from "./components/leaderboard/Leaderboard
 import { modalHeader } from "./components/ui/ModalHeader";
 import { translateText } from "./Utils";
 
-// OPENLINKD: no ranked queue, clans or tribe names, so the board is two
-// tabs. "players" is the wins board (public and private games; the API
-// serves it in the 1v1 slot) and "playersFfa" is the FFA Elo board.
+// OPENLINKD: no clans or tribe names, so the board is two tabs. "players" is
+// the wins board (public and private games; the API serves it in the 1v1
+// slot) and "playersFfa" is the Ranked FFA board (season, tiers, placed
+// players only; the API serves it in the ffa slot).
 const TAB_KEYS = ["players", "playersFfa"] as const;
 
 // Tab key -> ladder. "players" predates the 2v2 ladder and stays the 1v1 tab

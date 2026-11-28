@@ -24,6 +24,7 @@ vi.mock("../../src/client/Utils", () => ({
       "leaderboard_modal.wins": "Wins",
       "ffa_rating.rating": "Rating",
       "leaderboard_modal.ranked_no_stats": "No ranked games on this ladder",
+      "leaderboard_modal.ranked_ffa_no_stats": "Nobody has placed this season",
       "leaderboard_modal.clans_tab": "Clans",
       "leaderboard_modal.refresh_time": "Refreshed every 1 hour",
       "leaderboard_modal.error": "Something went wrong",
@@ -704,7 +705,8 @@ describe("LeaderboardModal", () => {
       const ffa = await showLadder("playersFfa");
 
       expect(ffa.playerData).toEqual([]);
-      expect(modal.textContent).toContain("No ranked games on this ladder");
+      // OPENLINKD: the FFA slot is the Ranked board.
+      expect(modal.textContent).toContain("Nobody has placed this season");
     });
 
     // The 2v2 board starts empty and has no backfill, so an empty ladder is a
@@ -1401,8 +1403,7 @@ describe("LeaderboardModal", () => {
       Object.fromEntries(
         Array.from(root?.querySelectorAll("tr") ?? []).map((tr) => {
           const name = tr.querySelector("player-name") as
-            | (Element & { publicId: string })
-            | null;
+            (Element & { publicId: string }) | null;
           const first = name?.parentElement?.firstElementChild;
           const kind =
             first?.tagName === "LEVEL-BADGE"
@@ -1596,7 +1597,9 @@ describe("LeaderboardModal", () => {
       await (oModal as unknown as { updateComplete: Promise<unknown> })
         .updateComplete;
       expect(
-        oModal!.shadowRoot!.querySelector('button[role="tab"][data-key="clans"]'),
+        oModal!.shadowRoot!.querySelector(
+          'button[role="tab"][data-key="clans"]',
+        ),
       ).toBeNull();
     });
 

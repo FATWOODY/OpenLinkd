@@ -1404,7 +1404,12 @@ export class LeaderboardPlayerList extends LitElement {
           ${translateText("leaderboard_modal.no_data_yet")}
         </h3>
         <p class="text-white/30 text-sm">
-          ${translateText("leaderboard_modal.ranked_no_stats")}
+          ${translateText(
+            // OPENLINKD: the FFA slot is the Ranked board (placed players only).
+            this.rankedType === RankedType.FreeForAll
+              ? "leaderboard_modal.ranked_ffa_no_stats"
+              : "leaderboard_modal.ranked_no_stats",
+          )}
         </p>
       </div>
     `;

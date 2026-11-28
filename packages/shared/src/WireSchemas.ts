@@ -138,6 +138,8 @@ export const PublicGameTypeSchema = z.enum([
   "ffa",
   "team",
   "special",
+  // OPENLINKD: Ranked FFA, signed-in (trusted) accounts only.
+  "ranked",
   "hosted",
 ]);
 

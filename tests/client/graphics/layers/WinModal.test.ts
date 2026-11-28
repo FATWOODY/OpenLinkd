@@ -279,9 +279,10 @@ describe("WinModal FFA rating panel", () => {
     };
   };
 
+  // OPENLINKD: only Ranked FFA (rankedType "ffa") is rated.
   it("shows the FFA rating panel after a public FFA game for a rated viewer", async () => {
     signedIn({ calibrationGames: 3 });
-    const m = await mount();
+    const m = await mount(RankedType.FreeForAll);
     await m.updateFfaRating();
     await m.updateComplete;
     const panel = m.querySelector<FfaRatingPanel>("ffa-rating-panel")!;
@@ -335,6 +336,7 @@ describe("WinModal FFA rating panel", () => {
         gameConfig: () => ({
           gameType: GameType.Public,
           gameMode: GameMode.FFA,
+          rankedType: RankedType.FreeForAll,
         }),
         isReplay: () => false,
       }),

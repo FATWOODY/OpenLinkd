@@ -184,6 +184,7 @@ export async function createApp(cfg, deps = {}) {
         progress: stats.progress(u.id),
         currency: { soft: u.soft, hard: u.hard },
         caps: stats.capsToday(u.id),
+        leaderboard: { ffa: stats.meRanked(u.id) },
         friends: [],
         subscription: subObj,
         subscriptions: subObj ? [subObj] : [],
@@ -571,7 +572,11 @@ export async function createApp(cfg, deps = {}) {
   }));
   // Prestige needs level 100 and there is nothing to reset to yet.
   route("POST", "/users/@me/prestige", authed(async (req, res) => json(res, 409, { error: "cannot_prestige" })));
-  route("GET", "/users/@me/ffa_rank_position", authed(async (req, res) => json(res, 200, { position: null, globalPosition: null })));
+  route("GET", "/users/@me/ffa_rank_position", authed(async (req, res, body, url, u) => {
+    const p = stats.rankedPosition(u.id);
+    return json(res, 200, { position: p, globalPosition: p });
+  }));
+  route("GET", "/public/ranked/rules", async (req, res) => json(res, 200, stats.rankedRules(), { "Cache-Control": "public, max-age=300" }));
   route("GET", "/leaderboard/ranked", async (req, res, body, url) => {
     if (publicLimited(req, res)) return;
     const page = Number(url.searchParams.get("page") ?? 1);

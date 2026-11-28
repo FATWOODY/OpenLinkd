@@ -1,7 +1,7 @@
 import { translateText } from "../../Utils";
 
-/** Games a player must finish before OFstats gives them a tier. */
-export const FFA_CALIBRATION_GAMES = 10;
+/** OPENLINKD: Ranked placement games before a tier is shown (shop API RANKED.placementGames). */
+export const FFA_CALIBRATION_GAMES = 5;
 
 export const FFA_TIER_BASES = [
   "iron",

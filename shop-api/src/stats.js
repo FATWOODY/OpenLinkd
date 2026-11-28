@@ -12,8 +12,8 @@
 // Level curve: level L -> L+1 costs 100 + 20*(L-1) XP, levels 1..100.
 // FFA rating: Elo, start 1000, K 32, against the mean rating of the other
 // signed-in humans in the game (1000 when there are none). Victory = 1,
-// defeat = 0, games with no winner are not rated. First 3 rated games are
-// "calibrating" in the per-game answer; the rating still moves.
+// defeat = 0, games with no winner are not rated. Kept in the DB; since the
+// ranked release the "ffa" board and the per-game rating answer are Ranked.
 import zlib from "node:zlib";
 import { applyLedger, tx } from "./db.js";
 import { CAPS_RULES, capToday, capsDay, computeGameCaps, levelRewards } from "./caps.js";
@@ -23,8 +23,27 @@ export const MAX_PRESTIGE = 10;
 const MIN_GAME_SECONDS = 60;
 const ELO_START = 1000;
 const ELO_K = 32;
-const CALIBRATION_GAMES = 3;
 const FFA = "Free For All";
+// Ranked FFA (OPENLINKD, revision 1). Ranked lobbies are public FFA lobbies the
+// game server schedules with rankedType "ffa" and trusted-only entry (signed-in,
+// verified accounts). A ranked game is rated when at least 2 signed-in players
+// were in it and it has a winner. Pairwise Elo: every pair of players is a
+// match, the winner beats everyone, the other players draw with each other.
+// Change = K / (N - 1) * sum(score - expected). K 48 during the 5 placement
+// games, then 32. Start 1000 each season. Tiers: 50 points each from 700
+// (Iron III) up; 1750+ is Grandmaster. Not shown on the board until placed.
+export const RANKED = Object.freeze({
+  revision: 1, season: 1, seasonStart: "2026-11-28", start: 1000, k: 32, placementK: 48,
+  placementGames: 5, minPlayers: 2, tierFloor: 700, tierStep: 50,
+});
+const TIER_BASES = ["Iron", "Bronze", "Silver", "Gold", "Platinum", "Diamond", "Master"];
+export function rankedTier(rating) {
+  const idx = Math.max(0, Math.min(21, Math.floor((rating - RANKED.tierFloor) / RANKED.tierStep)));
+  if (idx >= 21) return "Grandmaster";
+  return `${TIER_BASES[Math.floor(idx / 3)]} ${["III", "II", "I"][idx % 3]}`;
+}
+/** Display-only confidence band: shrinks with games played. */
+export function rankedUncertainty(games) { return Math.max(35, Math.round(200 / Math.sqrt(Math.max(1, games)))); }
 const HVN = "Humans Vs Nations";
 
 export const STATS_SCHEMA = `
@@ -93,11 +112,15 @@ export function modeKey(config) {
 const STATS_COLUMNS = [
   ["caps_game", "INTEGER NOT NULL DEFAULT 0"], ["caps_total", "INTEGER NOT NULL DEFAULT 0"],
   ["caps_day", "TEXT"], ["caps_json", "TEXT"],
+  // Ranked FFA (see RANKED below): separate from the casual FFA Elo.
+  ["ranked", "INTEGER NOT NULL DEFAULT 0"], ["rk_season", "INTEGER"], ["rk_before", "REAL"], ["rk_after", "REAL"],
+  ["rk_index", "INTEGER"], ["rk_expected", "REAL"], ["rk_note", "TEXT"],
 ];
 function migrate(db) {
   const have = new Set(db.prepare("PRAGMA table_info(game_players)").all().map((c) => c.name));
   for (const [name, type] of STATS_COLUMNS) if (!have.has(name)) db.exec(`ALTER TABLE game_players ADD COLUMN ${name} ${type}`);
   db.exec("CREATE INDEX IF NOT EXISTS game_players_caps_day ON game_players(user_id, caps_day)");
+  db.exec("CREATE INDEX IF NOT EXISTS game_players_ranked ON game_players(rk_season, user_id, rk_index)");
 }
 
 export function createStats(db, { now = () => Date.now(), log = console } = {}) {
@@ -107,6 +130,30 @@ export function createStats(db, { now = () => Date.now(), log = console } = {}) 
   const ffaState = (userId) => db.prepare(
     "SELECT rating_after AS r, rated_index AS n FROM game_players WHERE user_id=? AND rating_after IS NOT NULL ORDER BY rated_index DESC LIMIT 1").get(userId);
   const ratingOf = (userId) => ffaState(userId)?.r ?? ELO_START;
+  const rankedStateRow = (userId, season = RANKED.season) => db.prepare(
+    "SELECT rk_after AS r, rk_index AS n FROM game_players WHERE user_id=? AND rk_season=? AND rk_after IS NOT NULL ORDER BY rk_index DESC LIMIT 1").get(userId, season);
+  /** A player's ranked standing this season. */
+  function rankedState(userId) {
+    const last = rankedStateRow(userId);
+    const agg = db.prepare(`SELECT COUNT(*) AS games, COALESCE(SUM(result='victory'),0) AS wins, MAX(rk_after) AS peak
+      FROM game_players WHERE user_id=? AND rk_season=? AND rk_after IS NOT NULL`).get(userId, RANKED.season);
+    const games = Number(agg.games);
+    const rating = last?.r ?? RANKED.start;
+    const placed = games >= RANKED.placementGames;
+    return { season: RANKED.season, rating: Math.round(rating), games, wins: Number(agg.wins), peak: Math.round(agg.peak ?? rating),
+      placed, placementGames: RANKED.placementGames, tier: placed ? rankedTier(rating) : null, uncertainty: rankedUncertainty(games) };
+  }
+  /** /users/@me leaderboard.ffa: the ranked standing in the shape the client knows. */
+  function meRanked(userId) {
+    const s = rankedState(userId);
+    if (!s.placed) return { calibrationGames: s.games, games: s.games, wins: s.wins };
+    return { elo: s.rating, uncertainty: s.uncertainty, tier: s.tier, games: s.games, wins: s.wins, peak: s.peak };
+  }
+  /** Public profile ffaRating (null until placed). */
+  function publicRanked(userId) {
+    const s = rankedState(userId);
+    return s.placed ? { rating: s.rating, uncertainty: s.uncertainty, tier: s.tier, games: s.games, wins: s.wins, peak: s.peak } : null;
+  }
 
   /** Attribute one archived record (parsed JSON) to accounts. Idempotent per game id. */
   function processRecord(rec, { singleplayerUserId = null } = {}) {
@@ -130,9 +177,32 @@ export function createStats(db, { now = () => Date.now(), log = console } = {}) 
       rows.push({ userId, p, result: resultFor(p, info.winner) });
       if (singleplayerUserId) break; // one human in a single-player game
     }
+    const isRanked = gameType === "Public" && mk === FFA && cfg.rankedType === "ffa";
+    const winnerKnown = rows.some((r) => r.result === "victory");
+    const rankedRated = isRanked && rows.length >= RANKED.minPlayers && winnerKnown;
     return tx(db, () => {
+      // Ranked FFA rating (pairwise Elo, season-scoped).
+      const rk = new Map();
+      if (isRanked) {
+        const st = new Map(rows.map((r) => [r.userId, rankedStateRow(r.userId)]));
+        for (const r of rows) {
+          if (!rankedRated) { rk.set(r.userId, { note: rows.length < RANKED.minPlayers ? "unrated_min_players" : "unrated_no_winner" }); continue; }
+          const me = st.get(r.userId); const Ri = me?.r ?? RANKED.start; const n = me?.n ?? 0;
+          let sum = 0, esum = 0;
+          for (const o of rows) {
+            if (o.userId === r.userId) continue;
+            const Rj = st.get(o.userId)?.r ?? RANKED.start;
+            const S = r.result === "victory" ? 1 : o.result === "victory" ? 0 : 0.5;
+            const E = 1 / (1 + 10 ** ((Rj - Ri) / 400));
+            sum += S - E; esum += E;
+          }
+          const K = n < RANKED.placementGames ? RANKED.placementK : RANKED.k;
+          rk.set(r.userId, { before: Ri, after: Ri + (K / (rows.length - 1)) * sum, index: n + 1, expected: esum / (rows.length - 1) });
+        }
+      }
       // FFA Elo: expected score against the mean of the other rated humans.
-      const ratedFfa = mk === FFA && gameType !== "Singleplayer";
+      // Ranked games move the ranked rating only.
+      const ratedFfa = mk === FFA && gameType !== "Singleplayer" && !isRanked;
       const before = new Map(rows.map((r) => [r.userId, ratingOf(r.userId)]));
       for (const r of rows) {
         const xpBefore = userXp(r.userId);
@@ -154,7 +224,12 @@ export function createStats(db, { now = () => Date.now(), log = console } = {}) 
           cfg.playerTeams === undefined || cfg.playerTeams === null ? null : String(cfg.playerTeams),
           r.result, start, durationSec, players.length,
           xp.eligible ? xp.breakdown.total : 0, xpBefore, JSON.stringify(xp), ratingBefore, ratingAfter, ratedIndex, expected, now());
-        grantCaps({ gameId, userId: r.userId, kind: capsKind(gameType, cfg), durationSec, result: r.result,
+        if (isRanked) {
+          const k = rk.get(r.userId) ?? {};
+          db.prepare("UPDATE game_players SET ranked=1, rk_season=?, rk_before=?, rk_after=?, rk_index=?, rk_expected=?, rk_note=? WHERE game_id=? AND user_id=?")
+            .run(RANKED.season, k.before ?? null, k.after ?? null, k.index ?? null, k.expected ?? null, k.note ?? null, gameId, r.userId);
+        }
+        grantCaps({ gameId, userId: r.userId, kind: capsKind(gameType, rankedRated), durationSec, result: r.result,
           xpBefore, xpAfter: xpBefore + (xp.eligible ? xp.breakdown.total : 0) });
       }
       db.prepare("INSERT OR IGNORE INTO game_processed(game_id,processed_at,attributed) VALUES (?,?,?)").run(gameId, now(), rows.length);
@@ -163,10 +238,11 @@ export function createStats(db, { now = () => Date.now(), log = console } = {}) 
   }
 
   // ---- Caps (see caps.js for the rules)
-  function capsKind(gameType, cfg) {
+  // Ranked's 1.25x only for a rated ranked game (2+ signed-in players).
+  function capsKind(gameType, rankedRated) {
     if (gameType === "Singleplayer") return "Singleplayer";
     if (gameType === "Private") return "Private";
-    return cfg?.rankedType ? "Ranked" : "Public";
+    return rankedRated ? "Ranked" : "Public";
   }
   function capsUsed(userId, day) {
     return db.prepare(`SELECT COALESCE(SUM(caps_game),0) AS t, COALESCE(SUM(CASE WHEN game_type='Singleplayer' THEN caps_game ELSE 0 END),0) AS s
@@ -269,6 +345,8 @@ export function createStats(db, { now = () => Date.now(), log = console } = {}) 
       stats: statsTree(user.id),
       clans: [],
       displayClanTag: null,
+      ffaRating: publicRanked(user.id),
+      ranked: rankedState(user.id),
     };
   }
 
@@ -281,7 +359,7 @@ export function createStats(db, { now = () => Date.now(), log = console } = {}) 
     if (filter === "ffa") where.push(`mode_key='${FFA}'`);
     else if (filter === "team") where.push("mode_key='Team'");
     else if (filter === "hvn") where.push(`mode_key='${HVN}'`);
-    else if (filter === "ranked") where.push("0");
+    else if (filter === "ranked") where.push("ranked=1");
     const typeMap = { public: "Public", private: "Private", singleplayer: "Singleplayer" };
     if (type && typeMap[type]) { where.push("game_type=?"); args.push(typeMap[type]); }
     const c = cursor ? decCursor(cursor) : null;
@@ -292,7 +370,9 @@ export function createStats(db, { now = () => Date.now(), log = console } = {}) 
       results: page.map((r) => ({
         gameId: r.game_id, start: new Date(r.start).toISOString(), durationSeconds: r.duration,
         map: r.map || "Unknown", mode: r.game_mode || r.mode_key, type: r.game_type, playerTeams: r.player_teams,
-        rankedType: "unranked", result: r.result, caps: r.caps_total ?? 0, totalPlayers: r.total_players, username: r.username || "?", clanTag: r.clan_tag,
+        rankedType: r.ranked ? "ffa" : "unranked", result: r.result, caps: r.caps_total ?? 0,
+        ffaRating: r.ranked && r.rk_after !== null && r.rk_index > RANKED.placementGames ? { before: Math.round(r.rk_before), after: Math.round(r.rk_after),
+          expected: r.rk_expected, deltaResult: r.rk_after - r.rk_before, deltaPlace: 0 } : null, totalPlayers: r.total_players, username: r.username || "?", clanTag: r.clan_tag,
       })),
       nextCursor: rows.length > limit ? encCursor(page.at(-1).start, page.at(-1).game_id) : null,
     };
@@ -305,13 +385,14 @@ export function createStats(db, { now = () => Date.now(), log = console } = {}) 
     const wins = db.prepare(`SELECT u.public_id, u.username, COUNT(*) AS games, SUM(gp.result='victory') AS wins, SUM(gp.result='defeat') AS losses
       FROM game_players gp JOIN users u ON u.id=gp.user_id WHERE gp.game_type IN ('Public','Private')
       GROUP BY gp.user_id ORDER BY wins DESC, CAST(wins AS REAL)/games DESC, games DESC, u.username_lc ASC LIMIT ? OFFSET ?`).all(PAGE, off);
-    const ffa = db.prepare(`SELECT u.public_id, u.username, gp.rating_after AS elo,
-        (SELECT MAX(rating_after) FROM game_players WHERE user_id=gp.user_id) AS peak,
-        (SELECT COUNT(*) FROM game_players WHERE user_id=gp.user_id AND rating_after IS NOT NULL) AS games,
-        (SELECT COUNT(*) FROM game_players WHERE user_id=gp.user_id AND rating_after IS NOT NULL AND result='victory') AS wins
+    // Ranked board (season-scoped, placed players only) in the "ffa" slot.
+    const ffa = db.prepare(`SELECT u.public_id, u.username, gp.rk_after AS elo,
+        (SELECT MAX(rk_after) FROM game_players WHERE user_id=gp.user_id AND rk_season=gp.rk_season) AS peak,
+        (SELECT COUNT(*) FROM game_players WHERE user_id=gp.user_id AND rk_season=gp.rk_season AND rk_after IS NOT NULL) AS games,
+        (SELECT COUNT(*) FROM game_players WHERE user_id=gp.user_id AND rk_season=gp.rk_season AND rk_after IS NOT NULL AND result='victory') AS wins
       FROM game_players gp JOIN users u ON u.id=gp.user_id
-      WHERE gp.rated_index = (SELECT MAX(rated_index) FROM game_players WHERE user_id=gp.user_id)
-      ORDER BY elo DESC, u.username_lc ASC LIMIT ? OFFSET ?`).all(PAGE, off);
+      WHERE gp.rk_season=? AND gp.rk_index >= ? AND gp.rk_index = (SELECT MAX(rk_index) FROM game_players WHERE user_id=gp.user_id AND rk_season=gp.rk_season)
+      ORDER BY elo DESC, u.username_lc ASC LIMIT ? OFFSET ?`).all(RANKED.season, RANKED.placementGames, PAGE, off);
     const levelOf = (publicId) => {
       const u = db.prepare("SELECT id FROM users WHERE public_id=?").get(publicId);
       const p = positionFor(u ? userXp(u.id) : 0);
@@ -322,7 +403,9 @@ export function createStats(db, { now = () => Date.now(), log = console } = {}) 
         total: Number(r.games), public_id: r.public_id, accountUsername: r.username, ...levelOf(r.public_id) })),
       "2v2": [],
       ffa: ffa.map((r, i) => ({ rank: off + i + 1, elo: Math.round(r.elo), peakElo: Math.round(r.peak), wins: Number(r.wins),
-        losses: Number(r.games) - Number(r.wins), total: Number(r.games), public_id: r.public_id, accountUsername: r.username, ...levelOf(r.public_id) })),
+        losses: Number(r.games) - Number(r.wins), total: Number(r.games), public_id: r.public_id, accountUsername: r.username,
+        tier: rankedTier(r.elo), uncertainty: rankedUncertainty(Number(r.games)), ...levelOf(r.public_id) })),
+      ffaSeason: { number: RANKED.season, startDate: RANKED.seasonStart, endDate: null },
     };
   }
 
@@ -340,16 +423,28 @@ export function createStats(db, { now = () => Date.now(), log = console } = {}) 
     return { gameId, eligible: true, breakdown: xp.breakdown, before, after, levelsReached, rewards, flares: [], caps };
   }
 
+  // What one ranked game did to the caller's ranked rating (the end screen's
+  // rating panel). 404 for casual games and unrated ranked games.
   function gameRating(userId, gameId) {
     const r = db.prepare("SELECT * FROM game_players WHERE user_id=? AND game_id=?").get(userId, gameId);
-    if (!r || r.rating_after === null) return null;
-    if (r.rated_index <= CALIBRATION_GAMES) return { gameId, calibrating: true, calibrationGames: r.rated_index };
-    const deltaResult = r.rating_after - r.rating_before;
-    return { gameId, calibrating: false, calibrationGames: CALIBRATION_GAMES, ratingBefore: Math.round(r.rating_before),
-      ratingAfter: Math.round(r.rating_after), uncertaintyAfter: 0, expected: r.expected, deltaResult, deltaPlace: 0 };
+    if (!r || !r.ranked || r.rk_after === null) return null;
+    if (r.rk_index < RANKED.placementGames) return { gameId, calibrating: true, calibrationGames: r.rk_index };
+    const deltaResult = r.rk_after - r.rk_before;
+    return { gameId, calibrating: false, revealed: r.rk_index === RANKED.placementGames, calibrationGames: RANKED.placementGames,
+      ratingBefore: Math.round(r.rk_before), ratingAfter: Math.round(r.rk_after), uncertaintyAfter: rankedUncertainty(r.rk_index),
+      tierBefore: rankedTier(r.rk_before), tierAfter: rankedTier(r.rk_after), expected: r.rk_expected, deltaResult, deltaPlace: 0 };
+  }
+  /** Position on the ranked board (1-based), null until placed. */
+  function rankedPosition(userId) {
+    const s = rankedState(userId);
+    if (!s.placed) return null;
+    const above = db.prepare(`SELECT COUNT(*) AS n FROM game_players gp WHERE gp.rk_season=? AND gp.rk_index >= ?
+      AND gp.rk_index = (SELECT MAX(rk_index) FROM game_players WHERE user_id=gp.user_id AND rk_season=gp.rk_season) AND gp.rk_after > ?`)
+      .get(RANKED.season, RANKED.placementGames, rankedStateRow(userId).r).n;
+    return Number(above) + 1;
   }
 
   const config = () => ({ version: 1, maxLevel: MAX_LEVEL, maxPrestige: MAX_PRESTIGE, levels: CURVE, requireStatsAgreed: false, scoresSingleplayer: true });
 
-  return { processRecord, backfill, capsToday, capsRules: () => CAPS_RULES, statsTree, profile, games, leaderboard, gameXp, gameRating, config, progress: (userId) => progressFor(userXp(userId)), PAGE, MAX_PAGES };
+  return { processRecord, backfill, capsToday, capsRules: () => CAPS_RULES, rankedState, meRanked, rankedPosition, rankedRules: () => RANKED, statsTree, profile, games, leaderboard, gameXp, gameRating, config, progress: (userId) => progressFor(userXp(userId)), PAGE, MAX_PAGES };
 }

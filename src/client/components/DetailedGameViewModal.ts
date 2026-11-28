@@ -62,8 +62,8 @@ import {
 import { modalHeader } from "./ui/ModalHeader";
 import { styledSelect } from "./ui/StyledSelect";
 
-/** The three scheduled buckets, in the order their panes are laid out. */
-const SCHEDULED_PANES = ["ffa", "team", "special"] as const;
+/** The scheduled buckets, in the order their panes are laid out. */
+const SCHEDULED_PANES = ["ffa", "team", "special", "ranked"] as const;
 
 /**
  * Slots a pane always renders, matching QUEUED_LOBBIES_PER_TYPE on the master:
@@ -360,7 +360,7 @@ export class DetailedGameViewModal extends BaseModal {
               ? html`
                   <!-- One pane per scheduled bucket, cards stacked within it. -->
                   <div
-                    class="grid grid-cols-1 sm:grid-cols-3 gap-4 items-start"
+                    class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-start"
                   >
                     ${SCHEDULED_PANES.map((type) =>
                       this.renderPane(

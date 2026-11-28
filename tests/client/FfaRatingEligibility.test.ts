@@ -43,35 +43,32 @@ const game = (
     ],
   }) as never;
 
+// OPENLINKD: only Ranked FFA (rankedType "ffa") is rated; casual FFA is not.
 describe("ffaRatingGameOf", () => {
-  it("counts spawned humans in a public unranked FFA game", () => {
-    expect(ffaRatingGameOf(game({}), "ffa")).toEqual({
+  const ranked = { rankedType: RankedType.FreeForAll };
+  it("counts spawned humans in a public ranked FFA game", () => {
+    expect(ffaRatingGameOf(game(ranked), "ranked")).toEqual({
       gameId: "g1",
       lobbyHumans: 12,
     });
   });
 
+  it("decides from the config, not the lobby slot", () => {
+    expect(ffaRatingGameOf(game(ranked), undefined)).not.toBeNull();
+  });
+
   it.each([
-    ["a private game", game({ gameType: GameType.Private })],
-    ["singleplayer", game({ gameType: GameType.Singleplayer })],
-    ["a team game", game({ gameMode: GameMode.Team })],
-    ["an old ranked FFA game", game({ rankedType: RankedType.FreeForAll })],
-    ["a replay", game({}, { replay: true })],
-    ["a spectator", game({}, { me: false })],
-    ["a viewer who never spawned", game({}, { spawned: false })],
+    ["a casual public FFA game", game({})],
+    ["a private game", game({ ...ranked, gameType: GameType.Private })],
+    ["singleplayer", game({ ...ranked, gameType: GameType.Singleplayer })],
+    ["a team game", game({ ...ranked, gameMode: GameMode.Team })],
+    ["a 1v1 ranked game", game({ rankedType: RankedType.OneVOne })],
+    ["a replay", game(ranked, { replay: true })],
+    ["a spectator", game(ranked, { me: false })],
+    ["a viewer who never spawned", game(ranked, { spawned: false })],
   ])("has no rating for %s", (_, g) => {
     expect(ffaRatingGameOf(g, "ffa")).toBeNull();
   });
-
-  // Only the plain FFA slot is rated. A tab that never saw the lobby (a
-  // refresh mid-game) can't tell, so it shows nothing rather than poll a game
-  // that may never be rated.
-  it.each(["special", "team", "hosted", undefined] as const)(
-    "has no rating when the lobby slot is %s",
-    (slot) => {
-      expect(ffaRatingGameOf(game({}), slot)).toBeNull();
-    },
-  );
 });
 
 describe("viewerHasFfaRating", () => {

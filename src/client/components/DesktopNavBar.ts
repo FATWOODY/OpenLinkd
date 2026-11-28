@@ -108,14 +108,12 @@ export class DesktopNavBar extends LitElement {
           data-i18n="main.inventory"
         ></button>
         ${
-          // OPENLINKD: not served by the self-hosted API.
-          selfHostedShop()
-            ? nothing
-            : html`<button
-                class="nav-menu-item text-white/70 hover:text-malibu-blue  font-medium tracking-wider uppercase cursor-pointer transition-colors [&.active]:text-malibu-blue "
-                data-page="page-leaderboard"
-                data-i18n="main.leaderboard"
-              ></button>`
+          // OPENLINKD: the Ranked board (shop API /leaderboard/ranked).
+          html`<button
+            class="nav-menu-item text-white/70 hover:text-malibu-blue  font-medium tracking-wider uppercase cursor-pointer transition-colors [&.active]:text-malibu-blue "
+            data-page="page-leaderboard"
+            data-i18n="main.leaderboard"
+          ></button>`
         }
         ${
           // OPENLINKD: not served by the self-hosted API.

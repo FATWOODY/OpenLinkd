@@ -280,6 +280,7 @@ export class MasterLobbyService {
       ffa: [],
       team: [],
       special: [],
+      ranked: [],
       hosted: [],
     };
 

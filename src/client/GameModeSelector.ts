@@ -225,8 +225,7 @@ export function reportMultiplayerRefusal(backendOutage: boolean): void {
   // no listener.
   (
     document.querySelector("desktop-status-bar") as
-      | (HTMLElement & { wiggle?: () => void })
-      | null
+      (HTMLElement & { wiggle?: () => void }) | null
   )?.wiggle?.();
   // Keyed on the shell, not on the element: <desktop-status-bar> is in
   // index.html on every build and simply renders nothing on the web, so its
@@ -302,6 +301,7 @@ export class GameModeSelector extends LitElement {
   @state() private viewerTrusted: boolean = false;
   @state() private viewerSignedIn: boolean = false;
   @state() private showTrustRequired: boolean = false;
+  private trustContext: "lobby" | "ranked" = "lobby";
   @state() private desktopSessionState: DesktopSessionState | null = null;
   // The DEBOUNCED outage signal, not the raw per-attempt one: see
   // multiplayerAllowedForBackend for why one missed heartbeat must not dim
@@ -700,29 +700,32 @@ export class GameModeSelector extends LitElement {
             true,
           )}
           ${
-            // OPENLINKD: ranked is not served by the self-hosted API.
-            selfHostedShop()
-              ? nothing
-              : this.renderSmallActionCard(
-                  translateText("mode_selector.ranked_title"),
-                  this.openRankedMenu,
-                  SECONDARY_ACTION,
-                  undefined,
-                  true,
-                  // Ranked admits trusted accounts only. A trusted viewer gets the
-                  // green open lock; anyone else meets the red locks and the trust
-                  // popup inside the ranked modal. Small, so it clears the label on
-                  // narrow (mobile) buttons.
-                  this.viewerTrusted
-                    ? trustLockIcon(true, {
-                        tooltipTitle: translateText(
-                          "mode_selector.ranked_trust_tooltip_title",
-                        ),
-                        position: "top-1 right-1",
-                        small: true,
-                      })
-                    : nothing,
-                )
+            // OPENLINKD: Ranked is a scheduled public FFA lobby ("ranked"
+            // bucket) rated by the self-hosted API, so the button joins the
+            // lobby counting down instead of opening the upstream queue page.
+            this.renderSmallActionCard(
+              translateText("mode_selector.ranked_title"),
+              selfHostedShop() ? this.joinRankedLobby : this.openRankedMenu,
+              SECONDARY_ACTION,
+              selfHostedShop()
+                ? (this.lobbies?.games?.["ranked"]?.[0]?.numClients ??
+                    undefined)
+                : undefined,
+              true,
+              // Ranked admits trusted accounts only. A trusted viewer gets the
+              // green open lock; anyone else meets the red locks and the trust
+              // popup inside the ranked modal. Small, so it clears the label on
+              // narrow (mobile) buttons.
+              this.viewerTrusted
+                ? trustLockIcon(true, {
+                    tooltipTitle: translateText(
+                      "mode_selector.ranked_trust_tooltip_title",
+                    ),
+                    position: "top-1 right-1",
+                    small: true,
+                  })
+                : nothing,
+            )
           }
           ${this.renderSmallActionCard(
             translateText("main.join"),
@@ -787,6 +790,7 @@ export class GameModeSelector extends LitElement {
             ? trustRequiredDialog(
                 this.viewerSignedIn,
                 () => (this.showTrustRequired = false),
+                this.trustContext,
               )
             : nothing
         }
@@ -840,6 +844,19 @@ export class GameModeSelector extends LitElement {
     reportMultiplayerRefusal(false);
     return true;
   }
+
+  // OPENLINKD: join the ranked lobby counting down; guests and unverified
+  // accounts get the ranked trust popup (the server refuses them anyway).
+  private joinRankedLobby = () => {
+    if (this.blockedFromApiAction()) return;
+    const lobby = this.lobbies?.games?.["ranked"]?.[0];
+    if (!lobby) {
+      if (!this.validateUsername()) return;
+      window.showPage?.("page-detailed-view");
+      return;
+    }
+    this.validateAndJoin(lobby, "ranked");
+  };
 
   private openRankedMenu = () => {
     if (this.blockedFromApiAction()) return;
@@ -1034,10 +1051,14 @@ export class GameModeSelector extends LitElement {
     });
   }
 
-  private validateAndJoin(lobby: PublicGameInfo) {
+  private validateAndJoin(
+    lobby: PublicGameInfo,
+    trustContext: "lobby" | "ranked" = "lobby",
+  ) {
     if (this.blockedFromLobbyJoin()) return;
     if (!this.validateUsername()) return;
     if (!canJoinTrustedLobby(lobby, this.viewerTrusted)) {
+      this.trustContext = trustContext;
       this.showTrustRequired = true;
       return;
     }
