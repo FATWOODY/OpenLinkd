@@ -101,6 +101,7 @@ export class ChatBox extends LitElement {
 
   private onUserMe = () => {
     this.lastId = 0;
+    this.loadedRoom = "";
     this.schedule(0);
   };
 
@@ -146,7 +147,7 @@ export class ChatBox extends LitElement {
         );
         if (res.ok && room === this.room) {
           const body = await res.json();
-          this.apply(room, after, body);
+          this.apply(room, this.loadedRoom === room, body);
         }
       } catch {
         // Offline or the API restarting: try again next tick.
@@ -159,15 +160,15 @@ export class ChatBox extends LitElement {
 
   private apply(
     room: string,
-    after: number,
+    incremental: boolean,
     body: { messages: ChatMessage[]; deleted: number[]; me: ChatMe },
   ) {
     const atBottom = this.isNearBottom();
     const deleted = new Set(body.deleted ?? []);
     const base =
-      after === 0 ? [] : this.messages.filter((m) => !deleted.has(m.id));
+      !incremental ? [] : this.messages.filter((m) => !deleted.has(m.id));
     const fresh = (body.messages ?? []).filter((m) => !deleted.has(m.id));
-    const added = after === 0 ? 0 : fresh.length;
+    const added = !incremental ? 0 : fresh.length;
     this.messages = [...base, ...fresh].slice(-50);
     this.lastId = Math.max(this.lastId, ...this.messages.map((m) => m.id), 0);
     this.loadedRoom = room;
@@ -183,7 +184,7 @@ export class ChatBox extends LitElement {
         }),
       );
     }
-    if (atBottom || after === 0) void this.scrollToBottom();
+    if (atBottom || !incremental) void this.scrollToBottom();
   }
 
   private isNearBottom(): boolean {
