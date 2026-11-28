@@ -887,6 +887,63 @@ export async function retrySteamSignIn(): Promise<UserAuth> {
   return __steamRetryPromise;
 }
 
+// ---- OPENLINKD: email + username + password accounts (shop-api) ----------
+
+async function authErrorCode(response: Response): Promise<string> {
+  if (response.status === 429) return "rate_limited";
+  const body = await response.json().catch(() => null);
+  return typeof body?.code === "string" ? body.code : "failed";
+}
+
+/** Sign in with username-or-email + password. "ok" sets the session cookie. */
+export async function passwordLogin(
+  login: string,
+  password: string,
+): Promise<string> {
+  try {
+    const response = await fetch(`${getApiBase()}/auth/password/login`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "include",
+      body: JSON.stringify({ login, password }),
+    });
+    if (response.status !== 200) return authErrorCode(response);
+    const { jwt, expiresIn } = await response.json();
+    __jwt = jwt;
+    __expiresAt = Date.now() + expiresIn * 1000;
+    updateUserSettingsForJwt(jwt);
+    return "ok";
+  } catch (e) {
+    console.warn("Password login failed", e);
+    return "failed";
+  }
+}
+
+/**
+ * Create an account. "verification_sent" when the email must be confirmed
+ * first, "signed_in" when the server signed the player straight in.
+ */
+export async function registerAccount(
+  email: string,
+  username: string,
+  password: string,
+): Promise<string> {
+  try {
+    const response = await fetch(`${getApiBase()}/auth/register`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "include",
+      body: JSON.stringify({ email, username, password }),
+    });
+    if (response.status !== 201) return authErrorCode(response);
+    const body = await response.json().catch(() => null);
+    return body?.status === "created" ? "signed_in" : "verification_sent";
+  } catch (e) {
+    console.warn("Registration failed", e);
+    return "failed";
+  }
+}
+
 export async function sendMagicLink(email: string): Promise<boolean> {
   try {
     const apiBase = getApiBase();

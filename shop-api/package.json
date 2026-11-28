@@ -1,0 +1,11 @@
+{
+  "name": "openlinkd-shop-api",
+  "version": "1.0.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "description": "Self-hosted accounts, Plutonium wallet, cosmetics shop and PayPal payments for OPENLINKD (OpenFront fork).",
+  "scripts": { "start": "node src/server.js", "test": "node --test test/*.test.js" },
+  "engines": { "node": ">=22.13" },
+  "dependencies": { "jose": "^6.0.0", "nodemailer": "^7.0.0" }
+}

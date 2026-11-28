@@ -19,13 +19,12 @@ import {
   invalidateUserMe,
 } from "./Api";
 import {
-  discordLogin,
-  googleLogin,
   linkGoogle,
   logOut,
   reauthAfterPortalChange,
+  passwordLogin,
+  registerAccount,
   sendMagicLink,
-  steamLogin,
 } from "./Auth";
 import "./components/baseComponents/stats/DiscordUserHeader";
 import "./components/baseComponents/stats/PlayerGameHistoryView";
@@ -95,11 +94,37 @@ function loadPrestigeFlow(): Promise<unknown> {
 // flourishes.
 let accountOpenings = 0;
 
+// OPENLINKD: sign-in is email + unique username + password, plus email magic
+// links. No Discord / Google / Steam identities.
+const OPENLINKD_EMAIL_ONLY = true;
+const AUTH_MESSAGES: Record<string, string> = {
+  invalid_credentials: "Wrong username/email or password.",
+  email_unverified:
+    "Verify your email first. We sent you a link when you signed up.",
+  rate_limited: "Too many attempts. Wait a few minutes and try again.",
+  username_taken: "That username is taken.",
+  email_exists: "An account with that email already exists. Sign in instead.",
+  invalid_email: "Enter a valid email address.",
+  invalid_username: "Usernames are 3-20 letters, numbers or underscores.",
+  weak_password: "Use a password of at least 10 characters.",
+  email_unavailable:
+    "Account email is not available right now. Try again later.",
+  failed: "Something went wrong. Try again.",
+};
+
 @customElement("account-modal")
 export class AccountModal extends BaseModal {
   protected routerName = "account";
 
   @state() private email: string = "";
+  @state() private authMode: "login" | "register" = "login";
+  @state() private authMessage = "";
+  @state() private authBusy = false;
+  @state() private loginId = "";
+  @state() private loginPassword = "";
+  @state() private regEmail = "";
+  @state() private regUsername = "";
+  @state() private regPassword = "";
   @state() private isLoadingUser: boolean = false;
   // Counts openings, to key the profile card's and the Progression tab's
   // once-per-open flourish.
@@ -842,6 +867,8 @@ export class AccountModal extends BaseModal {
   // Show the Google link state: a confirmation line when a Google account is
   // already linked, otherwise the button to link one.
   private renderGoogleLink(): TemplateResult {
+    // OPENLINKD: accounts are email + username + password only.
+    if (OPENLINKD_EMAIL_ONLY) return html``;
     const google = this.userMeResponse?.user?.google;
     if (google) {
       const label = google.email
@@ -1028,25 +1055,7 @@ export class AccountModal extends BaseModal {
           ${this.renderLoginError()}
 
           <div class="space-y-6">
-            <!-- Google Login Button (Google brand guidelines: white surface,
-                 dark text, the multicolor "G" mark) -->
-            <button
-              @click="${this.handleGoogleLogin}"
-              class="w-full px-6 py-4 text-[#1f1f1f] bg-white hover:bg-[#f7f8f8] border border-[#dadce0] rounded-xl focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#4285F4] transition-colors duration-200 flex items-center justify-center gap-3 group relative overflow-hidden shadow-lg"
-            >
-              <img
-                src=${assetUrl("images/GoogleLogo.svg")}
-                alt=${translateText("account_modal.google_alt")}
-                class="w-6 h-6 relative z-10"
-              />
-              <span class="font-bold relative z-10 tracking-wide"
-                >${
-                  viaBrowser
-                    ? translateText("account_modal.desktop_login_google")
-                    : translateText("main.login_google")
-                }</span
-              >
-            </button>
+            ${this.renderPasswordForms()}
 
             <!-- Divider -->
             <div class="flex items-center gap-4 py-2">
@@ -1082,6 +1091,144 @@ export class AccountModal extends BaseModal {
       </div>
     `;
   }
+
+  // ---- OPENLINKD: email + unique username + password accounts ----------
+  private renderPasswordForms(): TemplateResult {
+    const input =
+      "w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white placeholder-white/20 focus:outline-none focus:ring-2 focus:ring-malibu-blue/50 focus:border-malibu-blue/50 transition-all font-medium hover:bg-white/10";
+    const tab = (mode: "login" | "register", label: string) =>
+      html`<button
+        class="flex-1 py-2 rounded-lg text-sm font-bold ${
+          this.authMode === mode
+            ? "bg-white/15 text-white"
+            : "text-white/50 hover:text-white"
+        }"
+        @click=${() => {
+          this.authMode = mode;
+          this.authMessage = "";
+        }}
+      >
+        ${label}
+      </button>`;
+    const message = this.authMessage
+      ? html`<p class="text-sm text-amber-200" role="status">
+          ${this.authMessage}
+        </p>`
+      : nothing;
+    if (this.authMode === "register") {
+      return html`<div class="space-y-3">
+        <div class="flex gap-2 bg-white/5 rounded-xl p-1">
+          ${tab("login", "Sign in")} ${tab("register", "Create account")}
+        </div>
+        <input
+          class=${input}
+          type="email"
+          autocomplete="email"
+          placeholder="Email"
+          .value=${this.regEmail}
+          @input=${(e: Event) => (this.regEmail = (e.target as HTMLInputElement).value)}
+        />
+        <input
+          class=${input}
+          type="text"
+          autocomplete="username"
+          maxlength="20"
+          placeholder="Username (3-20 letters, numbers, _)"
+          .value=${this.regUsername}
+          @input=${(e: Event) => (this.regUsername = (e.target as HTMLInputElement).value)}
+        />
+        <input
+          class=${input}
+          type="password"
+          autocomplete="new-password"
+          placeholder="Password (10+ characters)"
+          .value=${this.regPassword}
+          @input=${(e: Event) => (this.regPassword = (e.target as HTMLInputElement).value)}
+        />
+        ${message}
+        <o-button
+          variant="primary"
+          width="block"
+          size="md"
+          title="Create account"
+          ?disable=${this.authBusy}
+          @click=${this.handleRegister}
+        ></o-button>
+      </div>`;
+    }
+    return html`<div class="space-y-3">
+      <div class="flex gap-2 bg-white/5 rounded-xl p-1">
+        ${tab("login", "Sign in")} ${tab("register", "Create account")}
+      </div>
+      <input
+        class=${input}
+        type="text"
+        autocomplete="username"
+        placeholder="Username or email"
+        .value=${this.loginId}
+        @input=${(e: Event) => (this.loginId = (e.target as HTMLInputElement).value)}
+      />
+      <input
+        class=${input}
+        type="password"
+        autocomplete="current-password"
+        placeholder="Password"
+        .value=${this.loginPassword}
+        @input=${(e: Event) => (this.loginPassword = (e.target as HTMLInputElement).value)}
+        @keydown=${(e: KeyboardEvent) => {
+          if (e.key === "Enter") void this.handlePasswordLogin();
+        }}
+      />
+      ${message}
+      <o-button
+        variant="primary"
+        width="block"
+        size="md"
+        title="Sign in"
+        ?disable=${this.authBusy}
+        @click=${this.handlePasswordLogin}
+      ></o-button>
+    </div>`;
+  }
+
+  private handlePasswordLogin = async (): Promise<void> => {
+    if (this.authBusy) return;
+    this.authBusy = true;
+    try {
+      const r = await passwordLogin(this.loginId.trim(), this.loginPassword);
+      if (r === "ok") {
+        window.location.reload();
+        return;
+      }
+      this.authMessage = AUTH_MESSAGES[r] ?? AUTH_MESSAGES.failed;
+    } finally {
+      this.authBusy = false;
+    }
+  };
+
+  private handleRegister = async (): Promise<void> => {
+    if (this.authBusy) return;
+    this.authBusy = true;
+    try {
+      const r = await registerAccount(
+        this.regEmail.trim(),
+        this.regUsername.trim(),
+        this.regPassword,
+      );
+      if (r === "signed_in") {
+        window.location.reload();
+        return;
+      }
+      if (r === "verification_sent") {
+        this.authMessage = `Check ${this.regEmail.trim()} for a link to verify your account, then sign in.`;
+        this.regPassword = "";
+        return;
+      }
+      this.authMessage = AUTH_MESSAGES[r] ?? AUTH_MESSAGES.failed;
+    } finally {
+      this.authBusy = false;
+    }
+  };
 
   private handleEmailInput(e: Event) {
     const target = e.target as HTMLInputElement;
@@ -1119,18 +1266,6 @@ export class AccountModal extends BaseModal {
     }
     this.portalUser = profile;
     this.requestUpdate();
-  }
-
-  private handleDiscordLogin() {
-    discordLogin();
-  }
-
-  private handleGoogleLogin() {
-    void googleLogin();
-  }
-
-  private handleSteamLogin() {
-    steamLogin();
   }
 
   private handleLinkGoogle = async (): Promise<void> => {

@@ -6,6 +6,7 @@ import {
   StorePlacementTabSchema,
   UserMeResponse,
 } from "@openfront/shared/ApiSchemas";
+import "./components/SupporterPanel";
 import {
   CosmeticPack,
   Cosmetics,
@@ -181,6 +182,9 @@ function playProductIds(cosmetics: Cosmetics | null): string[] {
   );
 }
 
+// OPENLINKD: Supporter panel replaces the Stripe/Steam subscription tiers.
+const OPENLINKD_SUPPORTER = true;
+
 @customElement("store-modal")
 export class StoreModal extends BaseModal {
   protected routerName = "store";
@@ -218,11 +222,11 @@ export class StoreModal extends BaseModal {
       showScrollToTop: true,
       tabs: [
         { key: "packs", label: translateText("store.packs") },
-        { key: "subscriptions", label: translateText("store.subscriptions") },
+        // OPENLINKD: the only subscription is Supporter (PayPal).
+        { key: "subscriptions", label: "Supporter" },
         { key: "bundles", label: translateText("store.bundles") },
         { key: "cosmetics", label: translateText("store.cosmetics") },
         { key: "effects", label: translateText("store.effects") },
-        { key: "tribes", label: translateText("store.tribes") },
       ] satisfies { key: StoreTab; label: string }[],
     };
   }
@@ -1096,6 +1100,11 @@ export class StoreModal extends BaseModal {
   }
 
   private renderSubscriptionGrid(): TemplateResult {
+    if (OPENLINKD_SUPPORTER) {
+      return html`<openlinkd-supporter-panel
+        .userMeResponse=${this.userMeResponse}
+      ></openlinkd-supporter-panel>`;
+    }
     // Drives the "Switch" label on the other tiers' buy buttons. A granted
     // player is deliberately NOT counted (OPE-440): they have nothing to
     // switch from — nobody is billing them — so every tier, theirs included,
@@ -1315,7 +1324,8 @@ export class StoreModal extends BaseModal {
       case "subscriptions":
         return this.renderSubscriptionGrid();
       case "tribes":
-        return this.renderTribeGrid();
+        // OPENLINKD: tribes are not sold.
+        return this.renderPackGrid();
       case "packs":
       default:
         return this.renderPackGrid();

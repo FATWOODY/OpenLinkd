@@ -1,0 +1,451 @@
+import crypto from "node:crypto";
+import http from "node:http";
+import { applyLedger, openDb, tx } from "./db.js";
+import {
+  EMAIL_RE, PASSWORD_MIN, USERNAME_RE, hashPassword, loadSigningKey, newPublicId, newToken, sha256,
+  signAccessToken, verifyAccessToken, verifyDummy, verifyPassword,
+} from "./auth.js";
+import { createMailer } from "./mail.js";
+import { PayPal, completedCapture } from "./paypal.js";
+import { RateLimiter } from "./ratelimit.js";
+import { loadCatalog, ownedFlares, purchasePack, purchaseSingle, quote } from "./shop.js";
+
+const SUPPORTER_FLARES = ["pattern:supporter_sigil:ol_royal", "pattern:supporter_sigil:ol_neon"];
+const DAY = 86_400_000;
+
+export async function createApp(cfg, deps = {}) {
+  const log = deps.log ?? { info: (...a) => console.log(...a), warn: (...a) => console.warn(...a), error: (...a) => console.error(...a) };
+  const db = deps.db ?? openDb(cfg.dbPath);
+  const keys = await loadSigningKey(db);
+  const catalog = deps.catalog ?? loadCatalog(cfg.catalogPath);
+  const mailer = deps.mailer ?? createMailer(cfg, log);
+  const paypal = deps.paypal ?? new PayPal(cfg, deps.fetch);
+  const rl = deps.rateLimiter ?? new RateLimiter();
+  const now = deps.now ?? (() => Date.now());
+
+  // ------------------------------------------------------------------ helpers
+  const json = (res, status, body, headers = {}) => {
+    res.writeHead(status, { "Content-Type": "application/json", "Cache-Control": "no-store", ...headers });
+    res.end(body === undefined ? "" : JSON.stringify(body));
+  };
+  const clientIp = (req) =>
+    (cfg.trustProxy && (req.headers["cf-connecting-ip"] || String(req.headers["x-forwarded-for"] ?? "").split(",")[0].trim()))
+    || req.socket.remoteAddress || "?";
+  const limited = (res, key, limit, windowMs) => {
+    if (rl.hit(key, limit, windowMs)) return false;
+    json(res, 429, { error: "rate_limited" }, { "Retry-After": String(rl.retryAfter(key)) });
+    return true;
+  };
+  const cookie = (res, value, maxAgeSec) => {
+    const parts = [`${cfg.cookieName}=${value}`, `Path=${cfg.cookiePath}`, "HttpOnly", "SameSite=Lax", `Max-Age=${maxAgeSec}`];
+    if (cfg.cookieSecure) parts.push("Secure");
+    res.setHeader("Set-Cookie", parts.join("; "));
+  };
+  const readCookie = (req) => {
+    for (const p of String(req.headers.cookie ?? "").split(";")) {
+      const [k, ...v] = p.trim().split("=");
+      if (k === cfg.cookieName) return v.join("=");
+    }
+    return null;
+  };
+  const userById = (id) => db.prepare("SELECT * FROM users WHERE id=?").get(id);
+
+  async function startSession(res, user) {
+    const token = newToken();
+    const exp = now() + cfg.sessionTtlDays * DAY;
+    db.prepare("INSERT INTO sessions(id,user_id,token_hash,created_at,expires_at) VALUES (?,?,?,?,?)")
+      .run(crypto.randomUUID(), user.id, sha256(token), now(), exp);
+    cookie(res, token, cfg.sessionTtlDays * 86400);
+    return { jwt: await signAccessToken(keys, cfg, user), expiresIn: cfg.jwtTtlSec };
+  }
+  function sessionUser(req) {
+    const t = readCookie(req);
+    if (!t) return null;
+    const s = db.prepare("SELECT * FROM sessions WHERE token_hash=?").get(sha256(t));
+    if (!s || s.revoked_at || s.expires_at < now()) return null;
+    return { session: s, user: userById(s.user_id) };
+  }
+  async function bearerUser(req) {
+    const h = String(req.headers.authorization ?? "");
+    if (!h.startsWith("Bearer ")) return null;
+    try { return userById(await verifyAccessToken(keys, cfg, h.slice(7))) ?? null; } catch { return null; }
+  }
+  function issueEmailToken(userId, purpose, ttlMs) {
+    const t = newToken();
+    db.prepare("INSERT INTO email_tokens(token_hash,user_id,purpose,expires_at,created_at) VALUES (?,?,?,?,?)")
+      .run(sha256(t), userId, purpose, now() + ttlMs, now());
+    return t;
+  }
+  function consumeEmailToken(token, purpose) {
+    return tx(db, () => {
+      const row = db.prepare("SELECT * FROM email_tokens WHERE token_hash=? AND purpose=?").get(sha256(String(token)), purpose);
+      if (!row) return { code: "invalid" };
+      if (row.used_at) return { code: "consumed" };
+      if (row.expires_at < now()) return { code: "expired" };
+      db.prepare("UPDATE email_tokens SET used_at=? WHERE token_hash=?").run(now(), row.token_hash);
+      return { user: userById(row.user_id) };
+    });
+  }
+  async function sendVerification(user) {
+    const t = issueEmailToken(user.id, "verify", 2 * DAY);
+    await mailer.send(user.email, "Verify your OPENLINKD account",
+      `Hi ${user.username},\n\nConfirm your email to finish creating your OPENLINKD account:\n${cfg.publicBase}/auth/verify?token=${t}\n\nThis link expires in 48 hours. If you didn't sign up, ignore this email.\n`);
+  }
+
+  // ------------------------------------------------------------------ subscriptions
+  function activeSub(userId) {
+    const s = db.prepare("SELECT * FROM subscriptions WHERE user_id=? ORDER BY updated_at DESC LIMIT 1").get(userId);
+    if (!s) return null;
+    const live = s.status === "ACTIVE" || (s.status === "CANCELLED" && s.current_period_end && s.current_period_end > now());
+    return live ? s : null;
+  }
+  async function syncSubscription(subId, expectUserId = null) {
+    const r = await paypal.getSubscription(subId);
+    if (!r.ok) return { error: `paypal ${r.status}` };
+    const s = r.json;
+    if (!cfg.supporterPlanId || s.plan_id !== cfg.supporterPlanId) return { error: "wrong plan" };
+    // custom_id is the account's public id (what the browser knows) or, for
+    // server-created subscriptions, the internal id.
+    const owner = s.custom_id ? (userById(s.custom_id) ?? db.prepare("SELECT * FROM users WHERE public_id=?").get(String(s.custom_id))) : null;
+    const userId = owner?.id;
+    if (!userId || (expectUserId && userId !== expectUserId)) return { error: "wrong user" };
+    const periodEnd = s.billing_info?.next_billing_time ? Date.parse(s.billing_info.next_billing_time) : null;
+    const status = String(s.status);
+    tx(db, () => {
+      db.prepare(`INSERT INTO subscriptions(paypal_sub_id,user_id,plan_id,status,current_period_end,cancel_at_period_end,created_at,updated_at)
+        VALUES (?,?,?,?,?,?,?,?) ON CONFLICT(paypal_sub_id) DO UPDATE SET status=excluded.status,
+        current_period_end=COALESCE(excluded.current_period_end, subscriptions.current_period_end),
+        cancel_at_period_end=excluded.cancel_at_period_end, updated_at=excluded.updated_at`)
+        .run(subId, userId, s.plan_id, status, periodEnd, status === "CANCELLED" ? 1 : 0, now(), now());
+      // Monthly stipend: one credit per completed billing cycle (idempotent on cycle number).
+      const cycles = (s.billing_info?.cycle_executions ?? []).reduce((n, c) => n + (c.tenure_type === "REGULAR" ? Number(c.cycles_completed ?? 0) : 0), 0);
+      for (let i = 1; i <= cycles; i++) {
+        applyLedger(db, userId, "hard", cfg.supporterMonthlyPlutonium, "supporter stipend", `stipend:${subId}:${i}`);
+      }
+    });
+    return { userId, status };
+  }
+
+  // ------------------------------------------------------------------ orders
+  function fulfilOrder(orderId, order) {
+    const row = db.prepare("SELECT * FROM orders WHERE paypal_order_id=?").get(orderId);
+    if (!row) return { error: "unknown order" };
+    const cap = completedCapture(order);
+    if (!cap) return { error: "not captured", status: order?.status };
+    const amt = cap.capture.amount;
+    const cents = Math.round(Number(amt?.value) * 100);
+    if (amt?.currency_code !== "USD" || cents !== row.usd_cents || (cap.pu.custom_id && cap.pu.custom_id !== row.user_id)) {
+      log.error("paypal amount/user mismatch", { orderId, got: amt, want: row.usd_cents });
+      return { error: "mismatch" };
+    }
+    return tx(db, () => {
+      const credited = applyLedger(db, row.user_id, "hard", row.amount_hard, `paypal ${row.kind} ${row.item}`, `order:${orderId}`);
+      db.prepare("UPDATE orders SET status='COMPLETED', capture_id=?, completed_at=COALESCE(completed_at,?) WHERE paypal_order_id=?")
+        .run(cap.capture.id, now(), orderId);
+      return { credited, amountHard: row.amount_hard, userId: row.user_id };
+    });
+  }
+
+  // ------------------------------------------------------------------ /users/@me
+  function userMe(u) {
+    const sub = activeSub(u.id);
+    const flares = ownedFlares(db, u.id);
+    if (sub) for (const f of SUPPORTER_FLARES) if (!flares.includes(f)) flares.push(f);
+    const subObj = sub ? {
+      tier: "supporter", status: sub.status === "ACTIVE" ? "active" : "canceled",
+      currentPeriodEnd: sub.current_period_end ? new Date(sub.current_period_end).toISOString() : null,
+      cancelAtPeriodEnd: Boolean(sub.cancel_at_period_end), provider: "paypal",
+    } : null;
+    return {
+      user: { email: u.email },
+      ban: null,
+      player: {
+        publicId: u.public_id,
+        adfree: true,
+        canCreatePublicLobbies: true,
+        trustTier: u.email_verified_at ? "trusted" : "untrusted",
+        // Supporters hold their bare name ("premium") → the client's verified badge.
+        username: sub ? u.username : `${u.username}.${u.discriminator}`,
+        usernameBase: u.username,
+        usernameDiscriminator: u.discriminator,
+        usernameStatus: sub ? "premium" : "unclaimed",
+        usernameClaimExpiresAt: null,
+        nextUsernameChangeAt: null,
+        flares,
+        achievements: { singleplayerMap: [], player: [] },
+        currency: { soft: u.soft, hard: u.hard },
+        friends: [],
+        subscription: subObj,
+        subscriptions: subObj ? [subObj] : [],
+        pastDueSubscription: null,
+        levelHidden: false,
+        searchHidden: true,
+        ...(u.role ? { role: u.role } : {}),
+      },
+    };
+  }
+
+  // ------------------------------------------------------------------ routes
+  const routes = new Map();
+  const route = (m, p, fn) => routes.set(`${m} ${p}`, fn);
+
+  route("GET", "/health", async (req, res) => json(res, 200, { ok: true }));
+  route("GET", "/.well-known/jwks.json", async (req, res) => json(res, 200, { keys: [keys.publicJwk] }, { "Cache-Control": "public, max-age=300" }));
+  route("GET", "/cosmetics.json", async (req, res) => json(res, 200, catalog, { "Cache-Control": "public, max-age=60" }));
+  route("GET", "/reserved_clan_tags", async (req, res) => json(res, 200, []));
+  route("GET", "/payments/paypal/config", async (req, res) => json(res, 200, {
+    clientId: cfg.paypalClientId || null, env: cfg.paypalEnv, currency: "USD",
+    supporterPlanId: cfg.supporterPlanId || null, supporterPriceLabel: cfg.supporterPriceLabel,
+    supporterMonthlyPlutonium: cfg.supporterMonthlyPlutonium,
+    customRatePerDollar: cfg.customRatePerDollar, customMin: cfg.customMin, customMax: cfg.customMax,
+  }));
+
+  route("POST", "/auth/register", async (req, res, body) => {
+    const ip = clientIp(req);
+    if (limited(res, `reg:${ip}`, 5, 3600_000)) return;
+    const email = String(body?.email ?? "").trim();
+    const username = String(body?.username ?? "").trim();
+    const password = String(body?.password ?? "");
+    if (!EMAIL_RE.test(email)) return json(res, 400, { code: "invalid_email" });
+    if (!USERNAME_RE.test(username)) return json(res, 400, { code: "invalid_username" });
+    if (password.length < PASSWORD_MIN || password.length > 200) return json(res, 400, { code: "weak_password" });
+    if (!mailer.enabled && cfg.requireEmailVerification) return json(res, 503, { code: "email_unavailable" });
+    const id = crypto.randomUUID();
+    const disc = String(crypto.randomInt(0, 10000)).padStart(4, "0");
+    try {
+      db.prepare(`INSERT INTO users(id,public_id,username,username_lc,discriminator,email,email_lc,pw_hash,created_at)
+        VALUES (?,?,?,?,?,?,?,?,?)`).run(id, newPublicId(), username, username.toLowerCase(), disc, email, email.toLowerCase(), hashPassword(password), now());
+    } catch (e) {
+      if (String(e.message).includes("users.username_lc")) return json(res, 409, { code: "username_taken" });
+      if (String(e.message).includes("users.email_lc")) return json(res, 409, { code: "email_exists" });
+      throw e;
+    }
+    const user = userById(id);
+    if (!cfg.requireEmailVerification) {
+      db.prepare("UPDATE users SET email_verified_at=? WHERE id=?").run(now(), id);
+      return json(res, 201, { status: "created", ...(await startSession(res, user)) });
+    }
+    try { await sendVerification(user); } catch (e) { log.error("verification mail failed", e.message); }
+    return json(res, 201, { status: "verification_sent" });
+  });
+
+  route("POST", "/auth/resend-verification", async (req, res, body) => {
+    const email = String(body?.email ?? "").trim().toLowerCase();
+    if (limited(res, `resend:${clientIp(req)}`, 5, 3600_000) || limited(res, `resend:${email}`, 3, 3600_000)) return;
+    const u = db.prepare("SELECT * FROM users WHERE email_lc=?").get(email);
+    if (u && !u.email_verified_at && mailer.enabled) { try { await sendVerification(u); } catch (e) { log.error(e.message); } }
+    return json(res, 200, { status: "ok" });
+  });
+
+  route("GET", "/auth/verify", async (req, res, body, url) => {
+    if (limited(res, `verify:${clientIp(req)}`, 30, 3600_000)) return;
+    const r = consumeEmailToken(url.searchParams.get("token") ?? "", "verify");
+    if (!r.user) { res.writeHead(302, { Location: `${cfg.siteOrigin}/?verified=${r.code}` }); return res.end(); }
+    db.prepare("UPDATE users SET email_verified_at=COALESCE(email_verified_at,?) WHERE id=?").run(now(), r.user.id);
+    await startSession(res, r.user);
+    res.writeHead(302, { Location: `${cfg.siteOrigin}/?verified=1` });
+    res.end();
+  });
+
+  route("POST", "/auth/password/login", async (req, res, body) => {
+    const ip = clientIp(req);
+    const login = String(body?.login ?? "").trim().toLowerCase();
+    if (limited(res, `login-ip:${ip}`, 20, 900_000) || limited(res, `login:${login}`, 8, 900_000)) return;
+    const password = String(body?.password ?? "");
+    const u = db.prepare("SELECT * FROM users WHERE username_lc=? OR email_lc=?").get(login, login);
+    if (!u) { verifyDummy(password); return json(res, 401, { code: "invalid_credentials" }); }
+    if (!verifyPassword(password, u.pw_hash)) return json(res, 401, { code: "invalid_credentials" });
+    if (cfg.requireEmailVerification && !u.email_verified_at) return json(res, 403, { code: "email_unverified" });
+    return json(res, 200, await startSession(res, u));
+  });
+
+  route("POST", "/auth/magic-link", async (req, res, body) => {
+    const email = String(body?.email ?? "").trim().toLowerCase();
+    if (limited(res, `magic-ip:${clientIp(req)}`, 10, 3600_000) || limited(res, `magic:${email}`, 3, 900_000)) return;
+    if (!mailer.enabled) return json(res, 503, { code: "email_unavailable" });
+    const u = db.prepare("SELECT * FROM users WHERE email_lc=?").get(email);
+    // Same answer whether or not the account exists (no enumeration).
+    if (u && u.email_verified_at) {
+      const t = issueEmailToken(u.id, "magic", 15 * 60_000);
+      // Always our own site: redirectDomain from the request is ignored.
+      try {
+        await mailer.send(u.email, "Your OPENLINKD sign-in link",
+          `Hi ${u.username},\n\nSign in to OPENLINKD:\n${cfg.siteOrigin}/#token-login=${t}\n\nThis link works once and expires in 15 minutes. If you didn't ask for it, ignore this email.\n`);
+      } catch (e) { log.error("magic link mail failed", e.message); }
+    }
+    return json(res, 200, { status: "ok" });
+  });
+
+  route("GET", "/auth/login/token", async (req, res, body, url) => {
+    if (limited(res, `token:${clientIp(req)}`, 20, 900_000)) return;
+    const r = consumeEmailToken(url.searchParams.get("login-token") ?? "", "magic");
+    if (!r.user) return json(res, 400, { code: r.code });
+    await startSession(res, r.user);
+    return json(res, 200, { email: r.user.email });
+  });
+
+  route("POST", "/auth/refresh", async (req, res) => {
+    if (limited(res, `refresh:${clientIp(req)}`, 120, 60_000)) return;
+    const s = sessionUser(req);
+    if (!s?.user) { cookie(res, "", 0); return json(res, 401, { error: "no_session" }); }
+    return json(res, 200, { jwt: await signAccessToken(keys, cfg, s.user), expiresIn: cfg.jwtTtlSec });
+  });
+  route("POST", "/auth/logout", async (req, res) => {
+    const s = sessionUser(req);
+    if (s) db.prepare("UPDATE sessions SET revoked_at=? WHERE id=?").run(now(), s.session.id);
+    cookie(res, "", 0);
+    return json(res, 200, { ok: true });
+  });
+  route("POST", "/auth/revoke", async (req, res) => {
+    const s = sessionUser(req);
+    if (s) db.prepare("UPDATE sessions SET revoked_at=? WHERE user_id=? AND revoked_at IS NULL").run(now(), s.user.id);
+    cookie(res, "", 0);
+    return json(res, 200, { ok: true });
+  });
+
+  const authed = (fn) => async (req, res, body, url) => {
+    const u = await bearerUser(req);
+    if (!u) return json(res, 401, { error: "unauthorized" });
+    return fn(req, res, body, url, u);
+  };
+  route("GET", "/users/@me", authed(async (req, res, body, url, u) => json(res, 200, userMe(u))));
+  route("POST", "/shop/purchase", authed(async (req, res, body, url, u) => {
+    if (limited(res, `buy:${u.id}`, 30, 60_000)) return;
+    const r = purchaseSingle(db, catalog, u.id, body); return json(res, r.status, r.body);
+  }));
+  route("POST", "/shop/purchase/pack", authed(async (req, res, body, url, u) => {
+    if (limited(res, `buy:${u.id}`, 30, 60_000)) return;
+    const r = purchasePack(db, catalog, u.id, body); return json(res, r.status, r.body);
+  }));
+
+  // ---- PayPal Orders v2 (Plutonium)
+  route("POST", "/payments/paypal/order", authed(async (req, res, body, url, u) => {
+    if (limited(res, `order:${u.id}`, 10, 600_000)) return;
+    if (!paypal.configured) return json(res, 501, { reason: "provider_unavailable", provider: "paypal" });
+    if (cfg.requireEmailVerification && !u.email_verified_at) return json(res, 403, { reason: "email_unverified" });
+    const q = quote(cfg, catalog, body);
+    if (q.error) return json(res, 400, { reason: q.error });
+    const r = await paypal.createOrder({ usdCents: q.usdCents, description: q.description, customId: u.id, requestId: crypto.randomUUID() });
+    if (!r.ok || !r.json?.id) { log.error("paypal create failed", r.status, r.json?.name); return json(res, 502, { reason: "provider_error", provider: "paypal", retryable: true }); }
+    db.prepare("INSERT INTO orders(paypal_order_id,user_id,kind,item,amount_hard,usd_cents,status,created_at) VALUES (?,?,?,?,?,?,?,?)")
+      .run(r.json.id, u.id, body.kind, q.item, q.amountHard, q.usdCents, "CREATED", now());
+    return json(res, 200, { orderId: r.json.id, amountHard: q.amountHard, usdCents: q.usdCents });
+  }));
+  route("POST", "/payments/paypal/capture", authed(async (req, res, body, url, u) => {
+    if (limited(res, `capture:${u.id}`, 20, 600_000)) return;
+    const orderId = String(body?.orderId ?? "");
+    const row = db.prepare("SELECT * FROM orders WHERE paypal_order_id=?").get(orderId);
+    if (!row || row.user_id !== u.id) return json(res, 404, { reason: "unknown_order" });
+    if (row.status === "COMPLETED") return json(res, 200, { status: "settled", amountHard: row.amount_hard, balance: userById(u.id).hard });
+    let r = await paypal.captureOrder(orderId);
+    // Already captured (e.g. by the webhook path): read the order instead.
+    if (!r.ok && r.status === 422) r = await paypal.getOrder(orderId);
+    if (!r.ok) return json(res, 502, { reason: "provider_error", provider: "paypal", retryable: r.status >= 500 });
+    const f = fulfilOrder(orderId, r.json);
+    if (f.error) return json(res, 409, { reason: f.error, status: f.status ?? null });
+    return json(res, 200, { status: "settled", amountHard: f.amountHard, balance: userById(u.id).hard });
+  }));
+
+  // ---- PayPal Subscriptions (OPENLINKD Supporter)
+  route("POST", "/payments/paypal/subscription/confirm", authed(async (req, res, body, url, u) => {
+    if (limited(res, `sub:${u.id}`, 10, 600_000)) return;
+    if (!paypal.configured || !cfg.supporterPlanId) return json(res, 501, { reason: "provider_unavailable", provider: "paypal" });
+    const r = await syncSubscription(String(body?.subscriptionId ?? ""), u.id);
+    if (r.error) return json(res, 400, { reason: r.error });
+    return json(res, 200, { status: r.status });
+  }));
+
+  route("POST", "/payments/paypal/webhook", async (req, res, body, url, raw) => {
+    if (limited(res, `wh:${clientIp(req)}`, 300, 60_000)) return;
+    let ok = false;
+    try { ok = await paypal.verifyWebhook(req.headers, raw); } catch (e) { log.error("webhook verify error", e.message); }
+    if (!ok) return json(res, 400, { error: "bad signature" });
+    const ev = body;
+    if (db.prepare("SELECT 1 FROM webhook_events WHERE id=?").get(ev.id)) return json(res, 200, { duplicate: true });
+    const r = ev.resource ?? {};
+    try {
+      switch (ev.event_type) {
+        case "CHECKOUT.ORDER.APPROVED": {
+          if (db.prepare("SELECT 1 FROM orders WHERE paypal_order_id=? AND status!='COMPLETED'").get(r.id)) {
+            let c = await paypal.captureOrder(r.id);
+            if (!c.ok && c.status === 422) c = await paypal.getOrder(r.id);
+            if (c.ok) fulfilOrder(r.id, c.json);
+          }
+          break;
+        }
+        case "PAYMENT.CAPTURE.COMPLETED": {
+          const orderId = r.supplementary_data?.related_ids?.order_id;
+          if (orderId) { const o = await paypal.getOrder(orderId); if (o.ok) fulfilOrder(orderId, o.json); }
+          break;
+        }
+        case "PAYMENT.CAPTURE.REFUNDED":
+        case "PAYMENT.CAPTURE.REVERSED": {
+          // Claw back the Plutonium; a negative balance is a debt the client already understands.
+          const orderId = r.supplementary_data?.related_ids?.order_id;
+          const row = orderId && db.prepare("SELECT * FROM orders WHERE paypal_order_id=? AND status='COMPLETED'").get(orderId);
+          if (row && !db.prepare("SELECT 1 FROM ledger WHERE ref=?").get(`reversal:${orderId}`)) {
+            tx(db, () => {
+              db.prepare("UPDATE users SET hard=hard-? WHERE id=?").run(row.amount_hard, row.user_id);
+              db.prepare("INSERT INTO ledger(user_id,currency,delta,reason,ref,created_at) VALUES (?,?,?,?,?,?)")
+                .run(row.user_id, "hard", -row.amount_hard, ev.event_type, `reversal:${orderId}`, now());
+              db.prepare("UPDATE orders SET status=? WHERE paypal_order_id=?").run(ev.event_type.split(".").pop(), orderId);
+            });
+          }
+          break;
+        }
+        case "BILLING.SUBSCRIPTION.ACTIVATED":
+        case "BILLING.SUBSCRIPTION.UPDATED":
+        case "BILLING.SUBSCRIPTION.RE-ACTIVATED":
+        case "BILLING.SUBSCRIPTION.CANCELLED":
+        case "BILLING.SUBSCRIPTION.SUSPENDED":
+        case "BILLING.SUBSCRIPTION.EXPIRED":
+          await syncSubscription(r.id);
+          break;
+        case "PAYMENT.SALE.COMPLETED":
+          if (r.billing_agreement_id) await syncSubscription(r.billing_agreement_id);
+          break;
+        default:
+          break;
+      }
+    } catch (e) {
+      log.error("webhook handling failed", ev.event_type, e.message);
+      return json(res, 500, { error: "retry" }); // PayPal retries; event id not recorded yet
+    }
+    db.prepare("INSERT OR IGNORE INTO webhook_events(id,type,received_at) VALUES (?,?,?)").run(ev.id, ev.event_type, now());
+    return json(res, 200, { ok: true });
+  });
+
+  // Endpoints the stock client calls that have no meaning here: answer quietly.
+  for (const p of ["/store/events", "/users/@me/notices", "/users/@me/messages/seen"]) route("POST", p, async (req, res) => json(res, 204));
+
+  // ------------------------------------------------------------------ server
+  const handler = async (req, res) => {
+    const url = new URL(req.url, "http://x");
+    // Same-origin in production (nginx /api-shop/ → here). CORS only for the configured site origin.
+    const origin = req.headers.origin;
+    if (origin && origin === cfg.siteOrigin) {
+      res.setHeader("Access-Control-Allow-Origin", origin);
+      res.setHeader("Access-Control-Allow-Credentials", "true");
+      res.setHeader("Vary", "Origin");
+      if (req.method === "OPTIONS") {
+        res.writeHead(204, { "Access-Control-Allow-Methods": "GET,POST,OPTIONS", "Access-Control-Allow-Headers": "Content-Type,Authorization" });
+        return res.end();
+      }
+    }
+    const fn = routes.get(`${req.method} ${url.pathname}`);
+    if (!fn) return json(res, 404, { error: "not_found" });
+    let raw = "";
+    if (req.method === "POST") {
+      for await (const chunk of req) { raw += chunk; if (raw.length > 65536) return json(res, 413, { error: "too_large" }); }
+    }
+    let body = null;
+    if (raw) { try { body = JSON.parse(raw); } catch { return json(res, 400, { reason: "Bad request" }); } }
+    try {
+      await fn(req, res, body, url, raw);
+    } catch (e) {
+      log.error("unhandled", req.method, url.pathname, e.stack ?? e);
+      if (!res.headersSent) json(res, 500, { error: "internal" });
+    }
+  };
+  return { handler, server: () => http.createServer(handler), db, keys, catalog, userMe, syncSubscription, fulfilOrder };
+}

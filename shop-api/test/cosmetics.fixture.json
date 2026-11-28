@@ -1,0 +1,1648 @@
+{
+ "colorPalettes": {
+  "ol_ember": {
+   "name": "ol_ember",
+   "primaryColor": "#2b0f0e",
+   "secondaryColor": "#ff7a1a"
+  },
+  "ol_glacier": {
+   "name": "ol_glacier",
+   "primaryColor": "#0e2a3b",
+   "secondaryColor": "#9be7ff"
+  },
+  "ol_verdant": {
+   "name": "ol_verdant",
+   "primaryColor": "#123d1f",
+   "secondaryColor": "#7ee081"
+  },
+  "ol_royal": {
+   "name": "ol_royal",
+   "primaryColor": "#2a1650",
+   "secondaryColor": "#f2c94c"
+  },
+  "ol_neon": {
+   "name": "ol_neon",
+   "primaryColor": "#0b0b1e",
+   "secondaryColor": "#ff2bd6"
+  },
+  "ol_toxic": {
+   "name": "ol_toxic",
+   "primaryColor": "#1a1f0a",
+   "secondaryColor": "#c6ff00"
+  },
+  "ol_steel": {
+   "name": "ol_steel",
+   "primaryColor": "#3a4250",
+   "secondaryColor": "#c9d1dc"
+  },
+  "ol_sunset": {
+   "name": "ol_sunset",
+   "primaryColor": "#5b1a3c",
+   "secondaryColor": "#ffb347"
+  },
+  "ol_ocean": {
+   "name": "ol_ocean",
+   "primaryColor": "#04364a",
+   "secondaryColor": "#3fc1c9"
+  },
+  "ol_blood": {
+   "name": "ol_blood",
+   "primaryColor": "#140404",
+   "secondaryColor": "#c1121f"
+  },
+  "ol_ivory": {
+   "name": "ol_ivory",
+   "primaryColor": "#f4efe1",
+   "secondaryColor": "#3b3024"
+  },
+  "ol_mint": {
+   "name": "ol_mint",
+   "primaryColor": "#e8fff4",
+   "secondaryColor": "#1b9e77"
+  },
+  "ol_cyber": {
+   "name": "ol_cyber",
+   "primaryColor": "#00121f",
+   "secondaryColor": "#00f0ff"
+  },
+  "ol_desert": {
+   "name": "ol_desert",
+   "primaryColor": "#c2a878",
+   "secondaryColor": "#6b4f2a"
+  },
+  "ol_midnight": {
+   "name": "ol_midnight",
+   "primaryColor": "#05070f",
+   "secondaryColor": "#4b6cb7"
+  },
+  "ol_sakura": {
+   "name": "ol_sakura",
+   "primaryColor": "#fff0f5",
+   "secondaryColor": "#e75480"
+  }
+ },
+ "patterns": {
+  "pinstripe": {
+   "name": "pinstripe",
+   "affiliateCode": null,
+   "product": null,
+   "artist": "OPENLINKD",
+   "rarity": "common",
+   "priceHard": 100,
+   "priceSoft": 4500,
+   "pattern": "AHE4AwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwM",
+   "colorPalettes": [
+    {
+     "name": "ol_ember",
+     "isArchived": false
+    },
+    {
+     "name": "ol_glacier",
+     "isArchived": false
+    },
+    {
+     "name": "ol_verdant",
+     "isArchived": false
+    }
+   ]
+  },
+  "checkerboard": {
+   "name": "checkerboard",
+   "affiliateCode": null,
+   "product": null,
+   "artist": "OPENLINKD",
+   "rarity": "common",
+   "priceHard": 100,
+   "priceSoft": 4500,
+   "pattern": "AHI4_wD_AP8A_wD_AP8A_wD_AAD_AP8A_wD_AP8A_wD_AP8",
+   "colorPalettes": [
+    {
+     "name": "ol_royal",
+     "isArchived": false
+    },
+    {
+     "name": "ol_neon",
+     "isArchived": false
+    },
+    {
+     "name": "ol_toxic",
+     "isArchived": false
+    }
+   ]
+  },
+  "diagonal_bands": {
+   "name": "diagonal_bands",
+   "affiliateCode": null,
+   "product": null,
+   "artist": "OPENLINKD",
+   "rarity": "common",
+   "priceHard": 100,
+   "priceSoft": 4500,
+   "pattern": "APF4PwA_AB-AH4APwA_AB-AH4APwA_AB-AH4APwA_AB-AH4APwA_gB-AH8APwA_gB-AH8APwA_gB-AH8APwAfgB-AD8APwAfgB-AD8APwAfgB-AD8APwAfgB-AD8APwAfgB-AD8AP4AfgB_AD8AP4AfgB_AD8AP4AfgB_AD8AH4AfgA",
+   "colorPalettes": [
+    {
+     "name": "ol_steel",
+     "isArchived": false
+    },
+    {
+     "name": "ol_sunset",
+     "isArchived": false
+    },
+    {
+     "name": "ol_ocean",
+     "isArchived": false
+    }
+   ]
+  },
+  "chevron_march": {
+   "name": "chevron_march",
+   "affiliateCode": null,
+   "product": null,
+   "artist": "OPENLINKD",
+   "rarity": "common",
+   "priceHard": 100,
+   "priceSoft": 4500,
+   "pattern": "APE4AfAfAAPgD4AHwAfAD4AD4B8AAfA-AAD4fAAAfPgAAD7wAQAf4AOAD8AHwAeAD-ADAB_wAQA--AAAfHwAAPg-AA",
+   "colorPalettes": [
+    {
+     "name": "ol_blood",
+     "isArchived": false
+    },
+    {
+     "name": "ol_ivory",
+     "isArchived": false
+    },
+    {
+     "name": "ol_mint",
+     "isArchived": false
+    }
+   ]
+  },
+  "polka": {
+   "name": "polka",
+   "affiliateCode": null,
+   "product": null,
+   "artist": "OPENLINKD",
+   "rarity": "common",
+   "priceHard": 100,
+   "priceSoft": 4500,
+   "pattern": "ALFYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAHwAAP4AAP8BgP8DgP8DgP8DgP8DgP8DAP8BAP4AAHwAAAAAAAAAAAAAAAAAAAAAAAAA",
+   "colorPalettes": [
+    {
+     "name": "ol_cyber",
+     "isArchived": false
+    },
+    {
+     "name": "ol_desert",
+     "isArchived": false
+    },
+    {
+     "name": "ol_midnight",
+     "isArchived": false
+    }
+   ]
+  },
+  "honeycomb": {
+   "name": "honeycomb",
+   "affiliateCode": null,
+   "product": null,
+   "artist": "OPENLINKD",
+   "rarity": "common",
+   "priceHard": 100,
+   "priceSoft": 4500,
+   "pattern": "AOFgAMABAABwAAAAHAAAAAcAAMABAABwAPD_________AMABAABwAAAAHAAAAAcAAMABwAAAADgAAAAOAACAAwAA4AAAADgAAAD-_________wAAADgAAAAOAACAAwAA4AAAAAg",
+   "colorPalettes": [
+    {
+     "name": "ol_sakura",
+     "isArchived": false
+    },
+    {
+     "name": "ol_ember",
+     "isArchived": false
+    },
+    {
+     "name": "ol_glacier",
+     "isArchived": false
+    }
+   ]
+  },
+  "argyle": {
+   "name": "argyle",
+   "affiliateCode": null,
+   "product": null,
+   "artist": "OPENLINKD",
+   "rarity": "common",
+   "priceHard": 100,
+   "priceSoft": 4500,
+   "pattern": "APF4AAAAAAAAAAAAAAAAAAAAAAAAAQAAgAMAAMAHAADgDwAA8B8AAPg_AAD8fwAA_v8AAP__AYD__wPA__8H4P__D_D__x_g__8PwP__B4D__wMA__8BAP7_AAD8fwAA-D8AAPAfAADgDwAAwAcAAIADAAAAAQAAAAAAAAAAAAAAAAA",
+   "colorPalettes": [
+    {
+     "name": "ol_verdant",
+     "isArchived": false
+    },
+    {
+     "name": "ol_royal",
+     "isArchived": false
+    },
+    {
+     "name": "ol_neon",
+     "isArchived": false
+    }
+   ]
+  },
+  "crosshatch": {
+   "name": "crosshatch",
+   "affiliateCode": null,
+   "product": null,
+   "artist": "OPENLINKD",
+   "rarity": "common",
+   "priceHard": 100,
+   "priceSoft": 4500,
+   "pattern": "AHE4__8BAQEBAQEBAQEBAQEBAf__AQEBAQEBAQEBAQEBAQE",
+   "colorPalettes": [
+    {
+     "name": "ol_toxic",
+     "isArchived": false
+    },
+    {
+     "name": "ol_steel",
+     "isArchived": false
+    },
+    {
+     "name": "ol_sunset",
+     "isArchived": false
+    }
+   ]
+  },
+  "waves": {
+   "name": "waves",
+   "affiliateCode": null,
+   "product": null,
+   "artist": "OPENLINKD",
+   "rarity": "uncommon",
+   "priceHard": 200,
+   "priceSoft": 9000,
+   "pattern": "APE5AAAAAAAAAAAAAIADAACAAwAA4A8AAOAPAADwHwAA8B8AAPx_AAD8fwAA_v8AAP7_AQA_-AEAP_gDgA_gA4AP4AfAB8AHwAfAD-ADgA_gA4A_-AEAP_gBAP7_AAD-_wAA_H8AAPx_AADwHwAA8B8AAOAPAADgDwAAgAMAAIADAAA",
+   "colorPalettes": [
+    {
+     "name": "ol_ocean",
+     "isArchived": false
+    },
+    {
+     "name": "ol_blood",
+     "isArchived": false
+    },
+    {
+     "name": "ol_ivory",
+     "isArchived": false
+    }
+   ]
+  },
+  "brickwork": {
+   "name": "brickwork",
+   "affiliateCode": null,
+   "product": null,
+   "artist": "OPENLINKD",
+   "rarity": "uncommon",
+   "priceHard": 200,
+   "priceSoft": 9000,
+   "pattern": "APE4_____wEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAD_____AAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAA",
+   "colorPalettes": [
+    {
+     "name": "ol_mint",
+     "isArchived": false
+    },
+    {
+     "name": "ol_cyber",
+     "isArchived": false
+    },
+    {
+     "name": "ol_desert",
+     "isArchived": false
+    }
+   ]
+  },
+  "circuit": {
+   "name": "circuit",
+   "affiliateCode": null,
+   "product": null,
+   "artist": "OPENLINKD",
+   "rarity": "uncommon",
+   "priceHard": 200,
+   "priceSoft": 9000,
+   "pattern": "APH5AQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAwADAAMAAwAHAAcABwAHAP__BwD_____BwAHAAcABwADAAMAAwADAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADAAMAAwADAAcABwAHAAcA__8HAP____8HAAcABwAHAAMAAwADAAMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAMAAwADAAMABwAHAAcABwD__wcA_____wcABwAHAAcAAwADAAMAAwABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAwADAAMAAwAHAAcABwAHAP__BwD_____BwAHAAcABwADAAMAAwADAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+   "colorPalettes": [
+    {
+     "name": "ol_midnight",
+     "isArchived": false
+    },
+    {
+     "name": "ol_sakura",
+     "isArchived": false
+    },
+    {
+     "name": "ol_ember",
+     "isArchived": false
+    }
+   ]
+  },
+  "scales": {
+   "name": "scales",
+   "affiliateCode": null,
+   "product": null,
+   "artist": "OPENLINKD",
+   "rarity": "uncommon",
+   "priceHard": 200,
+   "priceSoft": 9000,
+   "pattern": "ALEoAO4AAP4AgP8D4P8P8Mcf-Mc_-IM__IN__AF__wD-PwD4DwDg",
+   "colorPalettes": [
+    {
+     "name": "ol_glacier",
+     "isArchived": false
+    },
+    {
+     "name": "ol_verdant",
+     "isArchived": false
+    },
+    {
+     "name": "ol_royal",
+     "isArchived": false
+    }
+   ]
+  },
+  "starfield": {
+   "name": "starfield",
+   "affiliateCode": null,
+   "product": null,
+   "artist": "OPENLINKD",
+   "rarity": "uncommon",
+   "priceHard": 200,
+   "priceSoft": 9000,
+   "pattern": "APD5AQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAQAAAAAAAgAAAAAABAAAAAAAAAAAAABAAAIAAAAAAAAAAAAAAAAAABAAAAAAAAAAIAAAAAACSAAAAAAAAAAAgAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAEAAAAAAAAAAAAAAAIAAAAAAAACAAAAAAAAAAAQAAAAAAAAAAAQQAABAAAAAAAAAAAAAAAAAAABAAgAAAAAQAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgIAAAAAAAAABAAAAAgACAAAAAAAAAAAAAAAAAAAAQAAAAABAAAAEAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAACAAAAABAAAAAAAAAAAAAAAAAAAAAAARAAACAAAAAAAAAAgAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAAAAAAAAAACAAgAAAAAAAAAgAAAAAAAAAAAAAAAAAAAAAAAAIAAAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAABAAAAAAAAAAAAAA",
+   "colorPalettes": [
+    {
+     "name": "ol_neon",
+     "isArchived": false
+    },
+    {
+     "name": "ol_toxic",
+     "isArchived": false
+    },
+    {
+     "name": "ol_steel",
+     "isArchived": false
+    }
+   ]
+  },
+  "tartan": {
+   "name": "tartan",
+   "affiliateCode": null,
+   "product": null,
+   "artist": "OPENLINKD",
+   "rarity": "rare",
+   "priceHard": 400,
+   "priceSoft": 18000,
+   "pattern": "AHG58P__8P__8P__8P__8P__8P__8P__8P__TwAETwAETwAETwAE________TwAETwAETwAETwAETwAETwAETwAETwAETwAETwAETwAETwAETwAETwAETwAETwAETwAETwAETwAETwAETwAETwAE________TwAETwAETwAETwAETwAETwAETwAETwAETwAETwAE8P__8P__8P__8P__8P__8P__8P__8P__TwAETwAETwAETwAE________TwAETwAETwAETwAETwAETwAETwAETwAETwAETwAETwAETwAETwAETwAETwAETwAETwAETwAETwAETwAETwAETwAE________TwAETwAETwAETwAETwAETwAETwAETwAETwAETwAE",
+   "colorPalettes": [
+    {
+     "name": "ol_sunset",
+     "isArchived": false
+    },
+    {
+     "name": "ol_ocean",
+     "isArchived": false
+    },
+    {
+     "name": "ol_blood",
+     "isArchived": false
+    }
+   ]
+  },
+  "spiral_galaxy": {
+   "name": "spiral_galaxy",
+   "affiliateCode": null,
+   "product": null,
+   "artist": "OPENLINKD",
+   "rarity": "rare",
+   "priceHard": 400,
+   "priceSoft": 18000,
+   "pattern": "APH5AAAAAAAA8D8AAAAAAADgfwAAAAAAAMD_AMD_HwAAwP8A_P__AACA_wD___8DAAD_wP___w8AAP_w____HwAA_vj___8_AAD-_v____8AAPz______wEA_P__APD_AQD8_x8AwP8DAPj_AwAA_wcA-P8BAAD8BwD4fwAAAPgPAPg_AAAA8A8A8A8AAADgHwDwBwAAAOAfAPADAAAAwB8A8AEAAADAPwDwAQAAAIA_APAAAAAAgD8A8AAAAACAPwDwAADgB4A_APAAAPwfgB8A8AAA_n-AHwDwAID_f4AfAPgAwP__wB8A-ADg__HADwD4APB_gOEHAPwA8B8A8QMA_AD4DwD_AQD8APgHgPwAAP4A_APAAAAA_gD8A-AAAAD_AP4B8AAAgP8A_gHwAADA_wD-AfAAAOD_AP4A8AEA8H8A_gDwAwD4PwD_APAHAPwfAP8A4A8A_x8A_wDgf_D_DwD_AMD___8HAP8AwP___wMA_gGA____AAD-AQD__38AAP4BAPz_HwAA_gEA8P8HAAD-AwCAfwAAAPwDAAAAAAAA_AcAAAAAAAD8BwAAAAAAAPgPAAAAAAAA-B8AAAAAAADwPwAAAAAAAPB_AAAAAAAA4P8AAAAAAADA_wEAAAAAAMD_AwAAAIAAgP8PAAAA4AAA_x8AAAD4AAD-fwAAAP4",
+   "colorPalettes": [
+    {
+     "name": "ol_ivory",
+     "isArchived": false
+    },
+    {
+     "name": "ol_mint",
+     "isArchived": false
+    },
+    {
+     "name": "ol_cyber",
+     "isArchived": false
+    }
+   ]
+  },
+  "zigzag": {
+   "name": "zigzag",
+   "affiliateCode": null,
+   "product": null,
+   "artist": "OPENLINKD",
+   "rarity": "rare",
+   "priceHard": 400,
+   "priceSoft": 18000,
+   "pattern": "APE4gAOAA8AGwAZgDGAMMBgwGBgwGDAMYAxgBsAGwAOAA4CAA4ADwAbABmAMYAwwGDAYGDAYMAxgDGAGwAbAA4ADgA",
+   "colorPalettes": [
+    {
+     "name": "ol_desert",
+     "isArchived": false
+    },
+    {
+     "name": "ol_midnight",
+     "isArchived": false
+    },
+    {
+     "name": "ol_sakura",
+     "isArchived": false
+    }
+   ]
+  },
+  "skull_legion": {
+   "name": "skull_legion",
+   "affiliateCode": null,
+   "product": null,
+   "artist": "OPENLINKD (icon by Lorc, game-icons.net)",
+   "rarity": "uncommon",
+   "priceHard": 200,
+   "priceSoft": 9000,
+   "pattern": "AHG5AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAgAADgAABwAAHgAAB4AAH4AAH4AAP8AAP8AAP4AgH8AAPgBgB8AAPDjxwcAAMD5zwMAAID9vwAAAAD-PwAAAAD-fwAAAAD__wAAAADjxwAAAADBwwAAAADBgwAAAADhwwAAAAB35wAAAAB_fgAAAAA-fgAAAAD8PwAAAAD5HwAAAIDz7wEAAODT6wMAAPBTyw8AAPxRiz8AAP4AAH8AAP8AAH8AAH4AAH4AADgAAB4AADgAABwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+   "colorPalettes": [
+    {
+     "name": "ol_ember",
+     "isArchived": false
+    },
+    {
+     "name": "ol_glacier",
+     "isArchived": false
+    }
+   ]
+  },
+  "dragon_banner": {
+   "name": "dragon_banner",
+   "affiliateCode": null,
+   "product": null,
+   "artist": "OPENLINKD (icon by Lorc, game-icons.net)",
+   "rarity": "uncommon",
+   "priceHard": 200,
+   "priceSoft": 9000,
+   "pattern": "AHG5AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB4AAAAAADwAAAAAPDhAQAAAODHAwAAAICPBwAAAGA-AAAAAPg8AwAAAPybPwAAAP7HfwAAAP7__wAAAP__-AEAAP__-AEAAP_v_wMAAP_v_wcAAP_h9z8AAH_w038AAH_wsX8AAH_gM_4AAD_gM_wAAD_A4-AAAD_AR0AAAH-AT0AAAH8AzwMAAH8AHgMAAP8A_AcAAP8A-AYAAP8B4AMAAP8BAAAAAP8DAAAAAP8HAAAAAP8PAAAAAP4_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+   "colorPalettes": [
+    {
+     "name": "ol_toxic",
+     "isArchived": false
+    },
+    {
+     "name": "ol_steel",
+     "isArchived": false
+    }
+   ]
+  },
+  "wolf_pack": {
+   "name": "wolf_pack",
+   "affiliateCode": null,
+   "product": null,
+   "artist": "OPENLINKD (icon by Lorc, game-icons.net)",
+   "rarity": "uncommon",
+   "priceHard": 200,
+   "priceSoft": 9000,
+   "pattern": "AHG5AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAMAAAAAAAMAAAAAAAeAAAAAAAeAAAAAAD-BwAAAAD-n_8AAPz-8f8AAPD9838AAOD9_38AAMD__wAAAPDvPwAAAPjnPwAAAPz3Pz8AAP7z_x8AAODD_x8AAPDB_wAAAPjfBwAAAPzPAAAAAP4PAAAAAP5PAAAAAIY_AAAAAMA_AAAAAMA_AAAAAOAZAAAAAOAYAAAAAGAYAAAAACAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+   "colorPalettes": [
+    {
+     "name": "ol_ivory",
+     "isArchived": false
+    },
+    {
+     "name": "ol_mint",
+     "isArchived": false
+    }
+   ]
+  },
+  "lion_pride": {
+   "name": "lion_pride",
+   "affiliateCode": null,
+   "product": null,
+   "artist": "OPENLINKD (icon by Lorc, game-icons.net)",
+   "rarity": "uncommon",
+   "priceHard": 200,
+   "priceSoft": 9000,
+   "pattern": "AHG5AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMADAAAAAMAfAAAAAIB_BgAAAAD_BgAAAACeDwAAAPAPDgAAAP73HAAAAP73AwAAAPz3DwAAAPj3PwAAAPzvfwAAAP8f_wAAAP9_nwEAAP9__wcAAP9__x8AAP5__38AAPg__38AAPh__zEAAP5__yAAAP9__wAAAP9__gAAAJ___AAAAID_8QcAAMD_gQcAAOD_AQAAAOD_AQAAAPD7AAAAAHB4AAAAAAA4AAAAAAAcAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+   "colorPalettes": [
+    {
+     "name": "ol_sakura",
+     "isArchived": false
+    },
+    {
+     "name": "ol_ember",
+     "isArchived": false
+    }
+   ]
+  },
+  "eagle_crest": {
+   "name": "eagle_crest",
+   "affiliateCode": null,
+   "product": null,
+   "artist": "OPENLINKD (icon by Lorc, game-icons.net)",
+   "rarity": "rare",
+   "priceHard": 400,
+   "priceSoft": 18000,
+   "pattern": "AHG5AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIAAMAAAAYAAOAAAB8AAPAAAD8AAPwAAPgBAD8AAMMH4MMAAL8HwP8AAP-Hwf8AAIBzzwMAAP5z3_8AAP7nw38AAITnwWEAAPDn4x8AADzv9zwAAJj__xEAAOD8fwcAAGD-fw4AAAD73wQAAID7nwEAAAD8PwAAAAD4PwAAAADgHwAAAADwHwAAAAD-_wAAAADP5wEAAADO5wAAAADtbwEAAADkTwAAAADwHwAAAADwHwAAAADwHwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+   "colorPalettes": [
+    {
+     "name": "ol_neon",
+     "isArchived": false
+    },
+    {
+     "name": "ol_toxic",
+     "isArchived": false
+    }
+   ]
+  },
+  "atomic_age": {
+   "name": "atomic_age",
+   "affiliateCode": null,
+   "product": null,
+   "artist": "OPENLINKD (icon by Skoll, game-icons.net)",
+   "rarity": "rare",
+   "priceHard": 400,
+   "priceSoft": 18000,
+   "pattern": "AHG5AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADAAwAAAABAAgAAAAAgBAAAAAAgBAAAAAAwDAAAAAAQCAAAAPARiA8AAAgf-BAAAAw4HDAAAAjYGxAAABjIExgAABA4HAgAACAYGAQAAEAOcAIAAICL0QEAAIDL0QEAAECOcQIAACAYGAQAABA4HAgAABjIExgAAAjYGxAAAAw4HDAAAIgf-BEAAPARiA8AAAAQCAAAAAAwDAAAAAAgBAAAAAAgBAAAAABAAgAAAADAAwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+   "colorPalettes": [
+    {
+     "name": "ol_blood",
+     "isArchived": false
+    },
+    {
+     "name": "ol_ivory",
+     "isArchived": false
+    }
+   ]
+  },
+  "hazard_zone": {
+   "name": "hazard_zone",
+   "affiliateCode": null,
+   "product": null,
+   "artist": "OPENLINKD (icon by Lorc, game-icons.net)",
+   "rarity": "rare",
+   "priceHard": 400,
+   "priceSoft": 18000,
+   "pattern": "AHG5AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADwBwAAAAB-PgAAAIAD4AAAAMAAgAMAAGAAAAYAADADwAwAANgD4BkAAMwH4BMAAOQH8DcAAPYP8C8AAPIP-G8AAPof_E8AAPs__F8AAPs__F8AAPnf-d8AAPnv-98AAAHgA8AAAAPgA8AAAAPAAUAAAAMAAEAAAALgA0AAAAbgB2AAAATwByAAAAzwDzAAAAj4DxgAABj8HwgAADD8PwQAAGD8PwMAAMDxjwEAAAAH4AAAAAD8PwAAAADAAwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+   "colorPalettes": [
+    {
+     "name": "ol_midnight",
+     "isArchived": false
+    },
+    {
+     "name": "ol_sakura",
+     "isArchived": false
+    }
+   ]
+  },
+  "anchor_fleet": {
+   "name": "anchor_fleet",
+   "affiliateCode": null,
+   "product": null,
+   "artist": "OPENLINKD (icon by Lorc, game-icons.net)",
+   "rarity": "rare",
+   "priceHard": 400,
+   "priceSoft": 18000,
+   "pattern": "AHG5AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPwAAAAAAM4BAAAAAIYBAAAAAAMDAAAAAAMDAAQAAAMDAAwAAIYDAxwAAP6HAzwAAPjPAXgAAAD_AHgAAAB-ADAAAAB8AHAAAAD8AGAAAAD-AWAAAADnA3AAAMDDB3AAAICBD3AAAAAAH3AAAAAAPnAAAAAAfHgAAAAA-HgAAAAA8H0AAAAA4H8AAAAAwD8AAAAAgD8AAHAAwB8AAMAD8B8AAIAH_j8AAAD__zsAAAD6_wAAAACAHwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+   "colorPalettes": [
+    {
+     "name": "ol_royal",
+     "isArchived": false
+    },
+    {
+     "name": "ol_neon",
+     "isArchived": false
+    }
+   ]
+  },
+  "rocket_corps": {
+   "name": "rocket_corps",
+   "affiliateCode": null,
+   "product": null,
+   "artist": "OPENLINKD (icon by Lorc, game-icons.net)",
+   "rarity": "rare",
+   "priceHard": 400,
+   "priceSoft": 18000,
+   "pattern": "AHG5AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA8AAAAAAD8AAAAAAH4BAQAAAP6BAwAAAP6DBwAAAPyDDwAAADjGHwAAAHDAHwAAAGDgHwAAAEDwHwAAAAA8HwAAAAB8HgAAAAD-DAAAAAD7CQAAAOD3JwAAAPjvbwAAAPjP_wAAAPCffwAAAOC_HwMAAMB_TwAAAAAARgQAAACAEwEAAAAAEwEAAAAAQhwAAAAASD8AAAAAKD8AAAAAoD8AAAAAgH8AAAAAAH8AAAAAAHwAAAAAAOAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+   "colorPalettes": [
+    {
+     "name": "ol_ocean",
+     "isArchived": false
+    },
+    {
+     "name": "ol_blood",
+     "isArchived": false
+    }
+   ]
+  },
+  "trident_tide": {
+   "name": "trident_tide",
+   "affiliateCode": null,
+   "product": null,
+   "artist": "OPENLINKD (icon by Lorc, game-icons.net)",
+   "rarity": "epic",
+   "priceHard": 1000,
+   "priceSoft": 45000,
+   "pattern": "AHG5AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAcAAAAAAA8AAAAAAB8AAAAAAD4AAAAAAHwAAAAAAPgAAAAAAPABAAAAAOADAAAAAMAHDAAAAIAPHgAAAAAfPwAAAAD-ewAAAAD88QAAAAD44AEAAAD4wBsAAAD4gR8AAACcAz8AAAAOBz8AAAAHDj8AAAAPHHwAAAAeOHAAAAA8cMAAAAB44AYAAADwwAcAAADghw8AAADAzw8AAACAzw8AAADADx8AAADAHxgAAAAAHgAAAAAAOAAAAAAAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+   "colorPalettes": [
+    {
+     "name": "ol_desert",
+     "isArchived": false
+    },
+    {
+     "name": "ol_midnight",
+     "isArchived": false
+    }
+   ]
+  },
+  "fortress": {
+   "name": "fortress",
+   "affiliateCode": null,
+   "product": null,
+   "artist": "OPENLINKD (icon by Lorc, game-icons.net)",
+   "rarity": "epic",
+   "priceHard": 1000,
+   "priceSoft": 45000,
+   "pattern": "AHG5AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADwDwAAAAA-fAAAAIADwAEAAMCAgAMAAGCAAQYAADDAAQwAABjAgxgAAAzAwxAAAATgwzAAAAbgxyEAAALh52EAAILh40EAAIPj4sMAAIHj8sMAAMHj88MAAMHn48MAAOHn48MAAOHn_8MAAMHnf8MAAEP_f0MAAEL__0MAAEL7_2MAAMb7_yMAAMT_vzMAAMz_vxMAANj__xsAAPD__w8AAOD__wcAAMD__wMAAID__wAAAAD-PwAAAADwDwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+   "colorPalettes": [
+    {
+     "name": "ol_verdant",
+     "isArchived": false
+    },
+    {
+     "name": "ol_royal",
+     "isArchived": false
+    }
+   ]
+  },
+  "star_swirl": {
+   "name": "star_swirl",
+   "affiliateCode": null,
+   "product": null,
+   "artist": "OPENLINKD (icon by Lorc, game-icons.net)",
+   "rarity": "epic",
+   "priceHard": 1000,
+   "priceSoft": 45000,
+   "pattern": "AHG5AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEABgAAAAMABgAAAD8Bz8AAA6f_3wAAA4I-B8AAAQA4A8AAAAAgB8AAACAAT8AAADAAT4AAID_A3wAAPD_B3wAAPz9H_wAAP74H_wAAH_4D_wAAD_4B_wAAD_4B34AAD_4x38AAD4A_z8AAH4A-A8AAPwAAAAAAPgBAAAAAOADAAAAAOwPAAAAAHh-AAYAAHDAB3wAANgAADwAAAgAAB4AAAAAAB8AAAAAADAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+   "colorPalettes": [
+    {
+     "name": "ol_sunset",
+     "isArchived": false
+    },
+    {
+     "name": "ol_ocean",
+     "isArchived": false
+    }
+   ]
+  },
+  "supporter_sigil": {
+   "name": "supporter_sigil",
+   "affiliateCode": null,
+   "product": null,
+   "artist": "OPENLINKD",
+   "rarity": "legendary",
+   "pattern": "AHG5AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAAIAAGAAAA4AADAAAAwAADAAAAwAABwAADgAAB4CAXgAAByGQzgAAAfOY-AAAB_ed_gAAB_8f_gAAB_8f_gAAAT8P2AAgB_8P_gBgD_4P_gBgB8AAPgBAE74P3AAAHwAAD4AAH8AAP4AAD8BgPwAAL4DwH0AAOAb2AcAAPwZmD8AAPgduB8AAHAf-A4AAAA__AAAAIB37gMAAAADwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+   "colorPalettes": [
+    {
+     "name": "ol_royal",
+     "isArchived": false
+    },
+    {
+     "name": "ol_neon",
+     "isArchived": false
+    }
+   ]
+  }
+ },
+ "flags": {
+  "iron_wolf": {
+   "name": "iron_wolf",
+   "affiliateCode": null,
+   "product": null,
+   "artist": "OPENLINKD (emblem by Lorc)",
+   "rarity": "common",
+   "priceHard": 110,
+   "priceSoft": 4950,
+   "url": "/openlinkd-cosmetics/flags/iron_wolf.png"
+  },
+  "red_dragon": {
+   "name": "red_dragon",
+   "affiliateCode": null,
+   "product": null,
+   "artist": "OPENLINKD (emblem by Lorc)",
+   "rarity": "common",
+   "priceHard": 110,
+   "priceSoft": 4950,
+   "url": "/openlinkd-cosmetics/flags/red_dragon.png"
+  },
+  "sea_lords": {
+   "name": "sea_lords",
+   "affiliateCode": null,
+   "product": null,
+   "artist": "OPENLINKD (emblem by Lorc)",
+   "rarity": "common",
+   "priceHard": 110,
+   "priceSoft": 4950,
+   "url": "/openlinkd-cosmetics/flags/sea_lords.png"
+  },
+  "star_league": {
+   "name": "star_league",
+   "affiliateCode": null,
+   "product": null,
+   "artist": "OPENLINKD (emblem by Lorc)",
+   "rarity": "common",
+   "priceHard": 110,
+   "priceSoft": 4950,
+   "url": "/openlinkd-cosmetics/flags/star_league.png"
+  },
+  "pride_of_lions": {
+   "name": "pride_of_lions",
+   "affiliateCode": null,
+   "product": null,
+   "artist": "OPENLINKD (emblem by Lorc)",
+   "rarity": "uncommon",
+   "priceHard": 230,
+   "priceSoft": 10350,
+   "url": "/openlinkd-cosmetics/flags/pride_of_lions.png"
+  },
+  "atomic_union": {
+   "name": "atomic_union",
+   "affiliateCode": null,
+   "product": null,
+   "artist": "OPENLINKD (emblem by Skoll)",
+   "rarity": "uncommon",
+   "priceHard": 230,
+   "priceSoft": 10350,
+   "url": "/openlinkd-cosmetics/flags/atomic_union.png"
+  },
+  "hazard_republic": {
+   "name": "hazard_republic",
+   "affiliateCode": null,
+   "product": null,
+   "artist": "OPENLINKD (emblem by Lorc)",
+   "rarity": "uncommon",
+   "priceHard": 230,
+   "priceSoft": 10350,
+   "url": "/openlinkd-cosmetics/flags/hazard_republic.png"
+  },
+  "trident_dominion": {
+   "name": "trident_dominion",
+   "affiliateCode": null,
+   "product": null,
+   "artist": "OPENLINKD (emblem by Lorc)",
+   "rarity": "uncommon",
+   "priceHard": 230,
+   "priceSoft": 10350,
+   "url": "/openlinkd-cosmetics/flags/trident_dominion.png"
+  },
+  "eagle_empire": {
+   "name": "eagle_empire",
+   "affiliateCode": null,
+   "product": null,
+   "artist": "OPENLINKD (emblem by Lorc)",
+   "rarity": "rare",
+   "priceHard": 440,
+   "priceSoft": 19800,
+   "url": "/openlinkd-cosmetics/flags/eagle_empire.png"
+  },
+  "rocket_federation": {
+   "name": "rocket_federation",
+   "affiliateCode": null,
+   "product": null,
+   "artist": "OPENLINKD (emblem by Lorc)",
+   "rarity": "rare",
+   "priceHard": 440,
+   "priceSoft": 19800,
+   "url": "/openlinkd-cosmetics/flags/rocket_federation.png"
+  },
+  "bone_brotherhood": {
+   "name": "bone_brotherhood",
+   "affiliateCode": null,
+   "product": null,
+   "artist": "OPENLINKD (emblem by Lorc)",
+   "rarity": "rare",
+   "priceHard": 440,
+   "priceSoft": 19800,
+   "url": "/openlinkd-cosmetics/flags/bone_brotherhood.png"
+  },
+  "castle_crown": {
+   "name": "castle_crown",
+   "affiliateCode": null,
+   "product": null,
+   "artist": "OPENLINKD (emblem by Lorc)",
+   "rarity": "epic",
+   "priceHard": 1100,
+   "priceSoft": 49500,
+   "url": "/openlinkd-cosmetics/flags/castle_crown.png"
+  }
+ },
+ "crowns": {
+  "golden_crown": {
+   "name": "golden_crown",
+   "affiliateCode": null,
+   "product": null,
+   "artist": "OPENLINKD (icon by Lorc)",
+   "rarity": "common",
+   "priceHard": 100,
+   "priceSoft": 4500,
+   "url": "/openlinkd-cosmetics/crowns/golden_crown.png"
+  },
+  "silver_crown": {
+   "name": "silver_crown",
+   "affiliateCode": null,
+   "product": null,
+   "artist": "OPENLINKD (icon by Lorc)",
+   "rarity": "common",
+   "priceHard": 100,
+   "priceSoft": 4500,
+   "url": "/openlinkd-cosmetics/crowns/silver_crown.png"
+  },
+  "ruby_crown": {
+   "name": "ruby_crown",
+   "affiliateCode": null,
+   "product": null,
+   "artist": "OPENLINKD (icon by Lorc)",
+   "rarity": "uncommon",
+   "priceHard": 250,
+   "priceSoft": 11250,
+   "url": "/openlinkd-cosmetics/crowns/ruby_crown.png"
+  },
+  "laurel_wreath": {
+   "name": "laurel_wreath",
+   "affiliateCode": null,
+   "product": null,
+   "artist": "OPENLINKD (icon by Lorc)",
+   "rarity": "uncommon",
+   "priceHard": 250,
+   "priceSoft": 11250,
+   "url": "/openlinkd-cosmetics/crowns/laurel_wreath.png"
+  },
+  "emerald_tiara": {
+   "name": "emerald_tiara",
+   "affiliateCode": null,
+   "product": null,
+   "artist": "OPENLINKD (icon by Lorc)",
+   "rarity": "uncommon",
+   "priceHard": 250,
+   "priceSoft": 11250,
+   "url": "/openlinkd-cosmetics/crowns/emerald_tiara.png"
+  },
+  "crowned_skull": {
+   "name": "crowned_skull",
+   "affiliateCode": null,
+   "product": null,
+   "artist": "OPENLINKD (icon by Lorc)",
+   "rarity": "rare",
+   "priceHard": 480,
+   "priceSoft": 21600,
+   "url": "/openlinkd-cosmetics/crowns/crowned_skull.png"
+  },
+  "queens_plasma": {
+   "name": "queens_plasma",
+   "affiliateCode": null,
+   "product": null,
+   "artist": "OPENLINKD (icon by Lorc)",
+   "rarity": "rare",
+   "priceHard": 480,
+   "priceSoft": 21600,
+   "url": "/openlinkd-cosmetics/crowns/queens_plasma.png"
+  },
+  "chalice_of_kings": {
+   "name": "chalice_of_kings",
+   "affiliateCode": null,
+   "product": null,
+   "artist": "OPENLINKD (icon by Lorc)",
+   "rarity": "epic",
+   "priceHard": 1100,
+   "priceSoft": 49500,
+   "url": "/openlinkd-cosmetics/crowns/chalice_of_kings.png"
+  }
+ },
+ "skins": {
+  "molten_core": {
+   "name": "molten_core",
+   "affiliateCode": null,
+   "product": null,
+   "artist": "OPENLINKD (texture: ambientCG)",
+   "rarity": "epic",
+   "priceHard": 1100,
+   "priceSoft": 49500,
+   "url": "/openlinkd-cosmetics/skins/molten_core.webp"
+  },
+  "frozen_realm": {
+   "name": "frozen_realm",
+   "affiliateCode": null,
+   "product": null,
+   "artist": "OPENLINKD (texture: ambientCG)",
+   "rarity": "rare",
+   "priceHard": 480,
+   "priceSoft": 21600,
+   "url": "/openlinkd-cosmetics/skins/frozen_realm.webp"
+  },
+  "marble_palace": {
+   "name": "marble_palace",
+   "affiliateCode": null,
+   "product": null,
+   "artist": "OPENLINKD (texture: ambientCG)",
+   "rarity": "rare",
+   "priceHard": 480,
+   "priceSoft": 21600,
+   "url": "/openlinkd-cosmetics/skins/marble_palace.webp"
+  },
+  "gilded_plate": {
+   "name": "gilded_plate",
+   "affiliateCode": null,
+   "product": null,
+   "artist": "OPENLINKD (texture: ambientCG)",
+   "rarity": "uncommon",
+   "priceHard": 200,
+   "priceSoft": 9000,
+   "url": "/openlinkd-cosmetics/skins/gilded_plate.webp"
+  },
+  "overgrowth": {
+   "name": "overgrowth",
+   "affiliateCode": null,
+   "product": null,
+   "artist": "OPENLINKD (texture: ambientCG)",
+   "rarity": "uncommon",
+   "priceHard": 200,
+   "priceSoft": 9000,
+   "url": "/openlinkd-cosmetics/skins/overgrowth.webp"
+  },
+  "badlands": {
+   "name": "badlands",
+   "affiliateCode": null,
+   "product": null,
+   "artist": "OPENLINKD (texture: ambientCG)",
+   "rarity": "common",
+   "priceHard": 100,
+   "priceSoft": 4500,
+   "url": "/openlinkd-cosmetics/skins/badlands.webp"
+  }
+ },
+ "effects": {
+  "transportShipTrail": {
+   "ember_wake": {
+    "name": "ember_wake",
+    "affiliateCode": null,
+    "product": null,
+    "artist": "OPENLINKD",
+    "rarity": "common",
+    "priceHard": 75,
+    "priceSoft": 3375,
+    "effectType": "transportShipTrail",
+    "attributes": {
+     "type": "gradient",
+     "colors": [
+      "#ff7a1a",
+      "#ffd166",
+      "#ef233c"
+     ],
+     "colorSize": 4,
+     "movementSpeed": 10
+    }
+   },
+   "frost_wake": {
+    "name": "frost_wake",
+    "affiliateCode": null,
+    "product": null,
+    "artist": "OPENLINKD",
+    "rarity": "common",
+    "priceHard": 75,
+    "priceSoft": 3375,
+    "effectType": "transportShipTrail",
+    "attributes": {
+     "type": "gradient",
+     "colors": [
+      "#9be7ff",
+      "#ffffff",
+      "#4ea8de"
+     ],
+     "colorSize": 4,
+     "movementSpeed": 10
+    }
+   },
+   "neon_wake": {
+    "name": "neon_wake",
+    "affiliateCode": null,
+    "product": null,
+    "artist": "OPENLINKD",
+    "rarity": "uncommon",
+    "priceHard": 200,
+    "priceSoft": 9000,
+    "effectType": "transportShipTrail",
+    "attributes": {
+     "type": "transition",
+     "colors": [
+      "#ff2bd6",
+      "#00f0ff",
+      "#7b2cff"
+     ],
+     "frequency": 2
+    }
+   },
+   "rainbow_wake": {
+    "name": "rainbow_wake",
+    "affiliateCode": null,
+    "product": null,
+    "artist": "OPENLINKD",
+    "rarity": "rare",
+    "priceHard": 400,
+    "priceSoft": 18000,
+    "effectType": "transportShipTrail",
+    "attributes": {
+     "type": "gradient",
+     "colors": [
+      "#ff0000",
+      "#ff9900",
+      "#ffee00",
+      "#33dd33",
+      "#3399ff",
+      "#9933ff"
+     ],
+     "colorSize": 3,
+     "movementSpeed": 14
+    }
+   }
+  },
+  "nukeTrail": {
+   "ember_contrail": {
+    "name": "ember_contrail",
+    "affiliateCode": null,
+    "product": null,
+    "artist": "OPENLINKD",
+    "rarity": "common",
+    "priceHard": 75,
+    "priceSoft": 3375,
+    "effectType": "nukeTrail",
+    "attributes": {
+     "type": "gradient",
+     "colors": [
+      "#ff7a1a",
+      "#ffd166",
+      "#ef233c"
+     ],
+     "colorSize": 4,
+     "movementSpeed": 10
+    }
+   },
+   "toxic_contrail": {
+    "name": "toxic_contrail",
+    "affiliateCode": null,
+    "product": null,
+    "artist": "OPENLINKD",
+    "rarity": "common",
+    "priceHard": 75,
+    "priceSoft": 3375,
+    "effectType": "nukeTrail",
+    "attributes": {
+     "type": "gradient",
+     "colors": [
+      "#c6ff00",
+      "#39ff14",
+      "#0b3d0b"
+     ],
+     "colorSize": 4,
+     "movementSpeed": 10
+    }
+   },
+   "gilded_helix": {
+    "name": "gilded_helix",
+    "affiliateCode": null,
+    "product": null,
+    "artist": "OPENLINKD",
+    "rarity": "uncommon",
+    "priceHard": 200,
+    "priceSoft": 9000,
+    "effectType": "nukeTrail",
+    "attributes": {
+     "type": "spiral",
+     "colors": [
+      "#f2c94c",
+      "#fff3b0",
+      "#b8860b"
+     ],
+     "radius": 6,
+     "strands": 3,
+     "rotationSpeed": 4
+    }
+   },
+   "neon_vortex": {
+    "name": "neon_vortex",
+    "affiliateCode": null,
+    "product": null,
+    "artist": "OPENLINKD",
+    "rarity": "rare",
+    "priceHard": 400,
+    "priceSoft": 18000,
+    "effectType": "nukeTrail",
+    "attributes": {
+     "type": "spiral",
+     "colors": [
+      "#ff2bd6",
+      "#00f0ff",
+      "#7b2cff"
+     ],
+     "radius": 7,
+     "strands": 4,
+     "rotationSpeed": 5
+    }
+   }
+  },
+  "nukeExplosion": {
+   "frost_ring": {
+    "name": "frost_ring",
+    "affiliateCode": null,
+    "product": null,
+    "artist": "OPENLINKD",
+    "rarity": "common",
+    "priceHard": 75,
+    "priceSoft": 3375,
+    "effectType": "nukeExplosion",
+    "attributes": {
+     "type": "shockwave",
+     "nukeType": "atom",
+     "colors": [
+      "#9be7ff",
+      "#ffffff",
+      "#4ea8de"
+     ],
+     "size": 210,
+     "speed": 140,
+     "thickness": 4,
+     "transitionSpeed": 1
+    }
+   },
+   "ember_burst": {
+    "name": "ember_burst",
+    "affiliateCode": null,
+    "product": null,
+    "artist": "OPENLINKD",
+    "rarity": "uncommon",
+    "priceHard": 200,
+    "priceSoft": 9000,
+    "effectType": "nukeExplosion",
+    "attributes": {
+     "type": "embers",
+     "nukeType": "atom",
+     "colors": [
+      "#ff7a1a",
+      "#ffd166",
+      "#ef233c"
+     ],
+     "size": 210,
+     "speed": 140,
+     "thickness": 4,
+     "transitionSpeed": 1,
+     "density": 300
+    }
+   },
+   "toxic_bloom": {
+    "name": "toxic_bloom",
+    "affiliateCode": null,
+    "product": null,
+    "artist": "OPENLINKD",
+    "rarity": "uncommon",
+    "priceHard": 200,
+    "priceSoft": 9000,
+    "effectType": "nukeExplosion",
+    "attributes": {
+     "type": "sparkles",
+     "nukeType": "hydro",
+     "colors": [
+      "#c6ff00",
+      "#39ff14",
+      "#0b3d0b"
+     ],
+     "size": 336,
+     "speed": 140,
+     "thickness": 4,
+     "transitionSpeed": 1,
+     "density": 450
+    }
+   },
+   "neon_supernova": {
+    "name": "neon_supernova",
+    "affiliateCode": null,
+    "product": null,
+    "artist": "OPENLINKD",
+    "rarity": "rare",
+    "priceHard": 400,
+    "priceSoft": 18000,
+    "effectType": "nukeExplosion",
+    "attributes": {
+     "type": "sparkles",
+     "nukeType": "hydro",
+     "colors": [
+      "#ff2bd6",
+      "#00f0ff",
+      "#7b2cff"
+     ],
+     "size": 336,
+     "speed": 140,
+     "thickness": 4,
+     "transitionSpeed": 1,
+     "density": 500
+    }
+   },
+   "gold_rain": {
+    "name": "gold_rain",
+    "affiliateCode": null,
+    "product": null,
+    "artist": "OPENLINKD",
+    "rarity": "rare",
+    "priceHard": 400,
+    "priceSoft": 18000,
+    "effectType": "nukeExplosion",
+    "attributes": {
+     "type": "sparkles",
+     "nukeType": "mirvWarhead",
+     "colors": [
+      "#f2c94c",
+      "#fff3b0",
+      "#b8860b"
+     ],
+     "size": 105,
+     "speed": 140,
+     "thickness": 4,
+     "transitionSpeed": 1,
+     "density": 120
+    }
+   }
+  },
+  "structures": {
+   "gilded_structures": {
+    "name": "gilded_structures",
+    "affiliateCode": null,
+    "product": null,
+    "artist": "OPENLINKD",
+    "rarity": "uncommon",
+    "priceHard": 200,
+    "priceSoft": 9000,
+    "effectType": "structures",
+    "attributes": {
+     "type": "gradient",
+     "colors": [
+      "#f2c94c",
+      "#fff3b0",
+      "#b8860b"
+     ],
+     "colorSize": 4,
+     "movementSpeed": 10
+    }
+   },
+   "neon_structures": {
+    "name": "neon_structures",
+    "affiliateCode": null,
+    "product": null,
+    "artist": "OPENLINKD",
+    "rarity": "rare",
+    "priceHard": 400,
+    "priceSoft": 18000,
+    "effectType": "structures",
+    "attributes": {
+     "type": "transition",
+     "colors": [
+      "#ff2bd6",
+      "#00f0ff",
+      "#7b2cff"
+     ],
+     "frequency": 1
+    }
+   }
+  },
+  "warship": {
+   "frost_fleet": {
+    "name": "frost_fleet",
+    "affiliateCode": null,
+    "product": null,
+    "artist": "OPENLINKD",
+    "rarity": "common",
+    "priceHard": 75,
+    "priceSoft": 3375,
+    "effectType": "warship",
+    "attributes": {
+     "type": "gradient",
+     "colors": [
+      "#9be7ff",
+      "#ffffff",
+      "#4ea8de"
+     ],
+     "colorSize": 4,
+     "movementSpeed": 10
+    }
+   },
+   "ember_fleet": {
+    "name": "ember_fleet",
+    "affiliateCode": null,
+    "product": null,
+    "artist": "OPENLINKD",
+    "rarity": "uncommon",
+    "priceHard": 200,
+    "priceSoft": 9000,
+    "effectType": "warship",
+    "attributes": {
+     "type": "transition",
+     "colors": [
+      "#ff7a1a",
+      "#ffd166",
+      "#ef233c"
+     ],
+     "frequency": 1
+    }
+   }
+  },
+  "train": {
+   "gold_express": {
+    "name": "gold_express",
+    "affiliateCode": null,
+    "product": null,
+    "artist": "OPENLINKD",
+    "rarity": "common",
+    "priceHard": 75,
+    "priceSoft": 3375,
+    "effectType": "train",
+    "attributes": {
+     "type": "gradient",
+     "colors": [
+      "#f2c94c",
+      "#fff3b0",
+      "#b8860b"
+     ],
+     "colorSize": 4,
+     "movementSpeed": 10
+    }
+   }
+  },
+  "railroad": {
+   "neon_rails": {
+    "name": "neon_rails",
+    "affiliateCode": null,
+    "product": null,
+    "artist": "OPENLINKD",
+    "rarity": "uncommon",
+    "priceHard": 200,
+    "priceSoft": 9000,
+    "effectType": "railroad",
+    "attributes": {
+     "type": "gradient",
+     "colors": [
+      "#ff2bd6",
+      "#00f0ff",
+      "#7b2cff"
+     ],
+     "colorSize": 6,
+     "movementSpeed": 8
+    }
+   }
+  }
+ },
+ "currencyPacks": {
+  "spark": {
+   "name": "spark",
+   "displayName": "Spark",
+   "currency": "hard",
+   "amount": 100,
+   "bonusAmount": 0,
+   "affiliateCode": null,
+   "product": {
+    "productId": "spark",
+    "priceId": "spark",
+    "price": "$4.99"
+   },
+   "rarity": "common"
+  },
+  "charge": {
+   "name": "charge",
+   "displayName": "Charge",
+   "currency": "hard",
+   "amount": 250,
+   "bonusAmount": 50,
+   "affiliateCode": null,
+   "product": {
+    "productId": "charge",
+    "priceId": "charge",
+    "price": "$9.99"
+   },
+   "rarity": "uncommon"
+  },
+  "surge": {
+   "name": "surge",
+   "displayName": "Surge",
+   "currency": "hard",
+   "amount": 600,
+   "bonusAmount": 200,
+   "affiliateCode": null,
+   "product": {
+    "productId": "surge",
+    "priceId": "surge",
+    "price": "$19.99"
+   },
+   "rarity": "rare"
+  },
+  "overload": {
+   "name": "overload",
+   "displayName": "Overload",
+   "currency": "hard",
+   "amount": 1500,
+   "bonusAmount": 500,
+   "affiliateCode": null,
+   "product": {
+    "productId": "overload",
+    "priceId": "overload",
+    "price": "$49.99"
+   },
+   "rarity": "epic"
+  },
+  "singularity": {
+   "name": "singularity",
+   "displayName": "Singularity",
+   "currency": "hard",
+   "amount": 3500,
+   "bonusAmount": 1500,
+   "affiliateCode": null,
+   "product": {
+    "productId": "singularity",
+    "priceId": "singularity",
+    "price": "$99.99"
+   },
+   "rarity": "legendary"
+  }
+ },
+ "packs": {
+  "ember_lord": {
+   "name": "ember_lord",
+   "displayName": "Ember Lord",
+   "description": "Fire-themed pattern, crown and effects",
+   "priceHard": 700,
+   "rarity": "rare",
+   "items": [
+    {
+     "type": "pattern",
+     "name": "dragon_banner",
+     "colorPalette": "ol_ember"
+    },
+    {
+     "type": "crown",
+     "name": "ruby_crown"
+    },
+    {
+     "type": "effect",
+     "name": "ember_wake"
+    },
+    {
+     "type": "effect",
+     "name": "ember_contrail"
+    },
+    {
+     "type": "effect",
+     "name": "ember_burst"
+    },
+    {
+     "type": "effect",
+     "name": "ember_fleet"
+    }
+   ]
+  },
+  "ice_age": {
+   "name": "ice_age",
+   "displayName": "Ice Age",
+   "description": "Frozen skin, flag and effects",
+   "priceHard": 570,
+   "rarity": "rare",
+   "items": [
+    {
+     "type": "skin",
+     "name": "frozen_realm"
+    },
+    {
+     "type": "flag",
+     "name": "iron_wolf"
+    },
+    {
+     "type": "effect",
+     "name": "frost_wake"
+    },
+    {
+     "type": "effect",
+     "name": "frost_ring"
+    },
+    {
+     "type": "effect",
+     "name": "frost_fleet"
+    }
+   ]
+  },
+  "neon_nights": {
+   "name": "neon_nights",
+   "displayName": "Neon Nights",
+   "description": "Neon pattern and the full neon effect set",
+   "priceHard": 1570,
+   "rarity": "epic",
+   "items": [
+    {
+     "type": "pattern",
+     "name": "circuit",
+     "colorPalette": "ol_neon"
+    },
+    {
+     "type": "flag",
+     "name": "rocket_federation"
+    },
+    {
+     "type": "effect",
+     "name": "neon_wake"
+    },
+    {
+     "type": "effect",
+     "name": "neon_vortex"
+    },
+    {
+     "type": "effect",
+     "name": "neon_supernova"
+    },
+    {
+     "type": "effect",
+     "name": "neon_structures"
+    },
+    {
+     "type": "effect",
+     "name": "neon_rails"
+    }
+   ]
+  },
+  "golden_empire": {
+   "name": "golden_empire",
+   "displayName": "Golden Empire",
+   "description": "Gold crown, flag and gilded effects",
+   "priceHard": 2150,
+   "rarity": "epic",
+   "items": [
+    {
+     "type": "crown",
+     "name": "golden_crown"
+    },
+    {
+     "type": "flag",
+     "name": "castle_crown"
+    },
+    {
+     "type": "pattern",
+     "name": "fortress",
+     "colorPalette": "ol_royal"
+    },
+    {
+     "type": "effect",
+     "name": "gilded_helix"
+    },
+    {
+     "type": "effect",
+     "name": "gilded_structures"
+    },
+    {
+     "type": "effect",
+     "name": "gold_rain"
+    },
+    {
+     "type": "effect",
+     "name": "gold_express"
+    }
+   ]
+  },
+  "starter_kit": {
+   "name": "starter_kit",
+   "displayName": "Starter Kit",
+   "description": "Three commons to get you started",
+   "priceHard": 220,
+   "rarity": "common",
+   "items": [
+    {
+     "type": "pattern",
+     "name": "pinstripe",
+     "colorPalette": "ol_ember"
+    },
+    {
+     "type": "flag",
+     "name": "sea_lords"
+    },
+    {
+     "type": "crown",
+     "name": "silver_crown"
+    }
+   ]
+  }
+ },
+ "subscriptions": {},
+ "promotions": []
+}

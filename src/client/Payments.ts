@@ -537,6 +537,20 @@ async function runPurchase(
   request: PurchaseRequest,
   navigate: (url: string) => void,
 ): Promise<PurchaseOutcome> {
+  // OPENLINKD: the web rail is PayPal (self-hosted shop API), not Stripe.
+  // Plutonium packs and custom amounts open PayPal's buttons in place; the
+  // only subscription is OPENLINKD Supporter, sold from its own panel.
+  if (provider === "stripe") {
+    if (request.kind === "subscription_tier") {
+      return error("Subscriptions are sold as OPENLINKD Supporter.");
+    }
+    const { payWithPayPal } = await import("./PayPalCheckout");
+    return payWithPayPal(
+      request.kind === "currency_pack"
+        ? { kind: "currency_pack", packName: request.packName }
+        : { kind: "custom_currency", hardAmount: request.hardAmount },
+    );
+  }
   // Leaving "client_overlay" out is what asks the server for Steam's web
   // approval page instead of a dialog nobody would see.
   const withoutOverlay =

@@ -48,6 +48,11 @@ export class CustomCurrencyCard extends LitElement {
       kind: "custom_currency",
       hardAmount: this.amount,
     });
+    // OPENLINKD: PayPal settles in place, so refresh the shown balance.
+    if (outcome.outcome === "completed") {
+      const { broadcastFreshUserMe } = await import("../Cosmetics");
+      await broadcastFreshUserMe();
+    }
     const message = purchaseOutcomeMessage(
       outcome,
       "store.custom_currency_purchase_success",

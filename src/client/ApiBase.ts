@@ -15,7 +15,9 @@ export function getApiBase() {
     return localStorage.getItem("apiHost") ?? "http://localhost:8787";
   }
 
-  return `https://api.${domainname}`;
+  // OPENLINKD: the self-hosted account/shop API (shop-api/) is served
+  // same-origin under /api-shop by the container's nginx.
+  return `https://${domainname}/api-shop`;
 }
 
 export function getAudience() {

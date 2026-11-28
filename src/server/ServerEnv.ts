@@ -109,15 +109,26 @@ export class ServerEnv {
   static cdnBase(): string {
     return process.env.CDN_BASE ?? "";
   }
+  // OPENLINKD: the self-hosted shop API (shop-api/) is the issuer, served
+  // same-origin at https://<DOMAIN>/api-shop. API_PUBLIC_BASE overrides it.
   static jwtIssuer(): string {
+    const override = process.env.API_PUBLIC_BASE;
+    if (override) return override.replace(/\/$/, "");
     const audience = ServerEnv.jwtAudience();
     return audience === "localhost"
       ? "http://localhost:8787"
-      : `https://api.${audience}`;
+      : `https://${audience}/api-shop`;
+  }
+  // Where this server itself reaches the shop API (e.g. http://shop:8080 on
+  // the compose network) so account lookups skip the public edge. The JWT
+  // issuer string stays jwtIssuer().
+  static apiFetchBase(): string {
+    const internal = process.env.API_INTERNAL_BASE;
+    return internal ? internal.replace(/\/$/, "") : ServerEnv.jwtIssuer();
   }
   static async jwkPublicKey(): Promise<JWK> {
     if (ServerEnv.publicKey) return ServerEnv.publicKey;
-    const jwksUrl = ServerEnv.jwtIssuer() + "/.well-known/jwks.json";
+    const jwksUrl = ServerEnv.apiFetchBase() + "/.well-known/jwks.json";
     console.log(`Fetching JWKS from ${jwksUrl}`);
     // A redirect would forward x-api-key to the new origin; the JWKS
     // endpoint never redirects, so refuse to follow one.
