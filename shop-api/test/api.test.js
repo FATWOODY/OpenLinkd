@@ -110,7 +110,7 @@ test("magic link: single use, no enumeration, rate limited", async () => {
     assert.equal((await t.call("POST", "/auth/magic-link", { email: "nobody@example.test" })).status, 200);
     assert.equal(t.mails.length, before);
     assert.equal((await t.call("POST", "/auth/magic-link", { email: "M@example.test" })).status, 200);
-    const token = t.mails.at(-1).text.match(/#token-login=(\S+)/)[1];
+    const token = t.mails.at(-1).text.match(/#token-login\?token-login=(\S+)/)[1];
     const ok = await t.call("GET", `/auth/login/token?login-token=${token}`);
     assert.equal(ok.status, 200); assert.equal(ok.body.email, "m@example.test");
     assert.equal((await t.call("GET", `/auth/login/token?login-token=${token}`)).body.code, "consumed");

@@ -295,7 +295,7 @@ export async function createApp(cfg, deps = {}) {
       // Always our own site: redirectDomain from the request is ignored.
       try {
         await mailer.send(u.email, "Your OPENLINKD sign-in link",
-          `Hi ${u.username},\n\nSign in to OPENLINKD:\n${cfg.siteOrigin}/#token-login=${t}\n\nThis link works once and expires in 15 minutes. If you didn't ask for it, ignore this email.\n`);
+          `Hi ${u.username},\n\nSign in to OPENLINKD:\n${cfg.siteOrigin}/#token-login?token-login=${t}\n\nThis link works once and expires in 15 minutes. If you didn't ask for it, ignore this email.\n`);
       } catch (e) { log.error("magic link mail failed", e.message); }
     }
     return json(res, 200, { status: "ok" });

@@ -1556,7 +1556,13 @@ class Client {
     }
 
     if (decodedHash.startsWith("#token-login")) {
-      const token = params.get("token-login");
+      // OPENLINKD: magic-link emails sent before the fix used
+      // "#token-login=<token>" (no "?"), so accept that form too.
+      const token =
+        params.get("token-login") ??
+        (decodedHash.startsWith("#token-login=")
+          ? decodedHash.slice("#token-login=".length).split(/[&?]/)[0] || null
+          : null);
 
       if (!token) {
         alertAndStrip(translateText("error_modal.login_failed"));

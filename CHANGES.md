@@ -328,3 +328,14 @@ Deployed 10:59 PM CT (d9acf8ccd), redeployed 11:21 PM CT (0c392ada6, guest suffi
   their Caps, level and first-win rewards were then removed; both accounts are back to 170 and 140 Caps.
 - Backups: images and DB `backup-pre-gitcommitfix-20261128`, `backup-pre-rankedboard-20261128`.
 - Screenshots: /workspace/openlinkd/ranked/shots (box).
+
+## 2026-11-28 OPE-17 magic sign-in link fixed
+- Cause: the shop-api email wrote the link as `https://openlinkd.com/#token-login=<token>`, but the client reads the
+  token from the query part of the hash (`#token-login?token-login=<token>`, the upstream format). The client found
+  no token, showed "login failed" and stripped the hash, so the click never called the API. The token was never
+  used, so it was not a scanner or cookie problem: the token sits in the URL hash, which browsers and link
+  scanners never send to the server; only the page script spends it (GET /api-shop/auth/login/token).
+- Fix: email now sends `/#token-login?token-login=<token>`; the client also accepts the old `#token-login=<token>`
+  form, so links already sent still work until they expire (15 min). Shop-api test updated.
+- Team color pick (OPE-16) work in progress is stashed (`git stash` "OPE-16 team pick WIP", patch copy
+  /tmp/ope16-wip.patch on the server).
