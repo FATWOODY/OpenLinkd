@@ -5,7 +5,8 @@ export function loadCatalog(path) {
   return JSON.parse(fs.readFileSync(path, "utf8"));
 }
 
-const TYPE_KEY = { pattern: "patterns", flag: "flags", skin: "skins", crown: "crowns" };
+// class: OPENLINKD gameplay classes (Admiral, Aviator); flare class:<name>.
+const TYPE_KEY = { pattern: "patterns", flag: "flags", skin: "skins", crown: "crowns", class: "classes" };
 
 export function findItem(catalog, type, name) {
   if (type === "effect") {
@@ -51,7 +52,7 @@ export function ownedFlares(db, userId) {
 /** POST /shop/purchase */
 export function purchaseSingle(db, catalog, userId, body) {
   const { cosmeticType, cosmeticName, currencyType, colorPaletteName } = body ?? {};
-  if (!["pattern", "flag", "skin", "crown", "effect"].includes(cosmeticType) || typeof cosmeticName !== "string"
+  if (!["pattern", "flag", "skin", "crown", "effect", "class"].includes(cosmeticType) || typeof cosmeticName !== "string"
       || !["hard", "soft"].includes(currencyType)) return { status: 400, body: { reason: "Bad request" } };
   const item = findItem(catalog, cosmeticType, cosmeticName);
   const price = currencyType === "hard" ? item?.priceHard : item?.priceSoft;

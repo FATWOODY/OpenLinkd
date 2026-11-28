@@ -1652,5 +1652,23 @@
   }
  },
  "subscriptions": {},
- "promotions": []
+ "promotions": [],
+ "classes": {
+  "admiral": {
+   "name": "admiral",
+   "displayName": "Admiral",
+   "description": "Twice the landing boats, 50% faster boats, cheap tough warships; weaker on land.",
+   "rarity": "rare",
+   "priceHard": 400,
+   "priceSoft": 18000
+  },
+  "aviator": {
+   "name": "aviator",
+   "displayName": "Aviator",
+   "description": "Airlift troops anywhere, Aegis SAMs, Stealth atom bombs; 15% smaller army.",
+   "rarity": "rare",
+   "priceHard": 400,
+   "priceSoft": 18000
+  }
+ }
 }

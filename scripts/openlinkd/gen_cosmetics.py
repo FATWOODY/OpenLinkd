@@ -303,7 +303,13 @@ catalog = {
             ("singularity", "Singularity", 3500, 1500, "99.99", "legendary")]},
     "packs": packs,
     "subscriptions": {},
-    "promotions": [],
+    "promotions": [],    # OPENLINKD classes sold in the shop (rare tier, 45 Caps per Plutonium).
+    # Numbers live in packages/engine-api/src/game/PlayerClasses.ts.
+    "classes": {
+        n: {"name": n, "displayName": d, "description": desc, "rarity": "rare", "priceHard": 400, "priceSoft": 18000}
+        for n, d, desc in [
+            ("admiral", "Admiral", "Twice the landing boats, 50% faster boats, cheap tough warships; weaker on land."),
+            ("aviator", "Aviator", "Airlift troops anywhere, Aegis SAMs, Stealth atom bombs; 15% smaller army.")]},
 }
 with open(os.path.join(OUT, "cosmetics.json"), "w") as f:
     json.dump(catalog, f, indent=1)
