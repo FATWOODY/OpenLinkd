@@ -313,6 +313,10 @@ lines = ["# OPENLINKD cosmetics: asset credits", "",
          "| Used as | Source asset | Author | Source URL | Licence |", "|---|---|---|---|---|"]
 for fn, t, a, u, l in credits:
     lines.append(f"| {fn} | {t} | {a} | {u} | {l} |")
-open(os.path.join(OUT, "ASSET_CREDITS.md"), "w").write("\n".join(lines) + "\n")
+credits = "\n".join(lines) + "\n"
+# Repo-root ASSET_CREDITS.md, plus a public copy served at
+# /openlinkd-cosmetics/CREDITS.txt (the site build only serves known types).
+open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "ASSET_CREDITS.md"), "w").write(credits)
+open(os.path.join(OUT, "CREDITS.txt"), "w").write(credits)
 n_eff = sum(len(g) for g in E.values())
 print(f"patterns={len(patterns)} flags={len(flags)} crowns={len(crowns)} skins={len(skins)} effects={n_eff} packs={len(packs)} credits={len(credits)}")
