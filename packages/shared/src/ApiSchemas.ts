@@ -713,6 +713,20 @@ export const UserMeResponseSchema = z.object({
       })
       .optional(),
     currency: CurrencyBalancesSchema.optional(),
+    // OPENLINKD: today's Caps earning allowance (Central-time day). Optional,
+    // and a malformed block reads as absent.
+    caps: z
+      .object({
+        day: z.string(),
+        today: z.number(),
+        dailyCap: z.number(),
+        soloToday: z.number(),
+        soloDailyCap: z.number(),
+        firstWinAvailable: z.boolean(),
+        firstWinBonus: z.number(),
+      })
+      .optional()
+      .catch(undefined),
     // Unclaimed rewards — NOT included in `currency` balances until claimed.
     rewards: RewardSchema.array().optional(),
     // Level / XP. Absent when progression is off (or on an API that predates

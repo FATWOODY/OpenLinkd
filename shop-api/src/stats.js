@@ -15,7 +15,8 @@
 // defeat = 0, games with no winner are not rated. First 3 rated games are
 // "calibrating" in the per-game answer; the rating still moves.
 import zlib from "node:zlib";
-import { tx } from "./db.js";
+import { applyLedger, tx } from "./db.js";
+import { CAPS_RULES, capToday, capsDay, computeGameCaps, levelRewards } from "./caps.js";
 
 export const MAX_LEVEL = 100;
 export const MAX_PRESTIGE = 10;
@@ -88,8 +89,20 @@ export function modeKey(config) {
   return "Team";
 }
 
+// Columns added after the first release (ALTER is idempotent via table_info).
+const STATS_COLUMNS = [
+  ["caps_game", "INTEGER NOT NULL DEFAULT 0"], ["caps_total", "INTEGER NOT NULL DEFAULT 0"],
+  ["caps_day", "TEXT"], ["caps_json", "TEXT"],
+];
+function migrate(db) {
+  const have = new Set(db.prepare("PRAGMA table_info(game_players)").all().map((c) => c.name));
+  for (const [name, type] of STATS_COLUMNS) if (!have.has(name)) db.exec(`ALTER TABLE game_players ADD COLUMN ${name} ${type}`);
+  db.exec("CREATE INDEX IF NOT EXISTS game_players_caps_day ON game_players(user_id, caps_day)");
+}
+
 export function createStats(db, { now = () => Date.now(), log = console } = {}) {
   db.exec(STATS_SCHEMA);
+  migrate(db);
   const userXp = (userId) => db.prepare("SELECT COALESCE(SUM(xp),0) AS x FROM game_players WHERE user_id=?").get(userId).x;
   const ffaState = (userId) => db.prepare(
     "SELECT rating_after AS r, rated_index AS n FROM game_players WHERE user_id=? AND rating_after IS NOT NULL ORDER BY rated_index DESC LIMIT 1").get(userId);
@@ -102,7 +115,8 @@ export function createStats(db, { now = () => Date.now(), log = console } = {}) 
     if (!gameId) return 0;
     if (db.prepare("SELECT 1 FROM game_processed WHERE game_id=?").get(gameId)) return 0;
     const cfg = info.config ?? {};
-    const gameType = String(cfg.gameType ?? (singleplayerUserId ? "Singleplayer" : "Public"));
+    // A single-player upload comes from the browser: never trust its gameType.
+    const gameType = singleplayerUserId ? "Singleplayer" : String(cfg.gameType ?? "Public");
     const players = Array.isArray(info.players) ? info.players : [];
     const start = Number(info.start) || now();
     const durationSec = Math.max(0, Math.round(Number(info.duration) || ((Number(info.end) - start) / 1000) || 0));
@@ -140,10 +154,63 @@ export function createStats(db, { now = () => Date.now(), log = console } = {}) 
           cfg.playerTeams === undefined || cfg.playerTeams === null ? null : String(cfg.playerTeams),
           r.result, start, durationSec, players.length,
           xp.eligible ? xp.breakdown.total : 0, xpBefore, JSON.stringify(xp), ratingBefore, ratingAfter, ratedIndex, expected, now());
+        grantCaps({ gameId, userId: r.userId, kind: capsKind(gameType, cfg), durationSec, result: r.result,
+          xpBefore, xpAfter: xpBefore + (xp.eligible ? xp.breakdown.total : 0) });
       }
       db.prepare("INSERT OR IGNORE INTO game_processed(game_id,processed_at,attributed) VALUES (?,?,?)").run(gameId, now(), rows.length);
       return rows.length;
     });
+  }
+
+  // ---- Caps (see caps.js for the rules)
+  function capsKind(gameType, cfg) {
+    if (gameType === "Singleplayer") return "Singleplayer";
+    if (gameType === "Private") return "Private";
+    return cfg?.rankedType ? "Ranked" : "Public";
+  }
+  function capsUsed(userId, day) {
+    return db.prepare(`SELECT COALESCE(SUM(caps_game),0) AS t, COALESCE(SUM(CASE WHEN game_type='Singleplayer' THEN caps_game ELSE 0 END),0) AS s
+      FROM game_players WHERE user_id=? AND caps_day=?`).get(userId, day);
+  }
+  function grantCaps({ gameId, userId, kind, durationSec, result, xpBefore, xpAfter }) {
+    const day = capsDay(now());
+    const g = computeGameCaps({ kind, durationSec, result });
+    const out = { revision: CAPS_RULES.revision, kind, day, eligible: g.eligible, reason: g.reason ?? null, breakdown: g.eligible ? g : null,
+      game: 0, capped: false, firstWin: 0, levels: [], total: 0 };
+    if (g.eligible) {
+      const used = capsUsed(userId, day);
+      const { paid, capped } = capToday({ total: g.total, kind, usedToday: used.t, soloUsedToday: used.s });
+      out.capped = capped;
+      if (paid > 0 && applyLedger(db, userId, "soft", paid, "caps game", `caps:game:${gameId}:${userId}`)) out.game = paid;
+      if (result === "victory" && kind !== "Singleplayer"
+          && applyLedger(db, userId, "soft", CAPS_RULES.firstWinBonus, "caps first win", `caps:fwotd:${userId}:${day}`)) out.firstWin = CAPS_RULES.firstWinBonus;
+    }
+    for (const lr of levelRewards(positionFor(xpBefore).level, positionFor(xpAfter).level)) {
+      if (applyLedger(db, userId, "soft", lr.amount, `caps level ${lr.level}`, `caps:level:${userId}:${lr.level}`)) out.levels.push(lr);
+    }
+    out.total = out.game + out.firstWin + out.levels.reduce((a, l) => a + l.amount, 0);
+    db.prepare("UPDATE game_players SET caps_game=?, caps_total=?, caps_day=?, caps_json=? WHERE game_id=? AND user_id=?")
+      .run(out.game, out.total, day, JSON.stringify(out), gameId, userId);
+    return out;
+  }
+  /** Today's Caps allowance for /users/@me and the account page. */
+  function capsToday(userId) {
+    const day = capsDay(now());
+    const used = capsUsed(userId, day);
+    const fw = db.prepare("SELECT 1 FROM ledger WHERE ref=?").get(`caps:fwotd:${userId}:${day}`);
+    return { day, today: used.t, dailyCap: CAPS_RULES.dailyCap, soloToday: used.s, soloDailyCap: CAPS_RULES.soloDailyCap,
+      firstWinAvailable: !fw, firstWinBonus: CAPS_RULES.firstWinBonus };
+  }
+  /** The Caps one game paid, as end-screen reward lines (already credited). */
+  function gameCaps(r, afterLevel) {
+    const c = r.caps_json ? JSON.parse(r.caps_json) : null;
+    if (!c) return { caps: null, rewards: [] };
+    const line = (id, amount, reason, level) => ({ id, currencyType: "soft", amount: String(amount), reason, note: null, prestige: 0, level, claimed: true });
+    const rewards = [];
+    if (c.game > 0) rewards.push(line(`caps:game:${r.game_id}`, c.game, "game", afterLevel));
+    if (c.firstWin > 0) rewards.push(line(`caps:fwotd:${c.day}`, c.firstWin, "first_win", afterLevel));
+    for (const l of c.levels) rewards.push(line(`caps:level:${l.level}`, l.amount, l.level % CAPS_RULES.milestoneEvery === 0 ? "level_milestone" : "level_up", l.level));
+    return { caps: c, rewards };
   }
 
   /** Attribute every stored record not processed yet (startup backfill). */
@@ -225,7 +292,7 @@ export function createStats(db, { now = () => Date.now(), log = console } = {}) 
       results: page.map((r) => ({
         gameId: r.game_id, start: new Date(r.start).toISOString(), durationSeconds: r.duration,
         map: r.map || "Unknown", mode: r.game_mode || r.mode_key, type: r.game_type, playerTeams: r.player_teams,
-        rankedType: "unranked", result: r.result, totalPlayers: r.total_players, username: r.username || "?", clanTag: r.clan_tag,
+        rankedType: "unranked", result: r.result, caps: r.caps_total ?? 0, totalPlayers: r.total_players, username: r.username || "?", clanTag: r.clan_tag,
       })),
       nextCursor: rows.length > limit ? encCursor(page.at(-1).start, page.at(-1).game_id) : null,
     };
@@ -263,13 +330,14 @@ export function createStats(db, { now = () => Date.now(), log = console } = {}) 
     const r = db.prepare("SELECT * FROM game_players WHERE user_id=? AND game_id=?").get(userId, gameId);
     if (!r) return null;
     const xp = r.xp_json ? JSON.parse(r.xp_json) : { eligible: false, reason: "not_scored" };
-    if (!xp.eligible) return { gameId, eligible: false, reason: xp.reason ?? "not_scored" };
+    if (!xp.eligible) return { gameId, eligible: false, reason: xp.reason ?? "not_scored", caps: gameCaps(r, 1).caps };
     const before = positionFor(r.xp_before);
     const afterXp = r.xp_before + r.xp;
     const after = progressFor(afterXp);
     const levelsReached = [];
     for (let l = before.level + 1; l <= after.level; l++) levelsReached.push({ prestige: 0, level: l });
-    return { gameId, eligible: true, breakdown: xp.breakdown, before, after, levelsReached, rewards: [], flares: [] };
+    const { caps, rewards } = gameCaps(r, after.level);
+    return { gameId, eligible: true, breakdown: xp.breakdown, before, after, levelsReached, rewards, flares: [], caps };
   }
 
   function gameRating(userId, gameId) {
@@ -283,5 +351,5 @@ export function createStats(db, { now = () => Date.now(), log = console } = {}) 
 
   const config = () => ({ version: 1, maxLevel: MAX_LEVEL, maxPrestige: MAX_PRESTIGE, levels: CURVE, requireStatsAgreed: false, scoresSingleplayer: true });
 
-  return { processRecord, backfill, statsTree, profile, games, leaderboard, gameXp, gameRating, config, progress: (userId) => progressFor(userXp(userId)), PAGE, MAX_PAGES };
+  return { processRecord, backfill, capsToday, capsRules: () => CAPS_RULES, statsTree, profile, games, leaderboard, gameXp, gameRating, config, progress: (userId) => progressFor(userXp(userId)), PAGE, MAX_PAGES };
 }

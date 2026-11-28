@@ -258,6 +258,21 @@ describe("game-xp-panel level rewards", () => {
     expect(text(row())).toContain("cosmetics.hard");
   });
 
+  it("OPENLINKD: a game Caps line reads Caps earned, auto-credited rows read as claimed", () => {
+    const summary = summarizeGameRewards([
+      reward(4, "soft", 700, { reason: "game", id: "g", claimed: true }),
+      reward(4, "soft", 500, { reason: "first_win", id: "f", claimed: true }),
+      reward(4, "soft", 150, { reason: "level_up", id: "l", claimed: true }),
+    ])!;
+    expect(summary.headingKey).toBe("progression.rewards_caps_earned");
+    expect(summary.lines[0].total).toBe(1350n);
+    expect(summary.allClaimed).toBe(true);
+    // Level rewards alone keep the level heading.
+    expect(summarizeGameRewards([reward(4, "soft", 150)])!.headingKey).toBe(
+      "progression.rewards_level_one",
+    );
+  });
+
   it("sums amounts exactly, past what a number can hold", () => {
     const summary = summarizeGameRewards([
       reward(50, "soft", 0, { amount: "9007199254740993" }),

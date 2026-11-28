@@ -110,7 +110,12 @@ export function summarizeGameRewards(
   );
   let headingKey: string;
   let headingParams: Record<string, number>;
-  if (levels.length > 1) {
+  // OPENLINKD: games pay Caps of their own (and a first-win bonus), not only
+  // level rewards, so a row with any of those reads "Caps earned".
+  if (rewards.some((r) => !String(r.reason).startsWith("level_"))) {
+    headingKey = "progression.rewards_caps_earned";
+    headingParams = {};
+  } else if (levels.length > 1) {
     headingKey = "progression.rewards_levels";
     headingParams = { from: levels[0], to: levels[levels.length - 1] };
   } else {

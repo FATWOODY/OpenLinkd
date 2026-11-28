@@ -183,6 +183,7 @@ export async function createApp(cfg, deps = {}) {
         achievements: { singleplayerMap: [], player: [] },
         progress: stats.progress(u.id),
         currency: { soft: u.soft, hard: u.hard },
+        caps: stats.capsToday(u.id),
         friends: [],
         subscription: subObj,
         subscriptions: subObj ? [subObj] : [],
@@ -533,6 +534,7 @@ export async function createApp(cfg, deps = {}) {
   const proute = (m, re, fn) => proutes.push({ m, re, fn });
   const userByPublicId = (pid) => db.prepare("SELECT * FROM users WHERE public_id=?").get(String(pid));
   const publicLimited = (req, res) => limited(res, `pub:${clientIp(req)}`, 240, 60_000);
+  route("GET", "/public/caps/rules", async (req, res) => json(res, 200, stats.capsRules(), { "Cache-Control": "public, max-age=300" }));
   route("GET", "/public/progression/config", async (req, res) => json(res, 200, stats.config(), { "Cache-Control": "public, max-age=60" }));
   proute("GET", /^\/public\/player\/([A-Za-z0-9_-]{1,40})$/, async (req, res, body, url) => {
     if (publicLimited(req, res)) return;

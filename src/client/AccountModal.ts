@@ -814,11 +814,35 @@ export class AccountModal extends BaseModal {
     const currency = this.userMeResponse?.player?.currency;
     if (!currency) return html``;
 
+    const caps = this.userMeResponse?.player?.caps;
     return html`
       <currency-display
         .hard=${currency.hard}
         .soft=${currency.soft}
       ></currency-display>
+      ${
+        caps
+          ? html`<div
+              data-caps-today
+              class="text-xs text-white/60 text-center leading-relaxed"
+            >
+              ${translateText("account_modal.caps_today", {
+                today: caps.today.toLocaleString(),
+                cap: caps.dailyCap.toLocaleString(),
+              })}
+              ${
+                caps.firstWinAvailable
+                  ? html`<br /><span class="text-amber-400"
+                        >${translateText("account_modal.caps_first_win", {
+                          amount: caps.firstWinBonus.toLocaleString(),
+                        })}</span
+                      >`
+                  : nothing
+              }
+              <br />${translateText("account_modal.caps_how")}
+            </div>`
+          : nothing
+      }
     `;
   }
 
