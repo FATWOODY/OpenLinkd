@@ -360,6 +360,7 @@ describe("RenderHtml environment-only render", () => {
         '        turnstileSiteKey: "test-key",',
         '        jwtAudience: "openfront.io",',
         '        stripePublishableKey: "pk_test_abc",',
+        `        lobbyWaitMs: ${ServerEnv.gameCreationRate()},`,
         '        faroCollectorUrl: "https://faro.example/collect/k",',
         '        instanceId: "i-1",',
         '        serverHost: "blue.openfront.io",',
@@ -398,6 +399,6 @@ describe("RenderHtml environment-only render", () => {
     expect(match).not.toBeNull();
     const data = JSON.parse(match![1]);
     expect(data["@type"]).toBe("VideoGame");
-    expect(data.name).toBe("OpenFront");
+    expect(data.name).toBe("OPENLINKD");
   });
 });
