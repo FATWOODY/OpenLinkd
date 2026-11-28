@@ -70,6 +70,7 @@ import {
   sliderToNationsConfig,
   toOptionalNumber,
 } from "./utilities/GameConfigHelpers";
+import "./components/ChatBox";
 
 @customElement("host-lobby-modal")
 export class HostLobbyModal extends BaseModal {
@@ -845,6 +846,12 @@ export class HostLobbyModal extends BaseModal {
             .nameReveals=${this.nameReveals}
             .anonymizeNames=${this.anonymizeNames}
           ></lobby-player-view>
+          ${this.lobbyId ? html`
+          <section class="ol-lobby-chat mt-6 rounded-xl border border-white/10 bg-white/5 px-3 py-2" aria-label="Lobby chat">
+            <div class="pb-1 text-[10px] font-bold uppercase tracking-widest text-white/50">Lobby chat</div>
+            <ol-chat-box room=${`lobby:${this.lobbyId}`} variant="lobby" .pollMs=${4000}></ol-chat-box>
+          </section>`
+            : ""}
         </div>
 
         <!-- Player List / footer -->

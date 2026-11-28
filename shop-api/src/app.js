@@ -12,6 +12,7 @@ import { PayPal, completedCapture } from "./paypal.js";
 import { RateLimiter } from "./ratelimit.js";
 import { loadCatalog, ownedFlares, purchasePack, purchaseSingle, quote } from "./shop.js";
 import { createStats } from "./stats.js";
+import { CHAT, createChat, validRoom } from "./chat.js";
 
 const SUPPORTER_FLARES = ["pattern:supporter_sigil:ol_royal", "pattern:supporter_sigil:ol_neon"];
 const DAY = 86_400_000;
@@ -26,6 +27,7 @@ export async function createApp(cfg, deps = {}) {
   const rl = deps.rateLimiter ?? new RateLimiter();
   const now = deps.now ?? (() => Date.now());
   const stats = createStats(db, { now, log });
+  const chat = createChat(db, { now });
   try {
     const b = stats.backfill();
     if (b.records) log.info("stats backfill", JSON.stringify(b));
@@ -602,6 +604,26 @@ export async function createApp(cfg, deps = {}) {
     const taken = Boolean(name) && Boolean(db.prepare("SELECT 1 FROM users WHERE username_lc=?").get(name));
     return json(res, 200, { taken });
   });
+
+  // ---- Chat (chat.js): homepage shoutbox, lobby shoutbox, in-game chat.
+  route("GET", "/chat/messages", async (req, res, body, url) => {
+    if (limited(res, `chat-read:${clientIp(req)}`, 120, 60_000)) return;
+    const room = url.searchParams.get("room");
+    if (!validRoom(room)) return json(res, 400, { error: "bad_room" });
+    const viewer = await bearerUser(req).catch(() => null);
+    return json(res, 200, chat.list(room, Number(url.searchParams.get("after") ?? 0), viewer || null), { "Cache-Control": "no-store" });
+  });
+  route("POST", "/chat/messages", authed(async (req, res, body, url, u) => {
+    const room = body?.room;
+    if (!validRoom(room)) return json(res, 400, { error: "bad_room" });
+    if (!u.email_verified_at) return json(res, 403, { error: "unverified" });
+    if (typeof body?.text !== "string" || body.text.length > 1000) return json(res, 400, { error: "bad_text" });
+    if (limited(res, `chat:${u.id}`, 1, CHAT.cooldownMs) || limited(res, `chat-min:${u.id}`, 8, 60_000)) return;
+    const r = chat.post(room, u, body.text); return json(res, r.status, r.body);
+  }));
+  route("POST", "/chat/delete", authed(async (req, res, body, url, u) => {
+    const r = chat.remove(body?.id, u); return json(res, r.status, r.body);
+  }));
 
   // Endpoints the stock client calls that have no meaning here: answer quietly.
   for (const p of ["/store/events", "/users/@me/notices", "/users/@me/messages/seen"]) route("POST", p, async (req, res) => json(res, 204));

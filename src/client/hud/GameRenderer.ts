@@ -1,4 +1,5 @@
 import { EventBus } from "@openfront/shared/EventBus";
+import { GameType } from "@openfront/engine-api/game/GameTypes";
 import { Controller } from "../Controller";
 import { AmbienceController } from "../controllers/AmbienceController";
 import { AttackingTroopsController } from "../controllers/AttackingTroopsController";
@@ -48,6 +49,7 @@ import { SpawnTimer } from "./layers/SpawnTimer";
 import { TutorialPanel } from "./layers/TutorialPanel";
 import { UnitDisplay } from "./layers/UnitDisplay";
 import { WinModal } from "./layers/WinModal";
+import { InGameChat } from "./layers/InGameChat";
 import { loadAllSprites } from "./SpriteLoader";
 
 export function createRenderer(
@@ -257,6 +259,17 @@ export function createRenderer(
   chatModal.g = game;
   chatModal.transformHandler = transformHandler;
   chatModal.initEventBus(eventBus);
+
+  // OPENLINKD in-game chat (OPE-14): multiplayer matches only, not replays.
+  const ingameChat = document.querySelector("ingame-chat");
+  if (ingameChat instanceof InGameChat) {
+    const gc = game.config();
+    if (gc.gameConfig().gameType !== GameType.Singleplayer && !gc.isReplay()) {
+      ingameChat.start(game.gameID());
+    } else {
+      ingameChat.stop();
+    }
+  }
 
   const multiTabModal = document.querySelector(
     "multi-tab-modal",

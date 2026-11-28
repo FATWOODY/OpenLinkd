@@ -5,6 +5,7 @@ import "./CosmeticBackground";
 import "./NavAccountMenu";
 import "./NavUtilityIcons";
 import "./NewsBox";
+import "./HomeShoutbox";
 
 @customElement("play-page")
 export class PlayPage extends LitElement {
@@ -90,6 +91,9 @@ export class PlayPage extends LitElement {
           <div class="flex flex-col gap-2 min-w-0">
             <!-- Off on compact screens (see styles.css), like Streaming Now. -->
             <news-box class="compact:hidden"></news-box>
+
+            <!-- OPENLINKD shoutbox (OPE-14), under the news banner. -->
+            <home-shoutbox class="block"></home-shoutbox>
 
             <!-- Identity row: username over the currently selected cosmetic background. -->
             <div
