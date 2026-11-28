@@ -971,7 +971,7 @@ export class LeaderboardPlayerList extends LitElement {
     return html`
       <div data-ffa-season class="shrink-0 px-2 py-2 sm:px-3 sm:pt-3">
         <section
-          class="rounded-xl border bg-gradient-to-br from-deep-navy via-[#0b1830] to-[#132644] px-4 py-3 text-white sm:px-5 sm:py-4 ${panel}"
+          class="rounded-xl border bg-gradient-to-br from-deep-navy via-[#081e20] to-[#0c2a2b] px-4 py-3 text-white sm:px-5 sm:py-4 ${panel}"
         >
           <div
             class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1"
@@ -1473,7 +1473,7 @@ export class LeaderboardPlayerList extends LitElement {
               </colgroup>
               <thead class="sticky top-0 z-10">
                 <tr
-                  class="text-white/40 text-[10px] uppercase tracking-wider border-b border-white/5 bg-[#1e2433]"
+                  class="text-white/40 text-[10px] uppercase tracking-wider border-b border-white/5 bg-[#12302f]"
                 >
                   <th class="py-4 px-4 text-center font-bold">
                     ${translateText("leaderboard_modal.rank")}

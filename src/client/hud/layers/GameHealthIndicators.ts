@@ -97,7 +97,7 @@ export class GameHealthIndicators extends LitElement {
       height: 44px;
       border: 1px solid #fbbf2455;
       border-radius: 8px;
-      background: #111827d9;
+      background: #0a1f20d9;
       color: #fbbf24;
       cursor: help;
       pointer-events: auto;
@@ -125,7 +125,7 @@ export class GameHealthIndicators extends LitElement {
       max-width: min(260px, calc(100vw - 24px));
       padding: 8px 12px;
       border-radius: 6px;
-      background: #111827f2;
+      background: #0a1f20f2;
       color: white;
       text-align: center;
     }

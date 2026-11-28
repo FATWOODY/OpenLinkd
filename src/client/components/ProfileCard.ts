@@ -272,7 +272,7 @@ export class ProfileCard extends LitElement {
         (_, i) =>
           html`<span
             aria-hidden="true"
-            class="absolute top-0 h-full w-[2px] -translate-x-1/2 bg-[#0b1424]"
+            class="absolute top-0 h-full w-[2px] -translate-x-1/2 bg-[#061617]"
             style="left: ${((i + 1) * 100) / BAR_SEGMENTS}%"
           ></span>`,
       )}
@@ -490,7 +490,7 @@ export class ProfileCard extends LitElement {
       // in a block of its own on the right (under them on a phone).
       return html`<section
         data-profile-card="compact"
-        class="relative overflow-hidden rounded-xl border border-white/10 bg-gradient-to-br from-[#0b1424] to-[#132644] px-5 py-4 text-white"
+        class="relative overflow-hidden rounded-xl border border-white/10 bg-gradient-to-br from-[#061617] to-[#0c2a2b] px-5 py-4 text-white"
       >
         ${this.renderBackground(false)}
         <div
@@ -521,7 +521,7 @@ export class ProfileCard extends LitElement {
     return html`<section
       data-profile-card="full"
       ?data-profile-legend=${legend}
-      class="relative overflow-hidden rounded-xl border border-white/10 bg-gradient-to-br from-[#0b1424] to-[#132644] p-5 text-white sm:p-6 ${
+      class="relative overflow-hidden rounded-xl border border-white/10 bg-gradient-to-br from-[#061617] to-[#0c2a2b] p-5 text-white sm:p-6 ${
         legend ? "profile-card-legend" : ""
       } ${this.intro ? "profile-card-intro" : ""}"
     >
@@ -663,7 +663,7 @@ const PROFILE_CARD_CSS = /* css */ `
   box-shadow: 0 0 0 1px rgba(250, 204, 21, 0.12), 0 0 28px rgba(250, 204, 21, 0.1),
     inset 0 0 40px rgba(250, 204, 21, 0.05);
   background-image: linear-gradient(135deg, rgba(250, 204, 21, 0.06), transparent 45%),
-    linear-gradient(to bottom right, #0b1424, #132644);
+    linear-gradient(to bottom right, #061617, #0c2a2b);
 }
 /* Its Legend line shimmers once as the card opens. */
 .profile-card-legend.profile-card-intro [data-profile-level-line] {

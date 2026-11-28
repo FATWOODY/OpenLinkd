@@ -7,8 +7,8 @@ from PIL import Image, ImageDraw, ImageFont
 import io, os, math
 
 FONT = "/usr/share/fonts/truetype/sand-box/google/Barlow Condensed/BarlowCondensed-ExtraBold.ttf"
-OUT = "/workspace/openlinkd/assets"
-BLUE = "#0084d1"; WHITE = "#ffffff"; DARK = "#0b1220"
+OUT = "/workspace/openlinkd/theme/build/assets"
+BLUE = "#f2b632"; WHITE = "#ffffff"; DARK = "#06191a"  # BLUE is the accent: gold
 
 font = TTFont(FONT); gs = font.getGlyphSet(); cmap = font.getBestCmap(); upm = font["head"].unitsPerEm
 
@@ -108,13 +108,13 @@ icon("openlinkd512_rounded.png", True)
 ka = Image.new("RGB",(1200,675),DARK)
 d = ImageDraw.Draw(ka)
 for y in range(675):  # vertical gradient
-    t=y/675; c=(int(11+ (0-11)*t*0.0 + 8*t), int(18+ 40*t*0.6), int(32+ 70*t*0.9)); d.line([(0,y),(1200,y)], fill=c)
+    t=y/675; c=(int(4+6*t), int(25+30*t), int(27+32*t)); d.line([(0,y),(1200,y)], fill=c)
 tmp = Image.new("RGBA",(1200,675),(0,0,0,0))
 draw_text_fit(tmp,(100,230,1100,430),"OPENLINKD",4,(WHITE,BLUE))
 ka.paste(tmp,(0,0),tmp)
 sub = ImageFont.truetype(FONT, 44)
 tag = "MULTIPLAYER WORLD STRATEGY"
 tw = sub.getlength(tag)
-d.text(((1200-tw)/2, 470), tag, font=sub, fill="#9fb4c9")
+d.text(((1200-tw)/2, 470), tag, font=sub, fill="#8fc9bd")
 ka.save(os.path.join(OUT,"OpenlinkdKeyArt.jpg"), quality=88)
 print(os.listdir(OUT))

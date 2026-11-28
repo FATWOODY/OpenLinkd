@@ -1,6 +1,56 @@
 @import "tailwindcss";
 @import "./halloween.css";
 
+@font-face {
+  font-family: "Barlow";
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  src: url("./fonts/Barlow-Regular.woff") format("woff");
+}
+@font-face {
+  font-family: "Barlow";
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+  src: url("./fonts/Barlow-Medium.woff") format("woff");
+}
+@font-face {
+  font-family: "Barlow";
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+  src: url("./fonts/Barlow-SemiBold.woff") format("woff");
+}
+@font-face {
+  font-family: "Barlow";
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  src: url("./fonts/Barlow-Bold.woff") format("woff");
+}
+@font-face {
+  font-family: "Barlow Condensed";
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+  src: url("./fonts/BarlowCondensed-SemiBold.woff") format("woff");
+}
+@font-face {
+  font-family: "Barlow Condensed";
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  src: url("./fonts/BarlowCondensed-Bold.woff") format("woff");
+}
+@font-face {
+  font-family: "Barlow Condensed";
+  font-weight: 800;
+  font-style: normal;
+  font-display: swap;
+  src: url("./fonts/BarlowCondensed-ExtraBold.woff") format("woff");
+}
+
 @custom-variant dark (&:where(.dark, .dark *));
 @custom-variant hover (&:hover);
 /* The Steam shell has no ad slots, so it can use the width they reserve. */
@@ -23,36 +73,128 @@
 @theme {
   --default-ring-width: 3px;
   --default-ring-color: var(--color-malibu-blue);
-  --font-display: "OpenFront", Inter, Arial, sans-serif;
+  /* OPENLINKD palette: lagoon teal + gold on deep green ink. The Tailwind blue/sky/cyan/indigo
+     ramps are remapped to teal and gray/slate/zinc/neutral to green-tinted ink, so every
+     existing class picks up the theme without touching components. */
+  --color-blue-50: #ecfdf7;
+  --color-blue-100: #d0faea;
+  --color-blue-200: #a3f2d6;
+  --color-blue-300: #6be5bd;
+  --color-blue-400: #33d1a1;
+  --color-blue-500: #12b386;
+  --color-blue-600: #0a8f70;
+  --color-blue-700: #08755c;
+  --color-blue-800: #0a5d4b;
+  --color-blue-900: #0a4b3e;
+  --color-blue-950: #042d26;
+  --color-sky-50: #ecfdf7;
+  --color-sky-100: #d0faea;
+  --color-sky-200: #a3f2d6;
+  --color-sky-300: #6be5bd;
+  --color-sky-400: #33d1a1;
+  --color-sky-500: #12b386;
+  --color-sky-600: #0a8f70;
+  --color-sky-700: #08755c;
+  --color-sky-800: #0a5d4b;
+  --color-sky-900: #0a4b3e;
+  --color-sky-950: #042d26;
+  --color-cyan-50: #ecfdf7;
+  --color-cyan-100: #d0faea;
+  --color-cyan-200: #a3f2d6;
+  --color-cyan-300: #6be5bd;
+  --color-cyan-400: #33d1a1;
+  --color-cyan-500: #12b386;
+  --color-cyan-600: #0a8f70;
+  --color-cyan-700: #08755c;
+  --color-cyan-800: #0a5d4b;
+  --color-cyan-900: #0a4b3e;
+  --color-cyan-950: #042d26;
+  --color-indigo-50: #ecfdf7;
+  --color-indigo-100: #d0faea;
+  --color-indigo-200: #a3f2d6;
+  --color-indigo-300: #6be5bd;
+  --color-indigo-400: #33d1a1;
+  --color-indigo-500: #12b386;
+  --color-indigo-600: #0a8f70;
+  --color-indigo-700: #08755c;
+  --color-indigo-800: #0a5d4b;
+  --color-indigo-900: #0a4b3e;
+  --color-indigo-950: #042d26;
+  --color-gray-50: #f1f7f6;
+  --color-gray-100: #e1ece9;
+  --color-gray-200: #c6d7d3;
+  --color-gray-300: #a3bbb6;
+  --color-gray-400: #7b9691;
+  --color-gray-500: #5b7873;
+  --color-gray-600: #43605c;
+  --color-gray-700: #2e4745;
+  --color-gray-800: #1c3130;
+  --color-gray-900: #10211f;
+  --color-gray-950: #071413;
+  --color-slate-50: #f1f7f6;
+  --color-slate-100: #e1ece9;
+  --color-slate-200: #c6d7d3;
+  --color-slate-300: #a3bbb6;
+  --color-slate-400: #7b9691;
+  --color-slate-500: #5b7873;
+  --color-slate-600: #43605c;
+  --color-slate-700: #2e4745;
+  --color-slate-800: #1c3130;
+  --color-slate-900: #10211f;
+  --color-slate-950: #071413;
+  --color-zinc-50: #f1f7f6;
+  --color-zinc-100: #e1ece9;
+  --color-zinc-200: #c6d7d3;
+  --color-zinc-300: #a3bbb6;
+  --color-zinc-400: #7b9691;
+  --color-zinc-500: #5b7873;
+  --color-zinc-600: #43605c;
+  --color-zinc-700: #2e4745;
+  --color-zinc-800: #1c3130;
+  --color-zinc-900: #10211f;
+  --color-zinc-950: #071413;
+  --color-neutral-50: #f1f7f6;
+  --color-neutral-100: #e1ece9;
+  --color-neutral-200: #c6d7d3;
+  --color-neutral-300: #a3bbb6;
+  --color-neutral-400: #7b9691;
+  --color-neutral-500: #5b7873;
+  --color-neutral-600: #43605c;
+  --color-neutral-700: #2e4745;
+  --color-neutral-800: #1c3130;
+  --color-neutral-900: #10211f;
+  --color-neutral-950: #071413;
+  --font-sans: "Barlow", ui-sans-serif, system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-display: "Barlow Condensed", "Barlow", Arial, sans-serif;
 
-  /* Openfront.io brand palette — see Openfront_Brand_Guidelines.pdf §4 */
-  --color-malibu-blue: #0084d1;
-  --color-aquarius: #3fa9f5;
+  /* OPENLINKD brand palette (names kept from upstream so existing classes work) */
+  --color-malibu-blue: #0a8f70;
+  --color-aquarius: #33d1ab;
   --color-dawn-blue: #cccccc;
   --color-bright-white: #ffffff;
-  --color-bright-blue: #1e90ff;
+  --color-bright-blue: #22c9a2;
 
   /* Openfront Masters sub-brand */
-  --color-cyber-yellow: #ffd700;
+  --color-cyber-yellow: #f2b632;
   --color-limestone: #999999;
 
   /* Background & decorative — not for standalone UI use */
-  --color-deep-navy: #0a1628;
-  --color-hex-cyan: #00c8ff;
+  --color-deep-navy: #07191b;
+  --color-hex-cyan: #2ee6c0;
   --color-frame-orange: #f97316;
 
   /* App-specific surface colors */
-  --color-surface: #0a1628;
+  --color-surface: #07191b;
 
-  --shadow-malibu-blue: 0 0 15px rgba(0, 132, 209, 0.2);
-  --shadow-malibu-blue-soft: 0 0 12px rgba(0, 132, 209, 0.2);
-  --shadow-malibu-blue-strong: 0 0 15px rgba(0, 132, 209, 0.3);
-  --shadow-malibu-blue-pill: 0 0 6px rgba(0, 132, 209, 0.35);
-  --shadow-malibu-blue-ring-sm: 0 0 0 4px rgba(0, 132, 209, 0.2);
-  --shadow-malibu-blue-ring-lg: 0 0 0 6px rgba(0, 132, 209, 0.3);
-  --shadow-lobby-card-hover: 0 0 0 2px #0084d1, 0 0 20px rgba(0, 132, 209, 0.5);
+  --shadow-malibu-blue: 0 0 15px rgba(10, 143, 112, 0.2);
+  --shadow-malibu-blue-soft: 0 0 12px rgba(10, 143, 112, 0.2);
+  --shadow-malibu-blue-strong: 0 0 15px rgba(10, 143, 112, 0.3);
+  --shadow-malibu-blue-pill: 0 0 6px rgba(10, 143, 112, 0.35);
+  --shadow-malibu-blue-ring-sm: 0 0 0 4px rgba(10, 143, 112, 0.2);
+  --shadow-malibu-blue-ring-lg: 0 0 0 6px rgba(10, 143, 112, 0.3);
+  --shadow-lobby-card-hover: 0 0 0 2px #0a8f70, 0 0 20px rgba(10, 143, 112, 0.5);
   --shadow-action-card-hover:
-    0 0 0 1px #0084d1, 0 0 12px rgba(0, 132, 209, 0.35);
+    0 0 0 1px #0a8f70, 0 0 12px rgba(10, 143, 112, 0.35);
 }
 
 /* Match the in-game HUD surface; opacity affects the surface, not the controls. */
@@ -311,7 +453,7 @@ body.page-open {
   flex-direction: column;
   align-items: center;
   justify-content: space-between;
-  background: rgba(30, 30, 30, 0.95);
+  background: rgba(10, 28, 28, 0.95);
   border: 2px solid rgba(255, 255, 255, 0.1);
   border-radius: 12px;
   cursor: pointer;
@@ -321,12 +463,12 @@ body.page-open {
 .option-card:hover:not(.disabled) {
   transform: translateY(-2px);
   border-color: rgba(255, 255, 255, 0.3);
-  background: rgba(40, 40, 40, 0.95);
+  background: rgba(16, 42, 41, 0.95);
 }
 
 .option-card.selected {
-  border-color: #4a9eff;
-  background: rgba(74, 158, 255, 0.1);
+  border-color: #33d1ab;
+  background: rgba(51, 209, 171, 0.1);
 }
 
 .option-card.disabled {
@@ -377,8 +519,8 @@ label.option-card:hover {
 }
 
 .option-card.selected .checkbox-icon {
-  border-color: #4a9eff;
-  background: #4a9eff;
+  border-color: #33d1ab;
+  background: #33d1ab;
 }
 
 .option-card.selected .checkbox-icon::after {
@@ -482,14 +624,14 @@ label.option-card:hover {
 #bots-count::-moz-range-progress,
 #private-lobby-bots-count::-moz-range-progress {
   height: 8px;
-  background-color: #0075ff;
+  background-color: #0a8f70;
 }
 
 #bots-count::-moz-range-thumb,
 #private-lobby-bots-count::-moz-range-thumb {
   height: 16px;
   width: 16px;
-  background: #0075ff;
+  background: #0a8f70;
   border: none;
   border-radius: 50%;
 }
@@ -500,7 +642,7 @@ label.option-card:hover {
   height: 8px;
   background: linear-gradient(
     to right,
-    #0075ff var(--progress, 0%),
+    #0a8f70 var(--progress, 0%),
     white var(--progress, 0%)
   );
 }
@@ -510,7 +652,7 @@ label.option-card:hover {
   -webkit-appearance: none;
   height: 16px;
   width: 16px;
-  background: #0075ff;
+  background: #0a8f70;
   border: none;
   border-radius: 50%;
   margin-top: -4px;
@@ -518,12 +660,12 @@ label.option-card:hover {
 
 .random-map {
   border: 2px solid rgba(255, 255, 255, 0.1);
-  background: rgba(30, 30, 30, 0.95);
+  background: rgba(10, 28, 28, 0.95);
 }
 
 .random-map.selected {
-  border: 2px solid #4a9eff;
-  background: rgba(74, 158, 255, 0.1);
+  border: 2px solid #33d1ab;
+  background: rgba(51, 209, 171, 0.1);
 }
 
 #helpModal table {
@@ -973,4 +1115,22 @@ unit-display .tutorial-highlight::after {
 .unit-display-more-start::before,
 .unit-display-more-end::after {
   opacity: 1;
+}
+
+/* OPENLINKD look: headings and menu buttons use Barlow Condensed (SIL OFL, self-hosted),
+   with a gold hairline and glow on the chrome. Only outside the game, so the HUD is unchanged. */
+@layer base {
+  body:not(.in-game) :is(h1, h2, h3, h4) {
+    font-family: var(--font-display);
+    letter-spacing: 0.02em;
+  }
+  body:not(.in-game) :is(button, [role="button"]) {
+    font-family: var(--font-display);
+    font-weight: 600;
+    letter-spacing: 0.04em;
+  }
+  body:not(.in-game) :is(desktop-nav-bar, mobile-nav-bar) :is(a, button, [role="tab"]) {
+    font-family: var(--font-display);
+    letter-spacing: 0.06em;
+  }
 }

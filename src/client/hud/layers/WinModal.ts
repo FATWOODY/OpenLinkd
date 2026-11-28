@@ -445,7 +445,7 @@ export class WinModal extends LitElement implements Controller {
       .win-action-main {
         background: linear-gradient(
           to top,
-          rgba(0, 132, 209, 0.95) 0%,
+          rgba(10, 143, 112, 0.95) 0%,
           rgba(0, 101, 170, 0.8) 100%
         );
         border-color: rgba(63, 169, 245, 0.55);

@@ -48,3 +48,11 @@ Textures from ambientCG.com, licensed CC0 1.0.
 | skins/gilded_plate.webp | Metal034 | ambientCG (Lennart Demes) | https://ambientcg.com/view?id=Metal034 | CC0 1.0 |
 | skins/overgrowth.webp | Moss002 | ambientCG (Lennart Demes) | https://ambientcg.com/view?id=Moss002 | CC0 1.0 |
 | skins/badlands.webp | Ground054 | ambientCG (Lennart Demes) | https://ambientcg.com/view?id=Ground054 | CC0 1.0 |
+
+## OPENLINKD theme (2026-11-27)
+
+| Asset | Source | License |
+|---|---|---|
+| resources/images/background.webp (menu background: contour lines and link network) | Original generative artwork, brand/gen_theme_bg.py | Original to this fork (CC0) |
+| OpenlinkdLogo / Mark / Favicon / KeyArt / 512 icons (white and gold) | Original, brand/gen_assets.py, lettering drawn from Barlow Condensed ExtraBold | Original to this fork; font is SIL OFL 1.1 |
+| src/client/fonts/Barlow-*.woff, BarlowCondensed-*.woff (Latin subset, self-hosted) | Barlow, Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow) | SIL Open Font License 1.1 (src/client/fonts/OFL.txt) |

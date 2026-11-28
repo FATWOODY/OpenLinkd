@@ -123,3 +123,11 @@ Michael approved (Brevo reuse; Supporter $4.99/month, 300 Pu, verified badge, Su
 
 ## 2026-11-27 7:40 PM CT
 - Footer copyright changed from "OpenFront and Contributors" to "© 2026 OPENLINKD" in all languages. AGPL attribution line kept.
+
+## 2026-11-27 8:00 PM CT (OPENLINKD theme)
+- New visual identity so the site no longer looks like OpenFront. Palette: lagoon teal (primary #0a8f70, light #33d1ab), gold accent (#f2b632), deep green ink surfaces (#07191b). Done centrally in src/client/styles.css: the Tailwind blue/sky/cyan/indigo ramps are remapped to teal and gray/slate/zinc/neutral to green tinted ink, brand variables (malibu-blue etc., names kept so classes still work) re-valued, hardcoded blues/navies replaced in a few components.
+- New menu background (resources/images/background.webp, generator brand/gen_theme_bg.py), no hex grid or world map. Logo, favicon, key art and icons regenerated in white and gold (brand/gen_assets.py).
+- Fonts: Barlow (body) and Barlow Condensed (headings, buttons, nav), SIL OFL, self-hosted in src/client/fonts with OFL.txt. Credits in ASSET_CREDITS.md.
+- Not changed: gameplay, map rendering, AGPL "Based on OpenFront" line and Source link, halloween.css.
+- Rollback: docker tag openfront-app:backup-pre-theme-20261127 openfront-app:local && cd /opt/stacks/openfront && docker compose -f compose.yaml -f compose.shop.yaml up -d openfront
+- Note: the footer copyright image from 739e4e3b4 was deployed at 7:50 PM CT (a stuck watcher that never fired was killed first).
