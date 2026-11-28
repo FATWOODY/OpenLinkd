@@ -224,3 +224,32 @@ Deployed 10:59 PM CT (d9acf8ccd), redeployed 11:21 PM CT (0c392ada6, guest suffi
   openlinkd-shop:backup-pre-stats-20261127 openlinkd-shop:local`, set GIT_COMMIT in .env back to
   56a1ac787, then `docker compose -f compose.yaml -f compose.shop.yaml up -d`. The new tables are ignored by
   the old shop-api; restoring the DB copy is optional (it would drop accounts and stats made after 10:59 PM CT).
+
+## 2026-11-28
+
+- 9:00 to 9:45 AM CT: Store audit (every catalog item bought with test Plutonium on OL_StatsTest, ownership checked
+  in /users/@me, items equipped through the Inventory UI, real games joined). Result: all 117 single cosmetics
+  (72 pattern x palette variants, 12 flags, 8 crowns, 6 skins, 19 effects) and all 5 bundle packs were bought,
+  charged the listed price and granted. Skin, flag, crown and 7 effect slots were accepted by the game server
+  (validated cosmetics came back on the player). /payments/paypal/order returns a live PayPal order for all 5
+  Plutonium packs and the custom amount with the right Pu and USD (nothing was paid).
+- Bug fixed: the Ember Lord pack granted `pattern:dragon_banner:ol_ember` and Neon Nights granted
+  `pattern:circuit:ol_neon`, but those patterns did not list those palettes, so the client had no tile for them
+  and buyers owned a pattern they could never see or equip. Both patterns now list the palette (dragon_banner 3
+  palettes, circuit 4, so they are also sold singly in those colours at the pattern price). Existing owners need
+  no migration, the flare was already granted. `scripts/openlinkd/gen_cosmetics.py` now adds a pack's palette to
+  its pattern, and the new `shop-api/test/catalog.test.js` fails if a pack item is missing or names a palette the
+  pattern does not offer. Shop tests 14/14. Commit e09932f20.
+- Deployed about 9:27 AM CT with `docker compose -f compose.yaml -f compose.shop.yaml build` then `up -d`;
+  GIT_COMMIT set to e09932f20. Verified: site 200, /commit.txt matches, live catalog shows the new palettes,
+  Circuit shows 4 swatches, and `pattern:circuit:ol_neon` equips and joins a game.
+- Backups: images `openfront-app:backup-pre-storefix-20261128` and `openlinkd-shop:backup-pre-storefix-20261128`.
+  Rollback: tag them back to `:local`, set GIT_COMMIT to 0fb999815, then `up -d`.
+- Test data: OL_StatsTest got 45,000 test Plutonium (ledger ref `testaudit:grant:20261128`) and a temporary fake
+  Supporter row (no PayPal) to check the Supporter perks (bare verified name, `verified` badge on the player, the
+  Supporter Sigil accepted in a game). All of it, 119 flares and 97 ledger rows, was removed; the account is back
+  to 0 Plutonium and no items. No real account was touched. 8 unapproved PayPal orders from the create-order
+  checks remain in `orders` as CREATED (unpayable by anyone but the test account, they expire at PayPal).
+- PayPal live check from the shop container (read only): plan P-7R7072762D053335ENMFC3KQ is ACTIVE at USD 4.99 per
+  month, and the webhook points at /api-shop/payments/paypal/webhook with the order, capture, refund and
+  subscription events the shop handles.
