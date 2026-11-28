@@ -350,3 +350,9 @@ Deployed 10:59 PM CT (d9acf8ccd), redeployed 11:21 PM CT (0c392ada6, guest suffi
   spectates, and trimmed to the cap at start if players left. Not offered in ranked, matchmade, Humans vs Nations,
   or Duos/Trios/Quads lobbies.
 - Tests: tests/server/TeamPick.test.ts (5).
+- OPE-16 verified live (commit 3861ddc1e): host (desktop, OL_StatsTest) and join (iPhone-size, OL_RankTest) both saw the
+  picker, counts update live, tap again returns to Auto, both picked Blue and both landed on Blue in the started game.
+  Screenshots on the box: /workspace/openlinkd/teams/shots.
+- OPE-15 re-checked on the live build (contains 5fc38b3aa and c313ae69a): desktop double click expands, attacks an
+  enemy and upgrades a city twice; phone double tap on land attacks the neighbouring enemy and the second tap on the
+  radial menu is caught as the double tap. Phone upgrade by double tap not re-verified (city build by script is flaky).
