@@ -901,7 +901,7 @@ describe("<prestige-flow>", () => {
       [...row.querySelectorAll("[data-share]")].map((b) =>
         b.getAttribute("data-share"),
       ),
-    ).toEqual(["copy", "x", "discord"]);
+    ).toEqual(["copy"]);
   });
 
   it("keeps clicks on the share row from the ceremony", async () => {
@@ -911,7 +911,6 @@ describe("<prestige-flow>", () => {
     const reached = vi.fn();
     ceremony.addEventListener("click", reached);
     const openSpy = vi.spyOn(window, "open").mockImplementation(() => null);
-    q('[data-prestige-share] [data-share="x"]')!.click();
     q('[data-prestige-share] [data-share="copy"]')!.click();
     shareRow()!.click();
     await settle();

@@ -9,7 +9,7 @@
     "close": "Затвори"
   },
   "main": {
-    "title": "OpenFront (АЛФА)",
+    "title": "OPENLINKD",
     "join_discord": "Приклучи се на Discord!",
     "login_discord": "Најави се со Discord",
     "checking_login": "Проверка на најава...",
@@ -461,8 +461,8 @@
     "not_enough_money": "Нема доволно пари"
   },
   "win_modal": {
-    "support_openfront": "Поддржи го OpenFront!",
-    "territory_pattern": "Купи шаблон за територија за да го поддржиш OpenFront!",
+    "support_openfront": "Поддржи го OPENLINKD!",
+    "territory_pattern": "Купи шаблон за територија за да го поддржиш OPENLINKD!",
     "died": "Умре",
     "your_team": "Твојот тим победи!",
     "other_team": "Тимот {team} победи!",
@@ -575,7 +575,6 @@
   "error_modal": {
     "crashed": "Играта крашна!",
     "connection_error": "Грешка во врската!",
-    "paste_discord": "Внеси го следново во твојот извештај за багови на Discord:",
     "copy_clipboard": "Копирај",
     "copied": "Копирано!",
     "failed_copy": "Копирањето не успеа",
@@ -618,8 +617,8 @@
       "cursor": "Курсор",
       "hand": "Рака",
       "radiation": "Зрачење",
-      "openfront_qr": "OpenFront.io QR код",
-      "openfront": "OpenFront",
+      "openfront_qr": "OPENLINKD QR код",
+      "openfront": "OPENLINKD",
       "t_rex": "Т-Рекс",
       "embelem": "Амблем",
       "contributor": "Придонесувач",

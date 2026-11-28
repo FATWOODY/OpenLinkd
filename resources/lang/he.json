@@ -9,7 +9,7 @@
     "close": "סגור"
   },
   "main": {
-    "title": "OpenFront (ALPHA)",
+    "title": "OPENLINKD",
     "join_discord": "הצטרף לשרת הדיסקורד!",
     "login_discord": "התחבר עם דיסקורד",
     "checking_login": "בודק התחברות...",
@@ -488,7 +488,6 @@
   "error_modal": {
     "crashed": "המשחק קרס!",
     "connection_error": "שגיאת חיבור!",
-    "paste_discord": "בבקשה הדבק את החלק הזה בדיווח הבאג בדיסקורד:",
     "copy_clipboard": "העתק ל-clipboard",
     "copied": "הועתק!",
     "failed_copy": "ההעתקה נכשלה",
@@ -531,8 +530,8 @@
       "cursor": "סמן",
       "hand": "יד",
       "radiation": "קרינה",
-      "openfront_qr": "קוד QR של OpenFront.io",
-      "openfront": "OpenFront",
+      "openfront_qr": "קוד QR של OPENLINKD",
+      "openfront": "OPENLINKD",
       "t_rex": "טי-רקס",
       "embelem": "סמל",
       "grogu_head": "ראש גרוגו",

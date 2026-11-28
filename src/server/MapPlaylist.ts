@@ -35,7 +35,9 @@ const CROWDED_PLAYER_COUNT = 125;
 // lobbies on offer at any moment are never all locked. Must stay coprime with
 // the 3-type ffa/team/special scheduling cycle (MasterLobbyService), or the
 // trusted slot aliases onto a single game type.
-const TRUSTED_PUBLIC_EVERY = 7;
+// OPENLINKD: 0 disables trusted-only public lobbies (no trust tier exists on
+// this self-hosted deployment, so those lobbies would be unjoinable).
+const TRUSTED_PUBLIC_EVERY = 0;
 
 // Trusted-only lobbies draw from a much smaller pool of eligible accounts, so
 // cap them well below the open-lobby sizes to keep them filling and starting.
@@ -163,7 +165,8 @@ export class MapPlaylist {
 
   public async gameConfig(type: ScheduledPublicGameType): Promise<GameConfig> {
     this.scheduled++;
-    const trusted = this.scheduled % TRUSTED_PUBLIC_EVERY === 0;
+    const trusted =
+      TRUSTED_PUBLIC_EVERY > 0 && this.scheduled % TRUSTED_PUBLIC_EVERY === 0;
     const config = await this.rollConfig(type, trusted);
     if (trusted) {
       config.trusted = true;

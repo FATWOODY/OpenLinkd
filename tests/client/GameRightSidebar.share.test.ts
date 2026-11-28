@@ -11,7 +11,6 @@ const showToastMock = vi.hoisted(() => vi.fn());
 const gamePortalMock = vi.hoisted(() => ({
   gameplayStop: vi.fn(),
   gameplayStart: vi.fn(),
-  requestMidgameAd: vi.fn(),
   isInstantMultiplayer: vi.fn(async () => false),
   isOnGamePortal: vi.fn(() => false),
   name: vi.fn(() => "crazygames" as any),

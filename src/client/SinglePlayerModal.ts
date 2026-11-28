@@ -81,16 +81,6 @@ import { terrainMapFileLoader } from "./TerrainMapFileLoader";
 export const START_PREPARE_DEADLINE_MS = 15_000;
 
 /**
- * Ceiling on the portal midgame ad, deliberately far above
- * START_PREPARE_DEADLINE_MS: an ad creative routinely runs 15-30s and it has
- * to gate the start, because dispatching behind one puts gameplay — spawn
- * selection included — under a still-visible overlay. This exists only for an
- * SDK that never calls adFinished or adError at all. Off a portal,
- * requestMidgameAd() resolves immediately and none of this is reached.
- */
-export const MIDGAME_AD_DEADLINE_MS = 60_000;
-
-/**
  * `work`, or `onDeadline()` if it has not settled within `ms`. The timer is
  * always cleared, so the fast path costs nothing.
  */
@@ -1261,32 +1251,6 @@ export class SinglePlayerModal extends BaseModal {
     return prepared;
   }
 
-  /**
-   * The portal midgame ad, on a bound of its own.
-   *
-   * Separate from resolveNameAndCosmetics because an ad is not the same kind
-   * of wait. It is the player watching something, legitimately for longer than
-   * START_PREPARE_DEADLINE_MS — racing it there cut real creatives short and
-   * dropped the player into spawn selection underneath a live overlay. So the
-   * ad gates the start, the button staying busy while it plays is correct
-   * rather than a hang, and MIDGAME_AD_DEADLINE_MS is sized only to catch an
-   * SDK that has stopped answering (requestMidgameAd resolves solely from its
-   * adFinished/adError callbacks).
-   *
-   * Only ever called for a start that is still live — an ad shown for a game
-   * that will not start is worse than no ad. Off a portal this resolves
-   * immediately.
-   */
-  private awaitMidgameAd(): Promise<void> {
-    return withDeadline(
-      gamePortal.requestMidgameAd(),
-      MIDGAME_AD_DEADLINE_MS,
-      () => {
-        console.warn("Midgame ad never signalled completion; starting anyway");
-      },
-    );
-  }
-
   private async startGame() {
     // A second click while the first is still resolving would dispatch a
     // second join-lobby for a different gameID.
@@ -1510,14 +1474,10 @@ export class SinglePlayerModal extends BaseModal {
       // reopened and started again. The live attempt owns the start; this one
       // would otherwise race it into join-lobby with stale settings.
       //
-      // A start has exactly two side effects that leave this component, and
-      // BOTH must sit behind this check. Anything added here that escapes the
-      // component needs the same gate:
-      //   1. awaitMidgameAd() — shows the player a real ad, so an abandoned
-      //      attempt reaching it advertises a game that never starts, and a
-      //      reopened modal can put a second request in flight beside it.
-      //   2. the join-lobby dispatch — and everything downstream of it,
-      //      including Main's gameplayStart() and incrementGamesPlayed().
+      // The join-lobby dispatch — and everything downstream of it, including
+      // Main's gameplayStart() and incrementGamesPlayed() — must sit behind
+      // this check. Anything added here that escapes the component needs the
+      // same gate.
       // resolveNameAndCosmetics() above is deliberately NOT gated: its only
       // writes are validating stored cosmetic selections against the catalog
       // and profile, which happens on any cosmetics resolution (menu
@@ -1528,11 +1488,6 @@ export class SinglePlayerModal extends BaseModal {
       const detail = await build(prepared, usernameInput);
 
       // Building can wait on the network (a saved game's download).
-      if (attempt !== this.startAttempt) return;
-
-      await this.awaitMidgameAd();
-
-      // The ad is long enough that the modal can be closed while it runs.
       if (attempt !== this.startAttempt) return;
 
       this.dispatchEvent(

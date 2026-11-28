@@ -9,7 +9,7 @@
     "close": "Zavrieť"
   },
   "main": {
-    "title": "OpenFront (ALFA)",
+    "title": "OPENLINKD",
     "join_discord": "Pridaj sa do Discordu!",
     "login_discord": "Prihlás sa cez Discord",
     "checking_login": "Kontrolujem prihlásenie...",
@@ -537,7 +537,6 @@
   "error_modal": {
     "crashed": "Hra sa pokazila!",
     "connection_error": "Chyba pripojenia!",
-    "paste_discord": "Prosím, prilep nasledujúci obsah v tvojom hlásení chyby v Discorde:",
     "copy_clipboard": "Kopírovať do schránky",
     "copied": "Skopírované!",
     "failed_copy": "Nepodarilo sa skopírovať",
@@ -580,8 +579,8 @@
       "cursor": "Kurzor",
       "hand": "Ruka",
       "radiation": "Radiácia",
-      "openfront_qr": "QR kód OpenFront.io",
-      "openfront": "OpenFront",
+      "openfront_qr": "QR kód OPENLINKD",
+      "openfront": "OPENLINKD",
       "t_rex": "T-rex",
       "embelem": "Odznak",
       "contributor": "Prispievateľ",

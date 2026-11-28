@@ -1,8 +1,4 @@
-import type {
-  NewsItem,
-  StorePlacement,
-  StreamsFeed,
-} from "@openfront/shared/ApiSchemas";
+import type { NewsItem, StorePlacement } from "@openfront/shared/ApiSchemas";
 import {
   ClaimAllRewardsResponse,
   ClaimAllRewardsResponseSchema,
@@ -47,7 +43,6 @@ import {
   RankedLeaderboardResponseSchema,
   SteamFinalizeResponseSchema,
   SteamOrderResolution,
-  StreamsFeedSchema,
   TribeLeaderboardResponse,
   TribeLeaderboardResponseSchema,
   TribeStatsResponse,
@@ -62,7 +57,6 @@ import {
   GameInfo,
 } from "@openfront/shared/WireSchemas";
 import newsItemsFallback from "resources/news.json";
-import streamsFallback from "resources/streams.json";
 import { z } from "zod";
 import { getApiBase, getAudience } from "./ApiBase";
 import {
@@ -2677,13 +2671,4 @@ async function getServedConfig<T>(
     console.warn(`${name}: request failed, using fallback`, err);
     return schema.parse(fallback);
   }
-}
-
-// The single verified-live feed behind both homepage streaming features (API-hosted JSON
-// + bundled fallback). Every entry has already been confirmed live server-side, so
-// callers render what this returns without probing Twitch or YouTube themselves.
-//
-// Fails closed: any error, non-200, or legacy payload lands on the bundled empty feed.
-export async function getStreams(): Promise<StreamsFeed> {
-  return getServedConfig("streams.json", StreamsFeedSchema, streamsFallback);
 }

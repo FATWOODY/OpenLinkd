@@ -9,7 +9,7 @@
     "close": "Fechar"
   },
   "main": {
-    "title": "OpenFront (ALPHA)",
+    "title": "OPENLINKD",
     "join_discord": "Junte-se no Discord!",
     "login_discord": "Inicie a sessão com Discord",
     "checking_login": "A verificar a sessão...",
@@ -537,7 +537,6 @@
   "error_modal": {
     "crashed": "O jogo parou de funcionar!",
     "connection_error": "Erro de conexão!",
-    "paste_discord": "Por favor, cole o seguinte no seu relatório de bug no Discord:",
     "copy_clipboard": "Copiar para área de transferência",
     "copied": "Copiado!",
     "failed_copy": "Falha ao copiar",
@@ -580,8 +579,8 @@
       "cursor": "Cursor",
       "hand": "Mãos",
       "radiation": "Radiação",
-      "openfront_qr": "OpenFront.io Código QR",
-      "openfront": "OpenFront",
+      "openfront_qr": "OPENLINKD Código QR",
+      "openfront": "OPENLINKD",
       "t_rex": "T-Rex",
       "embelem": "Emblema",
       "contributor": "Contribuidor",

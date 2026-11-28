@@ -157,8 +157,6 @@ export class ViverseSDK {
     return null;
   }
 
-  async requestMidgameAd(): Promise<void> {}
-
   // The request carries no secret, so any target origin will do; the reply
   // carries the token, so only the wrapper's is accepted.
   private requestToken(): Promise<WrapperReply | null> {

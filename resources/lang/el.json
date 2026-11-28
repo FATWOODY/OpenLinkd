@@ -20,7 +20,7 @@
     "none": "Τίποτα"
   },
   "main": {
-    "title": "OpenFront (ALPHA)",
+    "title": "OPENLINKD",
     "join_discord": "Βρες μας στο Discord!",
     "login_discord": "Σύνδεση με Discord",
     "checking_login": "Έλεγχος σύνδεσης...",
@@ -502,7 +502,7 @@
     "not_enough_money": "Όχι αρκετά χρήματα"
   },
   "win_modal": {
-    "support_openfront": "Υποστήριξε το OpenFront!",
+    "support_openfront": "Υποστήριξε το OPENLINKD!",
     "territory_pattern": "Αγόρασε ένα σχέδιο εδάφους για να αφαιρέσεις τις διαφημίσεις!",
     "died": "Πέθανες",
     "your_team": "Η ομάδα σου κέρδισε!",
@@ -651,7 +651,6 @@
   "error_modal": {
     "crashed": "Βλάβη παιχνιδιού!",
     "connection_error": "Σφάλμα σύνδεσης!",
-    "paste_discord": "Παρακαλώ επικόλλησε τα παρακάτω στην αναφορά σφάλματος στο Discord:",
     "copy_clipboard": "Αντιγραφή στο πρόχειρο",
     "copied": "Αντιγράφτηκε!",
     "failed_copy": "Αποτυχία αντιγραφής",

@@ -1,4 +1,3 @@
-import { Howler } from "howler";
 import type { PortalUser } from "../GamePortal";
 import { connectPokiBridge, isPokiBridged } from "./PokiBridge";
 
@@ -331,22 +330,6 @@ export class PokiSDK {
       return null;
     }
     return this.sdk!.getURLParam("gameId") || null;
-  }
-
-  // Poki decides whether an ad actually plays, and requires gameplay stopped
-  // and audio muted for its duration.
-  async requestMidgameAd(): Promise<void> {
-    if (!this.isReady()) {
-      return;
-    }
-    await this.gameplayStop();
-    try {
-      await this.sdk!.commercialBreak(() => Howler.mute(true));
-    } catch (error) {
-      console.warn("Poki commercial break failed:", error);
-    } finally {
-      Howler.mute(false);
-    }
   }
 }
 

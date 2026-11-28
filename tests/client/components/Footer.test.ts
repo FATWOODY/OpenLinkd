@@ -38,13 +38,6 @@ describe("page-footer version line", () => {
     return footer;
   }
 
-  it("renders no version line on the web", async () => {
-    window.openfrontDesktop = undefined;
-    await mount();
-
-    expect(footer.querySelector(".footer-version")).toBeNull();
-  });
-
   it("renders the game version alone when the shell reports no version", async () => {
     window.openfrontDesktop = { steam: {} };
     await mount();

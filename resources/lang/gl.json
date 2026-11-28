@@ -9,7 +9,7 @@
     "close": "Pechar"
   },
   "main": {
-    "title": "OpenFront (ALFA)",
+    "title": "OPENLINKD",
     "join_discord": "Únete ó Discord!",
     "login_discord": "Iniciar sesión con Discord",
     "checking_login": "Comprobando a sesión...",
@@ -537,7 +537,6 @@
   "error_modal": {
     "crashed": "O xogo caeu!",
     "connection_error": "Erro de conexión!",
-    "paste_discord": "Por favor, pega o seguinte no teu informe do erro en Discord:",
     "copy_clipboard": "Copiar ó portapapeis",
     "copied": "Copiado!",
     "failed_copy": "Erro ó copiar",
@@ -580,8 +579,8 @@
       "cursor": "Cursor",
       "hand": "Man",
       "radiation": "Radiación",
-      "openfront_qr": "Código QR de OpenFront.io",
-      "openfront": "OpenFront",
+      "openfront_qr": "Código QR de OPENLINKD",
+      "openfront": "OPENLINKD",
       "t_rex": "Tiranosauro",
       "embelem": "Emblema",
       "contributor": "Contribuidor",

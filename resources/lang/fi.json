@@ -9,7 +9,7 @@
     "close": "Sulje"
   },
   "main": {
-    "title": "OpenFront (ALPHA)",
+    "title": "OPENLINKD",
     "join_discord": "Liity Discordiin!",
     "login_discord": "Kirjaudu sisään Discordilla",
     "checking_login": "Tarkistetaan sisäänkirjautumista...",
@@ -461,8 +461,8 @@
     "not_enough_money": "Ei tarpeeksi rahaa"
   },
   "win_modal": {
-    "support_openfront": "Tue OpenFrontia!",
-    "territory_pattern": "Osta aluekuvio tukeaksesi OpenFrontia!",
+    "support_openfront": "Tue OPENLINKDia!",
+    "territory_pattern": "Osta aluekuvio tukeaksesi OPENLINKDia!",
     "died": "Sinä kuolit",
     "your_team": "Joukkueesi voitti!",
     "other_team": "{team} joukkue on voittanut!",
@@ -575,7 +575,6 @@
   "error_modal": {
     "crashed": "Peli kaatui!",
     "connection_error": "Yhteysongelma!",
-    "paste_discord": "Ole hyvä ja liitä seuraava vikailmoitukseesi Discordissa:",
     "copy_clipboard": "Kopioi leikepöydälle",
     "copied": "Kopioitu!",
     "failed_copy": "Kopiointi epäonnistui",
@@ -618,8 +617,8 @@
       "cursor": "Kursori",
       "hand": "Käsi",
       "radiation": "Säteily",
-      "openfront_qr": "OpenFront.io:n QR-koodi",
-      "openfront": "OpenFront",
+      "openfront_qr": "OPENLINKD:n QR-koodi",
+      "openfront": "OPENLINKD",
       "t_rex": "T-Rex",
       "embelem": "Tunnus",
       "contributor": "Avustaja",

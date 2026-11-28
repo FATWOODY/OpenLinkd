@@ -1,4 +1,3 @@
-import { Howler } from "howler";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PokiSDK } from "../../../src/client/poki/PokiSDK";
 
@@ -218,27 +217,6 @@ describe("PokiSDK", () => {
       expect(poki.gameplayStop).toHaveBeenCalledOnce();
     });
 
-    it("stops gameplay and mutes audio for a commercial break", async () => {
-      const mute = vi.spyOn(Howler, "mute");
-      poki.commercialBreak = vi.fn(async (onStart?: () => void) => {
-        onStart?.();
-        expect(mute).toHaveBeenLastCalledWith(true);
-      });
-      await sdk.gameplayStart();
-      await sdk.requestMidgameAd();
-      expect(poki.gameplayStop).toHaveBeenCalledOnce();
-      expect(mute).toHaveBeenLastCalledWith(false);
-    });
-
-    it("unmutes even when the commercial break fails", async () => {
-      const mute = vi.spyOn(Howler, "mute");
-      poki.commercialBreak = vi.fn(async () => {
-        throw new Error("ad error");
-      });
-      await sdk.requestMidgameAd();
-      expect(mute).toHaveBeenLastCalledWith(false);
-    });
-
     it("reads the invite game id from the Poki URL param", async () => {
       expect(await sdk.getInviteGameId()).toBeNull();
       poki.getURLParam = vi.fn(() => "abcd1234");
@@ -456,21 +434,6 @@ describe("PokiSDK", () => {
       expect(await sdk.getInviteGameId()).toBe("ab12");
     });
 
-    it("mutes only once the wrapper's ad starts, and unmutes after", async () => {
-      const mute = vi.spyOn(Howler, "mute");
-      let started = () => {};
-      poki.commercialBreak = vi.fn(async (onStart) => {
-        expect(mute).not.toHaveBeenCalled();
-        onStart?.();
-        await new Promise<void>((resolve) => (started = resolve));
-      });
-      const ad = sdk.requestMidgameAd();
-      await vi.waitFor(() => expect(mute).toHaveBeenCalledWith(true));
-      started();
-      await ad;
-      expect(mute).toHaveBeenLastCalledWith(false);
-    });
-
     // A fresh module, so only sessionStorage carries the flag, as on a reload.
     async function reload(): Promise<PokiSDK> {
       vi.resetModules();
@@ -514,6 +477,5 @@ describe("PokiSDK", () => {
     expect(await sdk.getUserToken()).toBeNull();
     expect(await sdk.getInviteGameId()).toBeNull();
     expect(await sdk.isInstantMultiplayer()).toBe(false);
-    await sdk.requestMidgameAd();
   });
 });
