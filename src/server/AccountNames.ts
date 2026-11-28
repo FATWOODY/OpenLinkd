@@ -3,10 +3,12 @@ import { ServerEnv } from "./ServerEnv";
 // OPENLINKD: account usernames are unique (case-insensitive) in shop-api.
 // A signed-in player always plays under theirs (Worker.ts takes it from the
 // /users/@me answer for the verified JWT). A guest may not wear one: a guest
-// join whose name is a registered username gets " (guest)" appended. Account
-// names are [A-Za-z0-9_] only, so the suffixed name can never be one.
+// join whose name is a registered username gets " guest" appended. Account
+// names are [A-Za-z0-9_] only, so a name with a space can never be one, and
+// the suffix stays inside the wire charset (JoinUsernameSchema / UsernameSchema)
+// so every client can still parse the lobby and game updates that carry it.
 
-const GUEST_SUFFIX = " (guest)";
+const GUEST_SUFFIX = " guest";
 const MAX_LEN = 20;
 
 export function guestVariant(name: string): string {
