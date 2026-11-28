@@ -267,7 +267,12 @@ def bundle(name, disp, desc, rar, items):
     out = []
     for t, n, *pal in items:
         it = {"type": t, "name": n}
-        if pal: it["colorPalette"] = pal[0]
+        if pal:
+            it["colorPalette"] = pal[0]
+            # A pack must grant a palette the pattern actually offers, or the
+            # client has no tile for the flare and the buyer can never equip it.
+            if t == "pattern" and not any(x["name"] == pal[0] for x in patterns[n]["colorPalettes"]):
+                patterns[n]["colorPalettes"].append({"name": pal[0], "isArchived": False})
         out.append(it)
     return name, {"name": name, "displayName": disp, "description": desc, "priceHard": price, "rarity": rar, "items": out}, total
 packs = {}
