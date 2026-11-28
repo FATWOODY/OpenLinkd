@@ -356,3 +356,26 @@ Deployed 10:59 PM CT (d9acf8ccd), redeployed 11:21 PM CT (0c392ada6, guest suffi
 - OPE-15 re-checked on the live build (contains 5fc38b3aa and c313ae69a): desktop double click expands, attacks an
   enemy and upgrades a city twice; phone double tap on land attacks the neighbouring enemy and the second tap on the
   radial menu is caught as the double tap. Phone upgrade by double tap not re-verified (city build by script is flaky).
+
+## 2026-11-28 OPE-18 player classes
+- Five classes, picked on the play page before each match (class is part of the join; the server keeps it only if
+  the account owns it, otherwise Commander). Nations, tribes and bots always play Commander.
+  - Commander: no bonuses, no weaknesses.
+  - Tycoon: +25% gold (passive, trade, trains), Markets (+3 gold per tick per City level), trade ships also sail
+    between your own ports; army 90%.
+  - Warlord: land attacks and expansion lose 10% fewer troops and run 10% faster, Barracks (+3% troop growth per
+    Defense Post, up to +30%), Trophy Hall (conquest gold x1.5 plus a troop bounty of 10% of max troops); gold 75%.
+  - Admiral: 6 transport boats instead of 3, boats 50% faster, warships half price with 1.5x health; land attacks
+    on players lose 5% more troops and are 5% slower (not when the attack started from a landing).
+  - Aviator: Airlift (radial action; 150k gold, up to 33% of troops, lands anywhere after 5 s, 60 s cooldown),
+    Aegis (SAMs half price, reload twice as fast), Stealth Missile (Atom Bombs hidden from the target until impact);
+    army 95%.
+- Ownership: Commander and the daily free class for everyone (guests too); Tycoon and Warlord free for every signed-in
+  account; Admiral and Aviator unlock in the shop for 400 Plutonium or 18000 Caps (flare class:<name>).
+- Daily free class rotates by UTC day: Warlord (2026-11-28), Admiral, Tycoon, Aviator, then repeats.
+- Ranked plays Commander for everyone (server strips the class at start).
+- Balance: tests/perf/fullgame/OpenlinkdClassSim.ts (CLASS_TUNE env overrides). Tune C adopted (Tycoon army 75% -> 90%,
+  Aviator 85% -> 95%, Admiral land penalty 15%/10% -> 5%/5%). AI does not use Airlift, domestic trade or extra boats,
+  so the sim understates Tycoon, Admiral and Aviator.
+- Also: HomeShoutbox no longer throws when window.matchMedia is missing (jsdom test).
+- Backups: images and DB `backup-pre-classes-20261128`.
