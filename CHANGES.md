@@ -253,3 +253,27 @@ Deployed 10:59 PM CT (d9acf8ccd), redeployed 11:21 PM CT (0c392ada6, guest suffi
 - PayPal live check from the shop container (read only): plan P-7R7072762D053335ENMFC3KQ is ACTIVE at USD 4.99 per
   month, and the webhook points at /api-shop/payments/paypal/webhook with the order, capture, refund and
   subscription events the shop handles.
+
+## 2026-11-28 (~9:49-10:00 AM CT) Google AdSense site verification, LIVE
+
+- Michael asked (9:44 AM CT) for the AdSense verification script and ads.txt. This reverses the earlier "remove all
+  ads" decision for the verification script only: no ad units, slots or auto-ads code were added.
+- `<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2143309892217993"
+  crossorigin="anonymous">` is in the `<head>` of: the app shell `index.html` (also served for every unknown path, so
+  it covers the SPA 404), `resources/public/privacy-policy.html`, `terms-of-service.html`, `press/index.html`, and
+  the two retired-wiki 410 responses in `nginx.conf` (now small HTML pages instead of plain text).
+- `/ads.txt` is served by nginx (`location = /ads.txt`, text/plain, 1 h cache) for openlinkd.com and
+  www.openlinkd.com: `google.com, pub-2143309892217993, DIRECT, f08c47fec0942fa0`.
+- CSP (still report-only) in `openlinkd-security-headers.conf` now allows pagead2.googlesyndication.com,
+  googleads.g.doubleclick.net, tpc.googlesyndication.com, adservice.google.com, www.google.com and
+  fundingchoicesmessages.google.com in script-src, connect-src and frame-src.
+- Legal pages (separate `legal-pages` stack, /opt/stacks/legal-pages, not in git): the 7 OPENLINKD pages under
+  html/openlinkd/ carry the same script, and nginx/default.conf gives /openlinkd/ its own (enforced) CSP that allows
+  the Google ad hosts. The root posts.openlinkd.com pages were not touched. Backup:
+  /opt/stacks/legal-pages-backup-pre-adsense-20261128.tgz. The box generator build_pages.py includes the tag too.
+- Commit 6327767e0. Backups: images `openfront-app:backup-pre-adsense-20261128`,
+  `openlinkd-shop:backup-pre-adsense-20261128`, DB copy /opt/stacks/openfront-backups/backup-pre-adsense-20261128.db.
+- Verified live: script inside `<head>` on /, an unknown path, /wiki/*, /index.php (410), the legal redirects, /press/,
+  www, and all 7 legal pages; /ads.txt and www/ads.txt 200 text/plain with the exact line, cf-cache-status DYNAMIC
+  (no stale Cloudflare 404); /commit.txt = 6327767e0.
+- Note: GIT_COMMIT is a build arg (baked into static/commit.txt), so it must be set in .env before the build.
