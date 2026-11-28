@@ -691,6 +691,13 @@ async function doRefreshJwt(): Promise<void> {
     }
     const json = await response.json();
     const { jwt, expiresIn } = json;
+    if (!jwt) {
+      // OPENLINKD: the shop API answers 200 with no jwt when there is no
+      // session, so a signed-out page load logs no failed request. Same
+      // outcome as the 401 above.
+      void logOut();
+      return;
+    }
     __expiresAt = Date.now() + expiresIn * 1000;
     console.log("Refresh succeeded");
     __jwt = jwt;

@@ -405,6 +405,8 @@ const ROOT_FILE_TYPES: Record<string, string> = {
   ".jpeg": "image/jpeg",
   ".webp": "image/webp",
   ".svg": "image/svg+xml",
+  ".ico": "image/x-icon",
+  ".xml": "application/xml; charset=utf-8",
   ".pdf": "application/pdf",
   ".zip": "application/zip",
 };

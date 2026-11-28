@@ -301,7 +301,9 @@ export async function createApp(cfg, deps = {}) {
   route("POST", "/auth/refresh", async (req, res) => {
     if (limited(res, `refresh:${clientIp(req)}`, 120, 60_000)) return;
     const s = sessionUser(req);
-    if (!s?.user) { cookie(res, "", 0); return json(res, 401, { error: "no_session" }); }
+    // 200 with no jwt: a signed-out visitor is normal, not an error (the
+    // client logs out on a missing jwt exactly as on a 401).
+    if (!s?.user) { if (readCookie(req)) cookie(res, "", 0); return json(res, 200, { jwt: null, reason: "no_session" }); }
     return json(res, 200, { jwt: await signAccessToken(keys, cfg, s.user), expiresIn: cfg.jwtTtlSec });
   });
   route("POST", "/auth/logout", async (req, res) => {

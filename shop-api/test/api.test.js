@@ -97,7 +97,7 @@ test("JWT works with JWKS and /users/@me matches expected shape", async () => {
     const rf = await t.call("POST", "/auth/refresh");
     assert.equal(rf.status, 200); assert.ok(rf.body.jwt);
     await t.call("POST", "/auth/logout");
-    assert.equal((await t.call("POST", "/auth/refresh")).status, 401);
+    { const r = await t.call("POST", "/auth/refresh"); assert.equal(r.status, 200); assert.equal(r.body.jwt, null); }
   } finally { t.srv.close(); }
 });
 
