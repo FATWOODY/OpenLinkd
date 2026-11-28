@@ -1,4 +1,5 @@
 import { GameMap, TileRef } from "@openfront/engine-api/game/GameMap";
+import { classModifiers } from "@openfront/engine-api/game/PlayerClasses";
 import {
   Cell,
   ColoredTeams,
@@ -1871,9 +1872,17 @@ export class GameImpl implements Game {
     const skipGoldTransfer =
       attacksSent === 0n && conquered.type() === PlayerType.Human;
     const gold = skipGoldTransfer ? 0n : conquered.gold();
-    const goldCaptured = skipGoldTransfer
+    // OPENLINKD Warlord Trophy Hall: +50% conquest gold (the bonus is
+    // minted, the loser still loses only the normal share).
+    const trophyPct = BigInt(
+      Math.round(
+        (classModifiers(conqueror.playerClass()).trophyGold - 1) * 100,
+      ),
+    );
+    const baseCaptured = skipGoldTransfer
       ? 0n
       : this._config.conquerGoldAmount(conquered);
+    const goldCaptured = baseCaptured + (baseCaptured * trophyPct) / 100n;
 
     if (skipGoldTransfer) {
       this.displayMessage(
@@ -1905,6 +1914,22 @@ export class GameImpl implements Game {
 
       // Record stats
       this.stats().goldWar(conqueror, conquered, goldCaptured);
+    }
+
+    // OPENLINKD Warlord Trophy Hall: eliminating a human or a nation also
+    // pays a troop bounty (a share of the Warlord's own max troops).
+    const trophyTroops = classModifiers(
+      conqueror.playerClass(),
+    ).trophyTroopShare;
+    if (
+      trophyTroops > 0 &&
+      (conquered.type() === PlayerType.Human ||
+        conquered.type() === PlayerType.Nation)
+    ) {
+      const max = this._config.maxTroops(conqueror);
+      const room = Math.max(0, max - conqueror.troops());
+      const bounty = Math.floor(Math.min(room, max * trophyTroops));
+      if (bounty > 0) conqueror.addTroops(bounty);
     }
 
     // OFM: per-kill log for standings (humans-only filtered in recordKill).

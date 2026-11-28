@@ -34,6 +34,7 @@ import {
   MapManifest,
   MapMetadata,
 } from "@openfront/engine-api/game/MapFiles";
+import { DEFAULT_PLAYER_CLASS } from "@openfront/engine-api/game/PlayerClasses";
 import { ClientID, GameStartInfo, Turn } from "@openfront/engine-api/Schemas";
 import { packUnitUpdates } from "@openfront/engine-lib/game/PackedUnitUpdates";
 import { loadTerrainMap } from "@openfront/engine-lib/game/TerrainMapLoader";
@@ -82,6 +83,8 @@ export async function createGameRunner(
       p.clanTag,
       p.friends ?? [],
       p.teamIndex ?? null,
+      null,
+      p.playerClass ?? DEFAULT_PLAYER_CLASS,
     );
   });
 

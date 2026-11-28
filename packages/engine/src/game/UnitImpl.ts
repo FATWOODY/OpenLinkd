@@ -14,6 +14,7 @@ import {
   GameUpdateType,
   UnitUpdate,
 } from "@openfront/engine-api/game/GameUpdates";
+import { classModifiers } from "@openfront/engine-api/game/PlayerClasses";
 import { maxHealthWithVeterancy } from "@openfront/engine-lib/game/Veterancy";
 import {
   snapshotType,
@@ -72,7 +73,12 @@ export class UnitImpl implements Unit {
     params: AllUnitParams = {},
   ) {
     this._lastTile = _tile;
-    this._health = toInt(this.mg.unitInfo(_type).maxHealth ?? 1);
+    this._health = toInt(
+      (this.mg.unitInfo(_type).maxHealth ?? 1) *
+        (_type === UnitType.Warship
+          ? classModifiers(_owner.playerClass()).warshipHealth
+          : 1),
+    );
     this._targetTile =
       "targetTile" in params ? (params.targetTile ?? undefined) : undefined;
     this._targetPlayer =
@@ -282,7 +288,12 @@ export class UnitImpl implements Unit {
   }
 
   maxHealth(): number {
-    const base = this.info().maxHealth ?? 1;
+    // OPENLINKD Admiral: tougher warships.
+    const base =
+      (this.info().maxHealth ?? 1) *
+      (this._type === UnitType.Warship
+        ? classModifiers(this._owner.playerClass()).warshipHealth
+        : 1);
     // veterancy() is 0 for non-warships, so this returns base for them.
     return maxHealthWithVeterancy(
       base,

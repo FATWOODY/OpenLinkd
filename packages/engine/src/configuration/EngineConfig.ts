@@ -9,6 +9,11 @@ import {
   Tick,
   UnitType,
 } from "@openfront/engine-api/game/GameTypes";
+import {
+  classModifiers,
+  type PlayerClass,
+  playerClassOf,
+} from "@openfront/engine-api/game/PlayerClasses";
 import { PlayerLike } from "@openfront/engine-api/game/ReadViews";
 import { TeamCountConfig } from "@openfront/engine-api/Schemas";
 import { NukeType } from "@openfront/engine-api/StatsSchemas";
@@ -25,7 +30,14 @@ import type { EngineUnitInfo, Game, Player, Unit } from "../game/Game";
 export interface AttackLogicInput {
   terrain: TerrainType;
   attackTroops: number;
-  attacker: { type: PlayerType; numTiles: number };
+  attacker: {
+    type: PlayerType;
+    numTiles: number;
+    /** OPENLINKD class (absent = Commander). */
+    playerClass?: PlayerClass;
+    /** The attack started from a boat landing or an airlift. */
+    fromLanding?: boolean;
+  };
   /** null when attacking terra nullius. */
   defender: {
     type: PlayerType;
@@ -347,9 +359,14 @@ export class EngineConfig extends Config {
   private unitCost(type: UnitType): EngineUnitInfo["cost"] {
     switch (type) {
       case UnitType.Warship:
-        return this.costWrapper(
-          (numUnits: number) => Math.min(1_000_000, (numUnits + 1) * 250_000),
-          UnitType.Warship,
+        // OPENLINKD Admiral: cheaper warships.
+        return this.classScaledCost(
+          this.costWrapper(
+            (numUnits: number) =>
+              Math.min(1_000_000, (numUnits + 1) * 250_000),
+            UnitType.Warship,
+          ),
+          (p) => classModifiers(playerClassOf(p)).warshipCost,
         );
       case UnitType.Port:
         return this.costWrapper(
@@ -379,9 +396,14 @@ export class EngineConfig extends Config {
           UnitType.DefensePost,
         );
       case UnitType.SAMLauncher:
-        return this.costWrapper(
-          (numUnits: number) => Math.min(3_000_000, (numUnits + 1) * 1_500_000),
-          UnitType.SAMLauncher,
+        // OPENLINKD Aviator Aegis: cheaper SAM Launchers.
+        return this.classScaledCost(
+          this.costWrapper(
+            (numUnits: number) =>
+              Math.min(3_000_000, (numUnits + 1) * 1_500_000),
+            UnitType.SAMLauncher,
+          ),
+          (p) => classModifiers(playerClassOf(p)).samCost,
         );
       case UnitType.City:
         return this.costWrapper(
@@ -406,6 +428,19 @@ export class EngineConfig extends Config {
     }
   }
 
+  private classScaledCost(
+    cost: (g: Game, p: Player, extraUnits?: number) => bigint,
+    scale: (p: Player) => number,
+  ): (g: Game, p: Player, extraUnits?: number) => bigint {
+    return (game: Game, player: Player, extraUnits: number = 0) => {
+      const base = cost(game, player, extraUnits);
+      const s = scale(player);
+      if (s === 1) return base;
+      // Gold costs are whole numbers well inside 2^53.
+      return BigInt(Math.floor(Number(base) * s));
+    };
+  }
+
   private hasInfiniteTroopsForInfo(playerInfo: PlayerInfo): boolean {
     if (this.infiniteTroops()) return true;
     return (
@@ -416,11 +451,13 @@ export class EngineConfig extends Config {
 
   private goldMultiplierFor(player: PlayerLike): number {
     const base = this.goldMultiplier();
+    // OPENLINKD class gold (Tycoon 1.25, Warlord 0.75).
+    const cls = classModifiers(playerClassOf(player)).gold;
     const hc = this._gameConfig.hostCheats;
     if (hc?.goldMultiplier && player.isLobbyCreator()) {
-      return hc.goldMultiplier;
+      return hc.goldMultiplier * cls;
     }
-    return base;
+    return base * cls;
   }
 
   public conquerGoldAmount(captured: PlayerLike): Gold {
@@ -505,11 +542,14 @@ export class EngineConfig extends Config {
   minDistanceBetweenPlayers(): number {
     return 30;
   }
-  boatMaxNumber(): number {
+  boatMaxNumber(player?: PlayerLike): number {
     if (this.isUnitDisabled(UnitType.TransportShip)) {
       return 0;
     }
-    return 3;
+    // OPENLINKD Admiral: twice the landing boats.
+    return player === undefined
+      ? 3
+      : classModifiers(playerClassOf(player)).boatMax;
   }
   numBots(): number {
     return this.bots();
@@ -542,17 +582,31 @@ export class EngineConfig extends Config {
       tileCost *= fallout;
     }
 
+    // OPENLINKD classes: Warlord attacks (and expansion) lose fewer troops
+    // and go faster; Admiral attacks on players are weaker unless they
+    // started from a landing.
+    const cls = classModifiers(attacker.playerClass);
+    let classLoss = cls.attackLoss;
+    let classSpeed = cls.attackSpeed;
+    if (defender !== null && attacker.fromLanding !== true) {
+      classLoss *= cls.landAttackLoss;
+      classSpeed *= cls.landAttackSpeed;
+    }
+
     if (defender === null) {
       const tickBudget = input.borderSize * 2;
       return {
-        attackerTroopLoss: mag / (attacker.type === PlayerType.Bot ? 10 : 5),
+        attackerTroopLoss:
+          (mag / (attacker.type === PlayerType.Bot ? 10 : 5)) * classLoss,
         defenderTroopLoss: 0,
         tickFraction:
           within(
             (TERRA_NULLIUS_COST_SCALE * tileCost) / attackTroops,
             TERRA_NULLIUS_MIN_COST,
             TERRA_NULLIUS_MAX_COST,
-          ) / tickBudget,
+          ) /
+          tickBudget /
+          classSpeed,
       };
     }
 
@@ -591,6 +645,7 @@ export class EngineConfig extends Config {
     // (packed land is expensive, spread-thin land is cheap).
     const troopRatio = defender.troops / attackTroops;
     const attackerTroopLoss =
+      classLoss *
       mag *
       traitorLossMod *
       within(troopRatio, CHEAPEST_TROOP_RATIO, 2) *
@@ -617,7 +672,8 @@ export class EngineConfig extends Config {
           largeAttackerSpeedBonus *
           largeDefenderBonus *
           traitorCostMod) /
-        input.borderSize,
+        input.borderSize /
+        classSpeed,
     };
   }
 
@@ -680,7 +736,15 @@ export class EngineConfig extends Config {
     } else {
       baseRate = 100n;
     }
-    return BigInt(Math.floor(Number(baseRate) * multiplier));
+    // OPENLINKD Tycoon Markets: flat gold per finished City level.
+    const market = classModifiers(playerClassOf(player)).marketGoldPerCityLevel;
+    let marketGold = 0;
+    if (market > 0) {
+      for (const c of player.units(UnitType.City)) {
+        if (!c.isUnderConstruction()) marketGold += c.level() * market;
+      }
+    }
+    return BigInt(Math.floor(Number(baseRate) * multiplier) + marketGold);
   }
 
   nukeSpeed(unitType: UnitType): number {

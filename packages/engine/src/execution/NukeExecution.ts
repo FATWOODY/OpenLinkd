@@ -1,4 +1,5 @@
 import { TileRef } from "@openfront/engine-api/game/GameMap";
+import { classModifiers } from "@openfront/engine-api/game/PlayerClasses";
 import {
   MessageType,
   Structures,
@@ -239,7 +240,11 @@ export class NukeExecution implements Execution {
         const target = this.mg.owner(this.dst);
         if (!target.isPlayer()) {
           // Ignore terra nullius
-        } else if (this.nukeType === UnitType.AtomBomb) {
+        } else if (
+          this.nukeType === UnitType.AtomBomb &&
+          // OPENLINKD Aviator Stealth Missile: no inbound warning.
+          !classModifiers(this.player.playerClass()).stealthNukes
+        ) {
           this.mg.displayIncomingUnit(
             this.nuke.id(),
             "events_display.atom_bomb_inbound",

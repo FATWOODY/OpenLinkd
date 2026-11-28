@@ -1,4 +1,5 @@
 import { UnitType } from "@openfront/engine-api/game/GameTypes";
+import { classModifiers } from "@openfront/engine-api/game/PlayerClasses";
 import { PseudoRandom } from "@openfront/engine-lib/PseudoRandom";
 import {
   zInt,
@@ -122,10 +123,21 @@ export class PortExecution implements Execution {
       const comp = this.mg.getWaterComponent(neighbor);
       if (comp !== null) sourceComponents.add(comp);
     }
+    const owner = this.port!.owner();
+    // OPENLINKD Tycoon: your own other ports are trade partners too.
+    const domestic = classModifiers(owner.playerClass()).domesticTrade;
     const ports = this.mg
       .players()
-      .filter((p) => p !== this.port!.owner() && p.canTrade(this.port!.owner()))
+      .filter(
+        (p) => (p !== owner && p.canTrade(owner)) || (domestic && p === owner),
+      )
       .flatMap((p) => p.units(UnitType.Port))
+      .filter(
+        (p) =>
+          p !== this.port &&
+          (p.owner() !== owner ||
+            (p.isActive() && !p.isUnderConstruction())),
+      )
       .filter((p) => {
         for (const comp of sourceComponents) {
           if (this.mg.hasWaterComponent(p.tile(), comp)) return true;

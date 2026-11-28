@@ -17,6 +17,7 @@ import {
   Trios,
   UnitType,
 } from "./game/GameTypes";
+import { PlayerClassSchema } from "./game/PlayerClasses";
 import { PlayerStatsSchema } from "./StatsSchemas";
 
 export type GameID = string;
@@ -28,6 +29,7 @@ export type Intent =
   | CancelAttackIntent
   | BoatAttackIntent
   | CancelBoatIntent
+  | AirliftIntent
   | AllianceRequestIntent
   | AllianceRejectIntent
   | AllianceExtensionIntent
@@ -55,6 +57,7 @@ export type SpawnIntent = z.infer<typeof SpawnIntentSchema>;
 export type BoatAttackIntent = z.infer<typeof BoatAttackIntentSchema>;
 export type EmbargoAllIntent = z.infer<typeof EmbargoAllIntentSchema>;
 export type CancelBoatIntent = z.infer<typeof CancelBoatIntentSchema>;
+export type AirliftIntent = z.infer<typeof AirliftIntentSchema>;
 export type AllianceRequestIntent = z.infer<typeof AllianceRequestIntentSchema>;
 export type AllianceRejectIntent = z.infer<typeof AllianceRejectIntentSchema>;
 export type BreakAllianceIntent = z.infer<typeof BreakAllianceIntentSchema>;
@@ -442,6 +445,13 @@ export const BoatAttackIntentSchema = z.object({
   dst: zb.uint(),
 });
 
+// OPENLINKD Aviator airlift: fly troops to any land tile.
+export const AirliftIntentSchema = z.object({
+  type: z.literal("airlift"),
+  troops: zb.float({ min: 0 }),
+  dst: zb.uint(),
+});
+
 export const AllianceRequestIntentSchema = z.object({
   type: z.literal("allianceRequest"),
   recipient: MappedID,
@@ -597,6 +607,8 @@ export const IntentSchema = z.compile(
     TogglePauseIntentSchema,
     UpdateGameConfigIntentSchema,
     ToggleGameStartTimerIntentSchema,
+    // OPENLINKD: appended so existing intent tags keep their numbers.
+    AirliftIntentSchema,
   ]),
 );
 
@@ -635,6 +647,9 @@ export const PlayerSchema = z.object({
   // game's team list). Feeds deterministic team assignment, so it must be
   // identical for every client (like clanTag/friends).
   teamIndex: zb.uint().optional(),
+  // OPENLINKD class, server-validated at join (absent = Commander). Feeds the
+  // deterministic sim, so it must be identical for every client.
+  playerClass: PlayerClassSchema.optional(),
 });
 
 // A purchased bot tribe name in use this game (active names are globally

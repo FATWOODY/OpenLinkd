@@ -6,6 +6,10 @@ import {
   UnitInfo,
   UnitType,
 } from "@openfront/engine-api/game/GameTypes";
+import {
+  classModifiers,
+  playerClassOf,
+} from "@openfront/engine-api/game/PlayerClasses";
 import { PlayerLike } from "@openfront/engine-api/game/ReadViews";
 import { GameConfig } from "@openfront/engine-api/Schemas";
 import { pow } from "../DetMath";
@@ -164,6 +168,12 @@ export class Config {
   }
   msPerTick(): number {
     return 100;
+  }
+  /** OPENLINKD: SAM reload for this owner (Aviator Aegis reloads faster). */
+  samCooldownFor(owner: PlayerLike): number {
+    return Math.floor(
+      this.SAMCooldown() * classModifiers(playerClassOf(owner)).samReload,
+    );
   }
   SAMCooldown(): number {
     return 90;
@@ -365,7 +375,8 @@ export class Config {
     }
 
     if (player.type() === PlayerType.Human) {
-      return maxTroops;
+      // OPENLINKD class army size (Tycoon 0.75, Aviator 0.85).
+      return maxTroops * classModifiers(playerClassOf(player)).troopCap;
     }
 
     switch (this._gameConfig.difficulty) {
@@ -392,6 +403,17 @@ export class Config {
 
     if (player.type() === PlayerType.Bot) {
       toAdd *= 0.5;
+    }
+
+    // OPENLINKD Warlord Barracks: each finished Defense Post adds troop
+    // growth, up to the class cap.
+    const mods = classModifiers(playerClassOf(player));
+    if (mods.barracksRegenPerPost > 0) {
+      let posts = 0;
+      for (const u of player.units(UnitType.DefensePost)) {
+        if (!u.isUnderConstruction()) posts++;
+      }
+      toAdd *= 1 + Math.min(mods.barracksRegenCap, posts * mods.barracksRegenPerPost);
     }
 
     if (player.type() === PlayerType.Nation) {

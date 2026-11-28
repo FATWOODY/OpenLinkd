@@ -34,11 +34,16 @@ export class TradeShipExecution implements Execution {
   private motionPlanId = 1;
   private motionPlanDst: TileRef | null = null;
 
+  // OPENLINKD Tycoon: a trade run between two of the owner's own ports.
+  private domestic: boolean;
+
   constructor(
     private origOwner: Player,
     private srcPort: Unit,
     private _dstPort: Unit,
-  ) {}
+  ) {
+    this.domestic = srcPort.owner() === _dstPort.owner();
+  }
 
   init(mg: Game, ticks: number): void {
     this.mg = mg;
@@ -89,15 +94,30 @@ export class TradeShipExecution implements Execution {
       );
     }
 
+    // OPENLINKD domestic trade: stop if either port changed hands or the
+    // destination is gone.
+    if (this.domestic && !this.wasCaptured) {
+      if (
+        !this._dstPort.isActive() ||
+        dstPortOwner !== this.origOwner ||
+        this.srcPort.owner() !== this.origOwner
+      ) {
+        this.tradeShip.delete(false);
+        this.active = false;
+        return;
+      }
+    }
+
     // If a player captures another player's port while trading we should delete
     // the ship.
-    if (dstPortOwner.id() === this.srcPort.owner().id()) {
+    if (!this.domestic && dstPortOwner.id() === this.srcPort.owner().id()) {
       this.tradeShip.delete(false);
       this.active = false;
       return;
     }
 
     if (
+      !this.domestic &&
       !this.wasCaptured &&
       (!this._dstPort.isActive() || !tradeShipOwner.canTrade(dstPortOwner))
     ) {
@@ -209,6 +229,13 @@ export class TradeShipExecution implements Execution {
       this.mg
         .stats()
         .boatCapturedTrade(this.tradeShip!.owner(), this.origOwner, gold);
+    } else if (this.domestic) {
+      // Domestic run: paid once, to the owner, at the destination.
+      this.origOwner.addGold(gold, this._dstPort.tile());
+      this.origOwner.addTradeGold(gold);
+      this.mg
+        .stats()
+        .boatArriveTrade(this.origOwner, this.origOwner, gold);
     } else {
       this.srcPort.owner().addGold(gold, this.srcPort.tile());
       this._dstPort.owner().addGold(gold, this._dstPort.tile());
@@ -250,6 +277,7 @@ export class TradeShipExecution implements Execution {
       origOwner: w.player(this.origOwner),
       srcPort: w.unit(this.srcPort),
       dstPort: w.unit(this._dstPort),
+      domestic: this.domestic,
     });
   }
 
@@ -267,6 +295,7 @@ export class TradeShipExecution implements Execution {
     this.origOwner = r.player(s.origOwner);
     this.srcPort = r.unit(s.srcPort);
     this._dstPort = r.unit(s.dstPort);
+    this.domestic = s.domestic ?? false;
   }
 }
 
@@ -283,6 +312,7 @@ const TradeShipExecutionStateSchema = z.object({
   origOwner: zPlayerRef(),
   srcPort: zRef(),
   dstPort: zRef(),
+  domestic: z.boolean().optional(),
 });
 type TradeShipExecutionState = z.infer<typeof TradeShipExecutionStateSchema>;
 

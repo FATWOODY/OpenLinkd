@@ -5,6 +5,7 @@ import {
   TerraNullius,
   UnitType,
 } from "@openfront/engine-api/game/GameTypes";
+import { classModifiers } from "@openfront/engine-api/game/PlayerClasses";
 import { renderTroops } from "@openfront/engine-lib/Format";
 import { MotionPlanRecord } from "@openfront/engine-lib/game/MotionPlans";
 import {
@@ -53,6 +54,8 @@ export class TransportShipExecution implements Execution {
   private motionPlanDst: TileRef | null = null;
 
   private originalOwner: Player;
+  // OPENLINKD Admiral: move ticks so far, to alternate 1 and 2 tiles a tick.
+  private moveCount = 0;
 
   constructor(
     private attacker: Player,
@@ -81,14 +84,14 @@ export class TransportShipExecution implements Execution {
 
     if (
       this.attacker.unitCount(UnitType.TransportShip) >=
-      mg.config().boatMaxNumber()
+      mg.config().boatMaxNumber(this.attacker)
     ) {
       mg.displayMessage(
         "events_display.no_boats_available",
         MessageType.ATTACK_FAILED,
         this.attacker.id(),
         undefined,
-        { max: mg.config().boatMaxNumber() },
+        { max: mg.config().boatMaxNumber(this.attacker) },
       );
       this.active = false;
       return;
@@ -157,7 +160,7 @@ export class TransportShipExecution implements Execution {
       planId: this.motionPlanId,
       startTick: ticks + this.ticksPerMove,
       ticksPerStep: this.ticksPerMove,
-      path: fullPath,
+      path: this.plannedPath(fullPath),
     };
     this.mg.recordMotionPlan(motionPlan);
     this.motionPlanDst = this.dst;
@@ -245,7 +248,13 @@ export class TransportShipExecution implements Execution {
       }
     }
 
-    const result = this.pathFinder.next(this.boat.tile(), this.dst);
+    // OPENLINKD Admiral: some ticks move two tiles (50% faster on average).
+    const steps = this.stepsFor(this.moveCount++);
+    let result = this.pathFinder.next(this.boat.tile(), this.dst);
+    for (let i = 1; i < steps && result.status === PathStatus.NEXT; i++) {
+      this.boat.move(result.node);
+      result = this.pathFinder.next(this.boat.tile(), this.dst);
+    }
     switch (result.status) {
       case PathStatus.COMPLETE:
         if (this.mg.owner(this.dst) === this.attacker) {
@@ -324,7 +333,7 @@ export class TransportShipExecution implements Execution {
         planId: this.motionPlanId,
         startTick: ticks + this.ticksPerMove,
         ticksPerStep: this.ticksPerMove,
-        path: fullPath,
+        path: this.plannedPath(fullPath),
       });
       this.motionPlanDst = this.dst;
     }
@@ -332,6 +341,31 @@ export class TransportShipExecution implements Execution {
 
   owner(): Player {
     return this.attacker;
+  }
+
+  /** Tiles moved on the move tick with this index (1, or 2 for Admiral every other tick). */
+  private stepsFor(moveIndex: number): number {
+    const per2 = classModifiers(this.attacker.playerClass()).boatStepsPer2Ticks;
+    if (per2 <= 2) return 1;
+    return moveIndex % 2 === 1 ? 2 : 1;
+  }
+
+  /**
+   * The motion plan as the client draws it: one entry per move tick. For a
+   * normal boat that is the path itself; a faster boat skips tiles in the
+   * same pattern the sim moves it.
+   */
+  private plannedPath(fullPath: TileRef[]): TileRef[] {
+    if (this.stepsFor(1) === 1 || fullPath.length <= 1) return fullPath;
+    const last = fullPath.length - 1;
+    const out: TileRef[] = [fullPath[0]];
+    let idx = 0;
+    let j = this.moveCount;
+    while (idx < last) {
+      idx = Math.min(last, idx + this.stepsFor(j++));
+      out.push(fullPath[idx]);
+    }
+    return out;
   }
 
   isActive(): boolean {
@@ -369,6 +403,7 @@ export class TransportShipExecution implements Execution {
       attacker: w.player(this.attacker),
       ref: this.ref,
       troops: this.troops,
+      moveCount: this.moveCount,
     });
   }
 
@@ -391,6 +426,7 @@ export class TransportShipExecution implements Execution {
     this.attacker = r.player(s.attacker);
     this.ref = s.ref;
     this.troops = s.troops;
+    this.moveCount = s.moveCount ?? 0;
   }
 }
 
@@ -413,6 +449,7 @@ const TransportShipExecutionStateSchema = z.object({
   // Unvalidated until init() checks it.
   ref: zInt(),
   troops: zNum(),
+  moveCount: zInt().optional(),
 });
 type TransportShipExecutionState = z.infer<
   typeof TransportShipExecutionStateSchema

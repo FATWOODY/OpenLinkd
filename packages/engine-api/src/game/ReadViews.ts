@@ -1,4 +1,5 @@
 import { GameMap, TileRef } from "./GameMap";
+import type { PlayerClass } from "./PlayerClasses";
 import {
   Gold,
   PlayerID,
@@ -27,6 +28,8 @@ export interface PlayerLike {
   troops(): number;
   gold(): Gold;
   units(type: UnitType): readonly UnitLike[];
+  // OPENLINKD: the player's class (absent = Commander, e.g. test doubles).
+  playerClass?(): PlayerClass;
 }
 
 export interface UnitLike {

@@ -3,6 +3,7 @@ import { AllPlayersStats, ClientID } from "../Schemas";
 import { TileRef } from "./GameMap";
 import { GameUpdate, GameUpdateType } from "./GameUpdates";
 import { GameMapType, maps, type MapInfo } from "./Maps.gen";
+import { DEFAULT_PLAYER_CLASS, type PlayerClass } from "./PlayerClasses";
 
 function isEnumValue<T extends Record<string, string | number>>(
   enumObj: T,
@@ -336,6 +337,8 @@ export class PlayerInfo {
     // the correct flag even when multiple nations on a map share a display
     // name (e.g. India's and Pakistan's "Punjab").
     public readonly nationFlag: string | null = null,
+    // OPENLINKD class (humans only; everyone else plays Commander).
+    public readonly playerClass: PlayerClass = DEFAULT_PLAYER_CLASS,
   ) {
     this.displayName = formatPlayerDisplayName(this.name, this.clanTag);
   }

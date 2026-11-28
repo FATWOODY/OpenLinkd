@@ -45,6 +45,7 @@ import {
   ClientID,
   GameID,
 } from "@openfront/engine-api/Schemas";
+import type { PlayerClass } from "@openfront/engine-api/game/PlayerClasses";
 import { MotionPlanRecord } from "@openfront/engine-lib/game/MotionPlans";
 import type { EngineConfig } from "../configuration/EngineConfig";
 import { AbstractGraph } from "../pathfinding/algorithms/AbstractGraph";
@@ -330,6 +331,7 @@ export interface Player extends PlayerLike {
   isPlayer(): this is Player;
   toString(): string;
   isLobbyCreator(): boolean;
+  playerClass(): PlayerClass;
   /** A scenario nation a human may be assigned (docs/ScenarioEditor.md). */
   playable(): boolean;
   setPlayable(playable: boolean): void;

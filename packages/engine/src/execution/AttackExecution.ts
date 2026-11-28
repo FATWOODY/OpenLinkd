@@ -383,6 +383,8 @@ export class AttackExecution implements Execution {
       attacker: {
         type: this._owner.type(),
         numTiles: this._owner.numTilesOwned(),
+        playerClass: this._owner.playerClass(),
+        fromLanding: this.sourceTile !== null,
       },
       defender:
         defender === null

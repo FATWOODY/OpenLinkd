@@ -5,6 +5,10 @@ import {
   PlayerType,
   UnitType,
 } from "@openfront/engine-api/game/GameTypes";
+import {
+  DEFAULT_PLAYER_CLASS,
+  PlayerClassSchema,
+} from "@openfront/engine-api/game/PlayerClasses";
 import { z } from "zod";
 import type { SnapshotReader } from "./SnapshotContext";
 
@@ -18,6 +22,8 @@ export const PlayerInfoSchema = z.object({
   friends: z.array(z.string()),
   teamIndex: z.number().int().nullable(),
   nationFlag: z.string().nullable(),
+  // OPENLINKD class; absent in snapshots from before classes (Commander).
+  playerClass: PlayerClassSchema.optional(),
 });
 export type PlayerInfoData = z.infer<typeof PlayerInfoSchema>;
 
@@ -32,6 +38,9 @@ export function playerInfoData(info: PlayerInfo): PlayerInfoData {
     friends: [...info.friends],
     teamIndex: info.teamIndex,
     nationFlag: info.nationFlag,
+    ...(info.playerClass !== DEFAULT_PLAYER_CLASS
+      ? { playerClass: info.playerClass }
+      : {}),
   };
 }
 
@@ -46,6 +55,7 @@ export function newPlayerInfo(d: PlayerInfoData): PlayerInfo {
     d.friends,
     d.teamIndex,
     d.nationFlag,
+    d.playerClass ?? DEFAULT_PLAYER_CLASS,
   );
 }
 

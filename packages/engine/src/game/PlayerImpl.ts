@@ -31,6 +31,10 @@ import {
   GameUpdateType,
   PlayerUpdate,
 } from "@openfront/engine-api/game/GameUpdates";
+import {
+  DEFAULT_PLAYER_CLASS,
+  type PlayerClass,
+} from "@openfront/engine-api/game/PlayerClasses";
 import { ReadonlyTileSet } from "@openfront/engine-api/game/ReadViews";
 import { ClientID } from "@openfront/engine-api/Schemas";
 import { andFN, manhattanDistFN } from "@openfront/engine-lib/game/GameMapImpl";
@@ -737,6 +741,13 @@ export class PlayerImpl implements Player {
 
   isLobbyCreator(): boolean {
     return this.playerInfo.isLobbyCreator;
+  }
+
+  // OPENLINKD: only humans carry a class; AI always plays Commander.
+  playerClass(): PlayerClass {
+    return this.playerInfo.playerType === PlayerType.Human
+      ? this.playerInfo.playerClass
+      : DEFAULT_PLAYER_CLASS;
   }
 
   playable(): boolean {
