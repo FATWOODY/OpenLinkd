@@ -226,6 +226,47 @@ describe("WinModal tick win handling", () => {
     expect(modal!.isVisible).toBe(false);
   });
 
+  it("ignores taps on a touch screen for a moment after the card opens", async () => {
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      },
+    );
+    vi.stubGlobal("matchMedia", (q: string) => ({
+      matches: q === "(pointer: coarse)",
+      media: q,
+      addEventListener() {},
+      removeEventListener() {},
+    }));
+    vi.useFakeTimers();
+    try {
+      vi.mocked(fetchCosmetics).mockReturnValueOnce(new Promise(() => {}));
+      setup(makeGame({ winner: ["team", "Blue"], myTeam: "Blue" }));
+      document.body.appendChild(modal!);
+      void modal!.show();
+      await modal!.updateComplete;
+      const keep = () =>
+        modal!.querySelector<HTMLButtonElement>('[data-win-action="keep"]')!;
+
+      // A tap meant for the map lands on "Keep playing" as the card opens.
+      keep().click();
+      await modal!.updateComplete;
+      expect(modal!.isVisible).toBe(true);
+
+      vi.advanceTimersByTime(1600);
+      await modal!.updateComplete;
+      keep().click();
+      await modal!.updateComplete;
+      expect(modal!.isVisible).toBe(false);
+    } finally {
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("ignores a player win whose winner is not a known player", () => {
     const events = setup(
       makeGame({ winner: ["player", "gone"], winnerPlayer: undefined }),

@@ -31,6 +31,7 @@ import {
 } from "../../Cosmetics";
 import { isDesktopShell } from "../../DesktopShell";
 import { gamePortal } from "../../GamePortal";
+import { Platform } from "../../Platform";
 import { lobbyPublicGameType } from "../../LobbyPublicGameType";
 import type { MatchmakingMode } from "../../Matchmaking";
 import {
@@ -78,6 +79,11 @@ interface GameEndUpdate {
 // moment (one ask of the worker), and a flash of "calculating" before the
 // reveal would only be noise.
 const END_PROVISIONAL_GRACE_MS = 500;
+// OPENLINKD: the card opens in the middle of the screen, where a phone player
+// is usually tapping the map to attack. For this long after it opens its
+// buttons ignore taps (touch screens only), so a tap meant for the map
+// can't close it unseen.
+const TAP_GUARD_MS = 1500;
 
 // The XP section stays out of the startup bundle: it's fetched when a game
 // starts (see init), long before the game ends, so the reveal never waits on
@@ -126,6 +132,11 @@ export class WinModal extends LitElement implements Controller {
 
   @state()
   isVisible = false;
+
+  // True for TAP_GUARD_MS after the card opens (see TAP_GUARD_MS).
+  @state()
+  private tapGuard = false;
+  private tapGuardTimer: ReturnType<typeof setTimeout> | null = null;
 
   @state()
   private isWin = false;
@@ -263,10 +274,13 @@ export class WinModal extends LitElement implements Controller {
               : html`<button
                   type="button"
                   data-win-action="share"
-                  class="win-action win-action-main win-action-icon"
+                  class="win-action win-action-main win-action-icon ${this.tapGuard ? "opacity-60" : ""}"
                   title=${translateText("win_modal.share")}
                   aria-label=${translateText("win_modal.share")}
-                  @click=${this._handleShare}
+                  @click=${() => {
+                    if (this.tapGuard) return;
+                    void this._handleShare();
+                  }}
                 >
                   <span class="relative flex items-center justify-center"
                     >${iconShare}</span
@@ -348,8 +362,11 @@ export class WinModal extends LitElement implements Controller {
     return html`<button
       type="button"
       data-win-action=${action}
-      class="win-action win-action-${tone} flex-1"
-      @click=${onClick}
+      class="win-action win-action-${tone} flex-1 ${this.tapGuard ? "opacity-60" : ""}"
+      @click=${() => {
+        if (this.tapGuard) return;
+        onClick();
+      }}
     >
       <span class="relative">${label}</span>
     </button>`;
@@ -604,6 +621,14 @@ export class WinModal extends LitElement implements Controller {
     this.requeueMode = requeueModeForRankedType(
       this.game.config().gameConfig().rankedType,
     );
+    if (!this.isVisible && Platform.isTouch) {
+      this.tapGuard = true;
+      if (this.tapGuardTimer !== null) clearTimeout(this.tapGuardTimer);
+      this.tapGuardTimer = setTimeout(() => {
+        this.tapGuard = false;
+        this.tapGuardTimer = null;
+      }, TAP_GUARD_MS);
+    }
     this.isVisible = true;
     this.requestUpdate();
     try {

@@ -152,6 +152,14 @@ Michael's report (9:39 PM): bots built nothing, sent no trade ships, did not pus
   NationCreation: 9 files, 97 tests pass.
 - Image backup: `openfront-app:backup-pre-botfix-20261127`.
 
+## 2026-11-27 (~10:40 PM CT) Win card closed by a stray tap on phones
+- Michael's 9:17-9:38 PM CT team game: his client sent the team win vote (server logged the Red win at
+  9:35:20 PM CT), so the win card was opened, but he never saw it. On a phone the card opens in the middle
+  of the screen while the player is tapping the map, so a tap meant for the map lands on "Keep playing"
+  and closes it in the same instant. Chromium iPhone emulation shows the card fine when nothing taps it.
+- Fix (WinModal.ts): on touch screens the card's buttons ignore taps for 1.5 s after it opens (shown
+  dimmed meanwhile). Desktop clicks unchanged. Test in WinModalTick.test.ts.
+
 ## 2026-11-27 (~9:00-10:35 PM CT) Audit fixes (audit-20261127), LIVE
 Deployed ~10:10 PM CT (f0309670a), final deploy 10:30 PM CT (fe0cfd3ae, includes the bot/nation fix 32048d1da).
 - Lobbies: `LOBBY_WAIT_SECONDS=75` in .env (ServerEnv.gameCreationRate, valid 5-600, dev default stays 5 s).
