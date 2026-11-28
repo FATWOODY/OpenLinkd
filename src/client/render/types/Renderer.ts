@@ -31,6 +31,8 @@ export interface PlayerStatic {
   crown?: string;
   /** Plays under the verified account username — blue check next to the name. */
   verified?: boolean;
+  /** OPENLINKD class icon left of the name: 0/absent none, 1 tycoon .. 4 aviator. */
+  classIcon?: number;
   /** Hex color (e.g. "#ff0000"). Populated from territoryColor (live) or palette (replay). */
   color?: string;
 }

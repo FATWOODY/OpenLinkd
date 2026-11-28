@@ -1,4 +1,9 @@
 import { GameType } from "@openfront/engine-api/game/GameTypes";
+import {
+  DEFAULT_PLAYER_CLASS,
+  type PlayerClass,
+  playerClassOf,
+} from "@openfront/engine-api/game/PlayerClasses";
 import { GameUpdateType } from "@openfront/engine-api/game/GameUpdates";
 import type { AllPlayersStats, Winner } from "@openfront/engine-api/Schemas";
 import type { GameXpEligible, Progress } from "@openfront/shared/ApiSchemas";
@@ -6,12 +11,14 @@ import { Pattern } from "@openfront/shared/CosmeticSchemas";
 import { EventBus } from "@openfront/shared/EventBus";
 import { html, LitElement, nothing, TemplateResult } from "lit";
 import { customElement, state } from "lit/decorators.js";
+import { unsafeSVG } from "lit/directives/unsafe-svg.js";
 import {
   exitGame,
   getTranslatedPlayerTeamLabel,
   translateText,
 } from "../../../client/Utils";
 import { fetchUserMeUncached, getUserMe, invalidateUserMe } from "../../Api";
+import { CLASS_META, classIconSvg } from "../../PlayerClassMeta";
 import "../../components/CosmeticCard";
 import { cosmeticSelectionLabel } from "../../components/CosmeticPresentation";
 import {
@@ -195,6 +202,8 @@ export class WinModal extends LitElement implements Controller {
     import("../../components/LegendCeremony");
 
   private _title: string;
+  // OPENLINKD classes: the winning player's class, shown under the title.
+  @state() private winnerClass: PlayerClass | null = null;
 
   private rand = Math.random();
 
@@ -219,6 +228,7 @@ export class WinModal extends LitElement implements Controller {
         <h2 class="m-0 mb-4 text-[26px] text-center text-white shrink-0">
           ${this._title || ""}
         </h2>
+        ${this.renderClassLine()}
         <div class="min-h-0 flex-1 overflow-y-auto pr-0.5">
           <game-xp-panel
             .view=${this.xpView}
@@ -537,6 +547,41 @@ export class WinModal extends LitElement implements Controller {
         }
       }
     </style>`;
+  }
+
+  // OPENLINKD classes: "[icon] Warlord" for the winner, and the class this
+  // player used when it differs. Commander shows nothing.
+  private renderClassLine(): TemplateResult | typeof nothing {
+    if (!this.isVisible) return nothing;
+    const mine = playerClassOf(this.game?.myPlayer());
+    const chip = (c: PlayerClass, label: string) =>
+      html`<span
+        class="win-class-chip inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold uppercase tracking-wide"
+        style="background:${CLASS_META[c].color}22;color:${CLASS_META[c].color}"
+        data-class=${c}
+        >${unsafeSVG(classIconSvg(c, 16))}${label}</span
+      >`;
+    const chips: TemplateResult[] = [];
+    const w = this.winnerClass;
+    if (w !== null && w !== DEFAULT_PLAYER_CLASS) {
+      chips.push(chip(w, translateText(`player_classes.${w}`)));
+    }
+    if (mine !== DEFAULT_PLAYER_CLASS && !(this.isWin && w === mine)) {
+      chips.push(
+        chip(
+          mine,
+          translateText("player_classes.you_played", {
+            name: translateText(`player_classes.${mine}`),
+          }),
+        ),
+      );
+    }
+    if (chips.length === 0) return nothing;
+    return html`<div
+      class="-mt-2 mb-3 flex flex-wrap justify-center gap-2 shrink-0"
+    >
+      ${chips}
+    </div>`;
   }
 
   innerHtml() {
@@ -1048,6 +1093,7 @@ export class WinModal extends LitElement implements Controller {
       } else {
         const winner = this.game.playerByClientID(wu.winner[1]);
         if (!winner?.isPlayer()) return;
+        this.winnerClass = playerClassOf(winner);
         const winnerClient = winner.clientID();
         if (winnerClient !== null) {
           vote(["player", winnerClient], wu.allPlayersStats);

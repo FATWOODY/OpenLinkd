@@ -1,5 +1,11 @@
 import { GameMap, TileRef } from "@openfront/engine-api/game/GameMap";
 import {
+  DEFAULT_PLAYER_CLASS,
+  classModifiers,
+  type PlayerClass,
+  playerClassOf,
+} from "@openfront/engine-api/game/PlayerClasses";
+import {
   Cell,
   formatPlayerDisplayName,
   GameUpdates,
@@ -148,6 +154,7 @@ export class GameView implements GameLike {
   private toDelete = new Set<number>();
 
   private _cosmetics: Map<string, PlayerCosmetics> = new Map();
+  private _classes: Map<string, PlayerClass> = new Map();
   private _cosmeticVisibility: CosmeticVisibility = readCosmeticVisibility();
 
   private _map: GameMap;
@@ -168,6 +175,12 @@ export class GameView implements GameLike {
     this.unitGrid = new UnitGrid<UnitView>(this._map);
     this._cosmetics = new Map(
       humans.map((h) => [h.clientID, h.cosmetics ?? {}]),
+    );
+    // OPENLINKD classes, as the server stamped them (absent = Commander).
+    this._classes = new Map(
+      humans.flatMap((h) =>
+        h.playerClass !== undefined ? [[h.clientID, h.playerClass]] : [],
+      ),
     );
 
     // Nation-type players carry their own flag on the wire (PlayerUpdate.nationFlag,
@@ -451,7 +464,11 @@ export class GameView implements GameLike {
       } else {
         unit = new UnitView(this, update);
         this._units.set(update.id, unit);
-        this._unitStates.set(update.id, unit.state);
+        // OPENLINKD Stealth Missile: an Aviator's atom bomb is not drawn
+        // (no sprite, no trail) for players who are not its owner's friends.
+        if (!this.isStealthHidden(update.unitType, update.ownerID)) {
+          this._unitStates.set(update.id, unit.state);
+        }
         this.unitGrid.addUnit(unit);
         if (isStructure) this._structuresDirty = true;
       }
@@ -491,7 +508,11 @@ export class GameView implements GameLike {
     // Trail update: walk active trail-type units and stamp/decay.
     this._trailIdsScratch.length = 0;
     for (const u of this._units.values()) {
-      if (u.isActive() && TRAIL_TYPES.has(u.type())) {
+      if (
+        u.isActive() &&
+        TRAIL_TYPES.has(u.type()) &&
+        this._unitStates.has(u.id())
+      ) {
         this._trailIdsScratch.push(u.id());
       }
     }
@@ -759,6 +780,25 @@ export class GameView implements GameLike {
       playerId,
       includeUnderConstruction,
     );
+  }
+
+  private isStealthHidden(type: UnitType, ownerSmallID: number): boolean {
+    if (type !== UnitType.AtomBomb) return false;
+    const owner = this.playerBySmallID(ownerSmallID);
+    if (!owner.isPlayer()) return false;
+    if (!classModifiers(playerClassOf(owner as PlayerView)).stealthNukes) {
+      return false;
+    }
+    const me = this.myPlayer();
+    // Spectators and replays see everything.
+    if (me === null) return false;
+    const o = owner as PlayerView;
+    return !(me.smallID() === o.smallID() || me.isFriendly(o));
+  }
+
+  /** A human's OPENLINKD class by clientID; Commander for everyone else. */
+  playerClassOf(clientID: ClientID | null): PlayerClass {
+    return (clientID !== null && this._classes.get(clientID)) || DEFAULT_PLAYER_CLASS;
   }
 
   myClientID(): ClientID | undefined {

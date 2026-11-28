@@ -1,6 +1,7 @@
 import { TileRef } from "@openfront/engine-api/game/GameMap";
 import { EventBus } from "@openfront/shared/EventBus";
 import {
+  SendAirliftIntentEvent,
   SendAllianceExtensionIntentEvent,
   SendAllianceRequestIntentEvent,
   SendAttackIntentEvent,
@@ -35,6 +36,17 @@ export class PlayerActionHandler {
   handleBoatAttack(player: PlayerView, targetTile: TileRef) {
     this.eventBus.emit(
       new SendBoatAttackIntentEvent(
+        targetTile,
+        this.uiState.attackRatio * player.troops(),
+      ),
+    );
+  }
+
+  // OPENLINKD Aviator airlift: the attack ratio's share of troops (the
+  // engine caps it at a third of the army).
+  handleAirlift(player: PlayerView, targetTile: TileRef) {
+    this.eventBus.emit(
+      new SendAirliftIntentEvent(
         targetTile,
         this.uiState.attackRatio * player.troops(),
       ),

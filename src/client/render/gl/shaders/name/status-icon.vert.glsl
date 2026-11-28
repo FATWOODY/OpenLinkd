@@ -90,10 +90,11 @@ vec4 cellUV(int idx) {
 
 void main() {
   // Decode instance ID → playerIdx + iconSlot (0..8 status row, 9 = verified
-  // badge to the right of the name)
-  int playerIdx = gl_InstanceID / 10;
-  int iconSlot  = gl_InstanceID - playerIdx * 10;
+  // badge to the right of the name, 10 = OPENLINKD class icon on the left)
+  int playerIdx = gl_InstanceID / 11;
+  int iconSlot  = gl_InstanceID - playerIdx * 11;
   bool isVerifiedSlot = (iconSlot == 9);
+  bool isClassSlot = (iconSlot == 10);
 
   // Read player data
   vec4 pd0 = texelFetch(uPlayerData, ivec2(0, playerIdx), 0); // srcX, srcY, srcScale, startTime
@@ -101,7 +102,7 @@ void main() {
   vec4 pd3 = texelFetch(uPlayerData, ivec2(3, playerIdx), 0); // nameLen, troopLen, nameShade, nameHalfWidth
   vec4 pd4 = texelFetch(uPlayerData, ivec2(4, playerIdx), 0); // flagIdx, emojiIdx, smallID, [free]
   vec4 pd7 = texelFetch(uPlayerData, ivec2(7, playerIdx), 0); // nukeTargetsMe, traitorRemainingTicks, allianceFraction, allianceRemainingTicks
-  vec4 pd8 = texelFetch(uPlayerData, ivec2(8, playerIdx), 0); // crownLayer, verified, [free]
+  vec4 pd8 = texelFetch(uPlayerData, ivec2(8, playerIdx), 0); // crownLayer, verified, statusCount, classIcon (0 none, 1-4)
 
   // A crown cosmetic skins the first-place crown (slot 0).
   vCrownLayer = (iconSlot == 0 && pd8.x >= 0.0) ? int(pd8.x) : -1;
@@ -128,7 +129,8 @@ void main() {
 
   // Early out: this icon slot is inactive. The verified badge (slot 9) is
   // driven by pd8.y, not the status-row flag array.
-  bool slotActive = isVerifiedSlot ? (pd8.y > 0.5) : (statusFlag[iconSlot] > 0.5);
+  bool slotActive = isClassSlot ? (pd8.w > 0.5)
+    : isVerifiedSlot ? (pd8.y > 0.5) : (statusFlag[iconSlot] > 0.5);
   if (!slotActive) {
     gl_Position = vec4(0.0);
     vUV = vec2(0.0);
@@ -185,7 +187,15 @@ void main() {
 
   float iconX;
   float iconY;
-  if (isVerifiedSlot) {
+  if (isClassSlot) {
+    // Class icon: on the name line, left of the name and of its flag.
+    float lineHeight = uFontBase * nameWorldScale;
+    iconWorldSize = lineHeight * 0.85;
+    float left = wx - pd3.w * nameWorldScale;
+    if (pd4.x >= 0.0) left -= lineHeight * 1.2 * (128.0 / 85.0);
+    iconX = left - iconWorldSize - lineHeight * 0.08;
+    iconY = wy - iconWorldSize * 0.5;
+  } else if (isVerifiedSlot) {
     // Verified badge: small mark tucked against the name's top-right corner,
     // like a superscript. The name line spans wy +- 0.5 * lineHeight; the
     // badge is raised so its lower half overlaps the line's top edge.
@@ -225,6 +235,9 @@ void main() {
   }
   if (isVerifiedSlot) {
     atlasIdx = 11; // blue verified check
+  }
+  if (isClassSlot) {
+    atlasIdx = 11 + int(pd8.w + 0.5); // 12 tycoon .. 15 aviator
   }
 
   // Only the alliance icon (slot 3) gets the dark outline.

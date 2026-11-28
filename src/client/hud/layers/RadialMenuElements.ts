@@ -11,11 +11,16 @@ import {
   Structures,
   UnitType,
 } from "@openfront/engine-api/game/GameTypes";
+import {
+  AIRLIFT,
+  playerClassOf,
+} from "@openfront/engine-api/game/PlayerClasses";
 import { Emoji, flattenedEmojiTable } from "@openfront/engine-api/Schemas";
 import { Config } from "@openfront/engine-lib/configuration/Config";
 import { renderNumber } from "@openfront/engine-lib/Format";
 import { findClosestBy } from "@openfront/engine-lib/Util";
 import { assetUrl } from "@openfront/shared/AssetUrls";
+import { CLASS_META, classIconSvg } from "../../PlayerClassMeta";
 import { UIState } from "../../UIState";
 import { translateText } from "../../Utils";
 import { GameView, PlayerView } from "../../view";
@@ -731,6 +736,34 @@ const boatMenuElement: MenuElement = {
   },
 };
 
+// OPENLINKD Aviator: airlift troops onto any enemy or empty land tile.
+const airliftIcon =
+  "data:image/svg+xml;utf8," +
+  encodeURIComponent(classIconSvg("aviator", 24, "#ffffff"));
+
+const airliftMenuElement: MenuElement = {
+  id: "airlift",
+  name: "airlift",
+  displayed: (params: MenuElementParams) =>
+    playerClassOf(params.myPlayer) === "aviator",
+  disabled: (params: MenuElementParams) => {
+    const g = params.game;
+    if (g.inSpawnPhase() || !g.isLand(params.tile)) return true;
+    if (isFriendlyTarget(params)) return true;
+    return params.myPlayer.gold() < BigInt(AIRLIFT.goldCost);
+  },
+  icon: airliftIcon,
+  color: CLASS_META.aviator.color,
+  tooltipKeys: [
+    { key: "radial_menu.airlift_title", className: "title" },
+    { key: "radial_menu.airlift_description", className: "description" },
+  ],
+  action: (params: MenuElementParams) => {
+    params.playerActionHandler.handleAirlift(params.myPlayer, params.tile);
+    params.closeMenu();
+  },
+};
+
 export const centerButtonElement: CenterButtonElement = {
   disabled: (params: MenuElementParams): boolean => {
     const tileOwner = params.game.owner(params.tile);
@@ -818,6 +851,9 @@ export const rootMenuElement: MenuElement = {
             showDonateInsteadOfAttack
               ? donateGoldRadialElement
               : attackMenuElement,
+            playerClassOf(params.myPlayer) === "aviator" && !isAllied
+              ? airliftMenuElement
+              : null,
           ]),
     ];
 

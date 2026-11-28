@@ -1176,7 +1176,7 @@ export class GameServer {
         isLobbyCreator: this.lobbyCreatorID === c.clientID,
         friends: friendsFor(c),
         teamIndex: this.matchmakingTeamIndex(c),
-        playerClass: this.startPlayerClass(c),
+        ...this.startPlayerClass(c),
       })),
       tribes: this.tribes,
     });
@@ -1409,9 +1409,11 @@ export class GameServer {
 
   // OPENLINKD classes: ranked plays Commander only (one fair ruleset for a
   // rated ladder). Commander is sent as absent to keep the start info small.
-  private startPlayerClass(c: Client): PlayerClass | undefined {
-    if (this.gameConfig.rankedType !== undefined) return undefined;
-    return c.playerClass === DEFAULT_PLAYER_CLASS ? undefined : c.playerClass;
+  private startPlayerClass(c: Client): { playerClass?: PlayerClass } {
+    if (this.gameConfig.rankedType !== undefined) return {};
+    return c.playerClass === DEFAULT_PLAYER_CLASS
+      ? {}
+      : { playerClass: c.playerClass };
   }
 
   private setTeamPick(client: Client, teamIndex: number | undefined): void {
@@ -2328,8 +2330,10 @@ export class GameServer {
           teamIndex: player.teamIndex,
           friends: player.friends,
           isLobbyCreator: player.isLobbyCreator,
-          // Simulation input too (OPENLINKD classes).
-          playerClass: player.playerClass,
+          // Simulation input too (OPENLINKD classes). Absent = Commander.
+          ...(player.playerClass !== undefined
+            ? { playerClass: player.playerClass }
+            : {}),
         } satisfies PlayerRecord;
       },
     );

@@ -50,16 +50,17 @@ void main() {
 
       if (iconUV.x >= 0.0 && iconUV.x <= 1.0 && iconUV.y >= 0.0 && iconUV.y <= 1.0) {
         // Handshake Icon UV in status-atlas.png (col 0, row 1, cell 256x256, 16px pad)
-        // mix(16/768, 240/768, iconUV.x) and mix(272/1024, 496/1024, iconUV.y)
+        // mix(16/768, 240/768, iconUV.x) and mix(272/1536, 496/1536, iconUV.y)
+        // (atlas is 1536 tall since the OPENLINKD class icons, rows 4-5)
         vec2 atlasUV = vec2(
           mix(0.0208333, 0.3125, iconUV.x),
-          mix(0.265625, 0.484375, iconUV.y)
+          mix(0.1770833, 0.3229167, iconUV.y)
         );
         iconTexel = texture(uStatusAtlas, atlasUV);
 
         // 8-ring dark outline dilation (matching status-icon.frag.glsl)
         float uStatusOutlinePx = 4.0; // 4px outline radius
-        vec2 uStatusTexel = vec2(1.0 / 768.0, 1.0 / 1024.0);
+        vec2 uStatusTexel = vec2(1.0 / 768.0, 1.0 / 1536.0);
         vec2 sampleStep = uStatusTexel * uStatusOutlinePx;
         float ring = 0.0;
         for (int i = 0; i < 8; i++) {

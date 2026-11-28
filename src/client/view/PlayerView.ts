@@ -1,4 +1,5 @@
 import { TileRef } from "@openfront/engine-api/game/GameMap";
+import type { PlayerClass } from "@openfront/engine-api/game/PlayerClasses";
 import {
   BuildableUnit,
   Cell,
@@ -405,6 +406,10 @@ export class PlayerView implements PlayerLike {
   }
   clientID(): ClientID | null {
     return this.static.clientID;
+  }
+  /** OPENLINKD class (Commander for AI and for ranked games). */
+  playerClass(): PlayerClass {
+    return this.game.playerClassOf(this.static.clientID);
   }
   id(): PlayerID {
     return this.static.id;

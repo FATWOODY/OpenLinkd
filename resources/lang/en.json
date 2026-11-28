@@ -1237,6 +1237,10 @@
   "events_display": {
     "about_to_expire": "Your alliance with {name} is about to expire!",
     "accept_alliance": "Accept",
+    "airlift_inbound": "{name} is airlifting {troops} troops onto your land!",
+    "airlift_launched": "Airlift launched: {troops} troops in the air",
+    "airlift_no_gold": "Airlift needs {gold} gold",
+    "airlift_recharging": "Airlift is recharging ({seconds}s left)",
     "alliance_accepted": "accepted",
     "alliance_expired": "Your alliance with {name} expired",
     "alliance_nukes_destroyed_incoming": "{count, plural, one {# nuke launched by {name} was destroyed due to the alliance} other {# nukes launched by {name} were destroyed due to the alliance}}",
@@ -1874,6 +1878,7 @@
   },
   "main": {
     "account": "Account",
+    "based_on": "Based on OpenFront (openfront.io), AGPL-3.0",
     "clans": "Clans",
     "copyright": "© 2026 OPENLINKD",
     "create": "Create Lobby",
@@ -1895,15 +1900,14 @@
     "settings": "Settings",
     "sign_in": "Sign in",
     "solo": "Solo",
+    "source": "Source",
     "store": "Store",
     "terms_of_service": "Terms of Service",
     "title": "OPENLINKD",
     "troubleshooting": "Troubleshooting",
     "tutorial": "Tutorial",
     "user_avatar_alt": "{username}'s avatar",
-    "wiki": "Wiki",
-    "based_on": "Based on OpenFront (openfront.io), AGPL-3.0",
-    "source": "Source"
+    "wiki": "Wiki"
   },
   "map": {
     "achiran": "Achiran",
@@ -2359,6 +2363,51 @@
     "tps": "TPS:",
     "tps_avg_60s": "Avg:"
   },
+  "player_classes": {
+    "admiral": "Admiral",
+    "admiral_desc": "Rules the seas.",
+    "admiral_m1": "Weaker land attacks",
+    "admiral_p1": "2x landing boats, 50% faster",
+    "admiral_p2": "Cheap, tough warships",
+    "airlift": "Airlift",
+    "always_free": "Always free",
+    "aviator": "Aviator",
+    "aviator_desc": "Strikes from the sky.",
+    "aviator_m1": "15% smaller army",
+    "aviator_p1": "Airlift troops anywhere",
+    "aviator_p2": "Aegis SAMs and Stealth Missiles",
+    "bought": "{name} unlocked!",
+    "buy_hard": "{price} Plutonium",
+    "buy_heading": "Unlock {name}",
+    "buy_message": "Unlock {name} for good. Pick how to pay.",
+    "buy_soft": "{price} Caps",
+    "commander": "Commander",
+    "commander_desc": "Balanced. No bonuses, no weaknesses.",
+    "commander_p1": "Steady economy and army",
+    "commander_p2": "Good at everything",
+    "free_today": "Free today",
+    "locked": "Locked",
+    "not_enough": "Not enough {currency}. You need {shortfall} more.",
+    "ranked_note": "Ranked games use Commander for everyone.",
+    "select": "Select",
+    "selected": "Selected",
+    "sign_in_to_unlock": "Sign in to unlock",
+    "title": "Choose your class",
+    "tycoon": "Tycoon",
+    "tycoon_desc": "Builds wealth fast.",
+    "tycoon_m1": "25% smaller army",
+    "tycoon_p1": "+25% gold",
+    "tycoon_p2": "Markets: Cities earn extra gold",
+    "tycoon_p3": "Trade between your own Ports",
+    "unlock_in_shop": "Unlock in Shop",
+    "warlord": "Warlord",
+    "warlord_desc": "Wins wars.",
+    "warlord_m1": "25% less gold",
+    "warlord_p1": "Attacks lose 10% fewer troops",
+    "warlord_p2": "Attacks move 10% faster",
+    "warlord_p3": "Barracks and Trophy Hall",
+    "you_played": "You: {name}"
+  },
   "player_panel": {
     "active": "Active",
     "alliance_time_remaining": "Alliance Expires In",
@@ -2714,6 +2763,8 @@
     "visit_store": "Visit store"
   },
   "radial_menu": {
+    "airlift_description": "Fly troops here (up to a third of your army). Costs 150K gold, recharges in 60s.",
+    "airlift_title": "Airlift",
     "delete_unit_description": "Click to delete the nearest unit",
     "delete_unit_title": "Delete Unit",
     "upgrade_x": "Upgrade x{amount}"
@@ -3506,6 +3557,7 @@
   },
   "username": {
     "account_invalid_chars": "Username can only contain letters, numbers, underscores, hyphens, and single spaces between words.",
+    "account_locked_hint": "Signed in: you play as your account username",
     "claim_at_risk": "\"{name}\" is no longer reserved and can be taken by another player at any moment. Resubscribe now to keep it.",
     "claim_reserved": "\"{name}\" is reserved for you until {date}. Resubscribe before then to keep it.",
     "clan_browse": "Browse clans",
@@ -3541,8 +3593,7 @@
     "verified_sub_required_confirm": "View store",
     "verified_use": "Use verified",
     "verified_use_custom": "Switch back to a custom name",
-    "verified_use_hint": "Play under your verified account name",
-    "account_locked_hint": "Signed in: you play as your account username"
+    "verified_use_hint": "Play under your verified account name"
   },
   "win_modal": {
     "died": "You died",

@@ -5,6 +5,7 @@ import "./CosmeticBackground";
 import "./NavAccountMenu";
 import "./NavUtilityIcons";
 import "./NewsBox";
+import "./ClassPicker";
 import "./HomeShoutbox";
 
 @customElement("play-page")
@@ -113,6 +114,9 @@ export class PlayPage extends LitElement {
             </div>
           </div>
         </div>
+
+        <!-- OPENLINKD classes: picked here, sent with every join. -->
+        <class-picker class="block"></class-picker>
 
         <game-mode-selector></game-mode-selector>
       </div>

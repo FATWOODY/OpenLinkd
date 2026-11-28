@@ -1319,7 +1319,8 @@ export type PurchaseWithCurrencyResult =
 // only spend path that takes soft currency. Any error means no debit and no
 // grant. Callers invalidate the cached /users/@me on success.
 export async function purchaseWithCurrency(
-  cosmeticType: "pattern" | "skin" | "flag" | "crown" | "effect",
+  // "class": an OPENLINKD class unlock (Admiral, Aviator).
+  cosmeticType: "pattern" | "skin" | "flag" | "crown" | "effect" | "class",
   cosmeticName: string,
   currencyType: "hard" | "soft",
   colorPaletteName?: string,

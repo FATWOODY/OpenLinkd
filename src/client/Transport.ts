@@ -138,6 +138,14 @@ export class SendBoatAttackIntentEvent implements GameEvent {
   ) {}
 }
 
+// OPENLINKD Aviator: fly troops to a land tile (AirliftExecution).
+export class SendAirliftIntentEvent implements GameEvent {
+  constructor(
+    public readonly dst: TileRef,
+    public readonly troops: number,
+  ) {}
+}
+
 export class BuildUnitIntentEvent implements GameEvent {
   constructor(
     public readonly unit: UnitType,
@@ -332,6 +340,7 @@ export class Transport {
     this.subscribe(SendTargetPlayerIntentEvent, (e) =>
       this.onSendTargetPlayerIntent(e),
     );
+    this.subscribe(SendAirliftIntentEvent, (e) => this.onSendAirliftIntent(e));
     this.subscribe(SendEmojiIntentEvent, (e) => this.onSendEmojiIntent(e));
     this.subscribe(SendDonateGoldIntentEvent, (e) =>
       this.onSendDonateGoldIntent(e),
@@ -836,6 +845,15 @@ export class Transport {
     if (!this.isSendableTroops("boat", event.troops)) return;
     this.sendIntent({
       type: "boat",
+      troops: event.troops,
+      dst: event.dst,
+    });
+  }
+
+  private onSendAirliftIntent(event: SendAirliftIntentEvent) {
+    if (!this.isSendableTroops("airlift", event.troops)) return;
+    this.sendIntent({
+      type: "airlift",
       troops: event.troops,
       dst: event.dst,
     });

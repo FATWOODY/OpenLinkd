@@ -1,4 +1,5 @@
 import { PlayerType } from "@openfront/engine-api/game/GameTypes";
+import { playerClassOf } from "@openfront/engine-api/game/PlayerClasses";
 import { assetUrl } from "@openfront/shared/AssetUrls";
 import {
   type EffectAttributesFor,
@@ -10,6 +11,7 @@ import {
 } from "@openfront/shared/CosmeticSchemas";
 import { colord } from "colord";
 import { getCachedCosmetics } from "./Cosmetics";
+import { classIconIndex } from "./PlayerClassMeta";
 import { buildTerrainRowSpans } from "./render/frame/derive/TerrainRowSpans";
 import { uploadFrameData } from "./render/frame/Upload";
 // Type-only: a value import would pull GPURenderer and its `.glsl?raw` shader
@@ -594,6 +596,7 @@ export class WebGLFrameBuilder {
       flag: flagUrl,
       crown: crownUrl,
       verified: p.cosmetics.verified === true,
+      classIcon: classIconIndex(playerClassOf(p)),
       color: p.territoryColor().toHex(),
     };
   }

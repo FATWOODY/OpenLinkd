@@ -718,7 +718,7 @@ export class NamePass {
     d[off + 30] = slot.allianceFraction;
     d[off + 31] = slot.allianceRemainingTicks;
 
-    // Column 8: crownLayerIdx (crown cosmetic), verified badge, statusIconCount, free
+    // Column 8: crownLayerIdx (crown cosmetic), verified badge, statusIconCount, class icon
     d[off + 32] = slot.crownLayerIdx;
     d[off + 33] = slot.static.verified === true ? 1.0 : 0.0;
     // Count of active status-row icons so shaders don't recompute it independently.
@@ -733,7 +733,8 @@ export class NamePass {
       slot.nukeActive,
       slot.inDoomsdayClock || slot.doomsdayClockDraining,
     ].filter(Boolean).length;
-    d[off + 35] = 0.0;
+    // OPENLINKD class icon left of the name: 0 none (Commander), 1-4.
+    d[off + 35] = slot.static.classIcon ?? 0;
 
     this.playerDataDirty = true;
   }
@@ -790,6 +791,7 @@ export class NamePass {
       let left = wx - halfW;
       let right = wx + halfW;
       if (slot.flagLayerIdx >= 0) left -= lineH * 1.2 * FLAG_ASPECT;
+      if ((slot.static.classIcon ?? 0) > 0) left -= lineH * 0.93;
 
       // Name line (flag is slightly taller); emoji/status rows sit above it.
       let top = wy - lineH * 0.6;
