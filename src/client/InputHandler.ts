@@ -324,6 +324,15 @@ export class CenterCameraEvent implements GameEvent {
   constructor() {}
 }
 
+// OPENLINKD (OPE-15): a second click or tap on the same spot right after the
+// first. ClientGameRunner turns it into expand, attack or upgrade.
+export class DoubleTapEvent implements GameEvent {
+  constructor(
+    public readonly x: number,
+    public readonly y: number,
+  ) {}
+}
+
 export class AutoUpgradeEvent implements GameEvent {
   constructor(
     public readonly x: number,
@@ -419,6 +428,11 @@ export class InputHandler {
   private readonly PAN_SPEED = 5;
   private readonly ZOOM_SPEED = 10;
   private readonly DRAG_THRESHOLD_PX = 10;
+  // OPENLINKD double click / double tap (OPE-15).
+  private readonly DOUBLE_TAP_MS = 350;
+  private lastTapAt = 0;
+  private lastTapX = 0;
+  private lastTapY = 0;
 
   private readonly userSettings: UserSettings = new UserSettings();
 
@@ -1400,6 +1414,17 @@ export class InputHandler {
       Math.abs(event.x - this.lastPointerDownX) +
       Math.abs(event.y - this.lastPointerDownY);
     if (dist < this.DRAG_THRESHOLD_PX) {
+      // OPENLINKD (OPE-15): the second click or tap of a double replaces
+      // that click's usual action with DoubleTapEvent; the first one has
+      // already done its usual thing, so single clicks are unchanged.
+      if (this.takeDoubleTap(event)) {
+        if (this.userSettings.leftClickOpensMenu()) {
+          this.eventBus.emit(new CloseViewEvent());
+        }
+        this.eventBus.emit(new DoubleTapEvent(event.x, event.y));
+        event.preventDefault();
+        return;
+      }
       if (event.pointerType === "touch") {
         if (this.suppressNextTap) {
           this.suppressNextTap = false;
@@ -1433,6 +1458,32 @@ export class InputHandler {
     // suppression it left behind instead of letting it swallow the next
     // gesture's tap.
     this.suppressNextTap = false;
+  }
+
+  // True when this tap completes a double tap. Every other tap is remembered
+  // as a possible first tap. Not during spawn, while placing a building, with
+  // Shift held, or after a long press that swallows its tap.
+  private takeDoubleTap(event: PointerEvent): boolean {
+    const now = performance.now();
+    const eligible =
+      !this.gameView.inSpawnPhase() &&
+      this.uiState.ghostStructure === null &&
+      !event.shiftKey &&
+      !(event.pointerType === "touch" && this.suppressNextTap);
+    const slop = event.pointerType === "touch" ? 28 : 12;
+    const isDouble =
+      eligible &&
+      now - this.lastTapAt <= this.DOUBLE_TAP_MS &&
+      Math.abs(event.x - this.lastTapX) + Math.abs(event.y - this.lastTapY) <=
+        slop;
+    if (isDouble) {
+      this.lastTapAt = 0;
+      return true;
+    }
+    this.lastTapAt = eligible ? now : 0;
+    this.lastTapX = event.x;
+    this.lastTapY = event.y;
+    return false;
   }
 
   private onScroll(event: WheelEvent) {

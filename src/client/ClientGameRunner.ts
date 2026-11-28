@@ -27,7 +27,7 @@ import {
   WireGameStartInfo,
 } from "@openfront/shared/WireSchemas";
 import { ClientEnv } from "../client/ClientEnv";
-import { reloadForUpdate, translateText } from "../client/Utils";
+import { reloadForUpdate, showToast, translateText } from "../client/Utils";
 import { rememberAdmitted } from "./AdmittedLobbies";
 import { MapLayerController } from "./controllers/MapLayerController";
 import { isDesktopShell } from "./DesktopShell";
@@ -47,6 +47,7 @@ import {
   DoRequestAllianceEvent,
   DoRetaliateAttackEvent,
   DoTargetPlayerEvent,
+  DoubleTapEvent,
   InputHandler,
   MouseMoveEvent,
   MouseUpEvent,
@@ -1063,6 +1064,7 @@ export class ClientGameRunner {
     this.eventBus.on(MouseUpEvent, this.inputEvent.bind(this));
     this.eventBus.on(MouseMoveEvent, this.onMouseMove.bind(this));
     this.eventBus.on(AutoUpgradeEvent, this.autoUpgradeEvent.bind(this));
+    this.eventBus.on(DoubleTapEvent, this.doubleTapEvent.bind(this));
     this.eventBus.on(
       DoBoatAttackEvent,
       this.doBoatAttackUnderCursor.bind(this),
@@ -1393,6 +1395,92 @@ export class ClientGameRunner {
       })
       .catch((error) => {
         console.warn("Failed to check boat attack actions:", error);
+      });
+  }
+
+  // OPENLINKD (OPE-15): double click / double tap. On your own building:
+  // upgrade it (when it can be upgraded and you can pay). On unclaimed land:
+  // expand. On an enemy: attack. Both with the current attack ratio, through
+  // the same intents as a single click. Never on an ally or teammate.
+  private doubleTapEvent(event: DoubleTapEvent) {
+    if (!this.isActive || this.renderer.uiState.ghostStructure !== null) return;
+    if (this.gameView.inSpawnPhase()) return;
+    const cell = this.renderer.transformHandler.screenToWorldCoordinates(
+      event.x,
+      event.y,
+    );
+    if (!this.gameView.isValidCoord(cell.x, cell.y)) return;
+    const tile = this.gameView.ref(cell.x, cell.y);
+    if (this.myPlayer === null) {
+      if (!this.clientID) return;
+      const myPlayer = this.gameView.playerByClientID(this.clientID);
+      if (myPlayer === null) return;
+      this.myPlayer = myPlayer;
+    }
+    const me = this.myPlayer;
+    if (!me.isAlive()) return;
+    const owner = this.gameView.owner(tile);
+    if (owner.isPlayer() && owner.id() === me.id()) {
+      this.doubleTapUpgrade(tile);
+      return;
+    }
+    if (owner.isPlayer() && me.isFriendly(owner as typeof me)) {
+      showToast("You can't attack an ally", "red", 1800);
+      return;
+    }
+    me.actions(tile, [UnitType.TransportShip])
+      .then((actions) => {
+        if (actions.canAttack) {
+          this.eventBus.emit(
+            new SendAttackIntentEvent(
+              this.gameView.owner(tile).id(),
+              me.troops() * this.renderer.uiState.attackRatio,
+            ),
+          );
+        } else if (this.canAutoBoat(actions.buildableUnits, tile)) {
+          this.sendBoatAttackIntent(tile);
+        }
+      })
+      .catch((error) => {
+        console.warn("double tap attack failed:", error);
+      });
+  }
+
+  private doubleTapUpgrade(tile: TileRef) {
+    const me = this.myPlayer!;
+    const myID = me.id();
+    const near = this.gameView
+      .nearbyUnits(tile, 3, Structures.types)
+      .filter(({ unit }) => unit.owner().id() === myID && unit.isActive())
+      .sort((a, b) => a.distSquared - b.distSquared)[0];
+    if (!near) return;
+    const unit = near.unit;
+    me.actions(unit.tile(), Structures.types)
+      .then((actions) => {
+        const bu = actions.buildableUnits.find((b) => b.type === unit.type());
+        if (bu && bu.canUpgrade !== false) {
+          this.eventBus.emit(
+            new SendUpgradeStructureIntentEvent(bu.canUpgrade, unit.type()),
+          );
+          showToast(
+            `Upgrading ${unit.type()} to level ${unit.level() + 1}`,
+            "green",
+            1500,
+          );
+          return;
+        }
+        if (bu && BigInt(me.gold()) < BigInt(bu.cost)) {
+          showToast(
+            `Not enough gold to upgrade ${unit.type()} (${Math.ceil(Number(bu.cost) / 1000)}K)`,
+            "red",
+            1800,
+          );
+        } else {
+          showToast(`${unit.type()} can't be upgraded`, "red", 1800);
+        }
+      })
+      .catch((error) => {
+        console.warn("double tap upgrade failed:", error);
       });
   }
 
