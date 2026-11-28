@@ -151,3 +151,34 @@ Michael's report (9:39 PM): bots built nothing, sent no trade ships, did not pus
 - Vitest (node 24 container, copy in /tmp/oltest): MapPlaylist*, TribeBehavior, NationStructureBehavior,
   NationCreation: 9 files, 97 tests pass.
 - Image backup: `openfront-app:backup-pre-botfix-20261127`.
+
+## 2026-11-27 (~9:00-10:35 PM CT) Audit fixes (audit-20261127), LIVE
+Deployed ~10:10 PM CT (f0309670a), final deploy 10:30 PM CT (fe0cfd3ae, includes the bot/nation fix 32048d1da).
+- Lobbies: `LOBBY_WAIT_SECONDS=75` in .env (ServerEnv.gameCreationRate, valid 5-600, dev default stays 5 s).
+  Client bootstrap carries lobbyWaitMs. Verified: lobby batches about every 76 s; a lone human's FFA lobby
+  started with 30 nations; public team lobbies have nations "default".
+- Per-IP join cap: `ENFORCE_IP_CAP=1` in .env turns on the upstream 3-clients-per-IP check in dev mode.
+- shop-api: register limits (5/h and 10/day per IP, 60/h global, honeypot field) and a 503 `email_failed`
+  when the verification mail cannot be sent (the account is removed so the user can retry). Login limits
+  keyed by IP (40/15 min) and by login+IP (8/15 min). Signed-out /auth/refresh answers 200 with jwt null.
+- shop-api stub routes so the game server and client stop logging failures: POST /matchmaking/checkin
+  (holds 15 s, returns disabled), /cluster.json, /news.json (OPENLINKD welcome), /friends, /friends/requests,
+  /custom_tribes, /csp-report. Game records: GET/POST /game/:id and POST /archive_singleplayer_game, stored
+  gzipped in SQLite (8 MB per record, 1 GB total, oldest pruned). Game server uses the internal shop URL.
+- nginx: security headers on every location (X-Frame-Options, nosniff, Referrer-Policy, Permissions-Policy,
+  CSP in Report-Only mode that allows PayPal and Cloudflare), X-Powered-By hidden, 410 for old wiki paths,
+  cosmetics.json cached 60 s. Master returns real 404s for missing files. New favicon.ico and sitemap.xml;
+  robots.txt points to the sitemap.
+- Copy and SEO: stats/achievements claims reworded (other languages fall back to English for those keys),
+  map descriptions without OpenFront, absolute og/twitter image tags, twitter card, JSON-LD name OPENLINKD.
+- Theme: OpenFront font removed, map surround ink #10211f, Spark buy button teal, CJK fonts after Barlow,
+  store cards no longer lift on touch screens (translate reset kept in its own CSS rule because the minifier
+  folded it into transform).
+- Not done: Turnstile and legal@ Email Routing (the Cloudflare connector lacks those scopes), Brevo DKIM,
+  GitHub push. CSP stays Report-Only until reports are reviewed.
+- Backups: images `openfront-app:backup-pre-auditfix-20261127`, `openlinkd-shop:backup-pre-auditfix-20261127`;
+  .env copy `/root/openfront-env-backup-pre-auditfix-20261127`.
+- Rollback: `docker tag openfront-app:backup-pre-auditfix-20261127 openfront-app:local && docker tag
+  openlinkd-shop:backup-pre-auditfix-20261127 openlinkd-shop:local && sudo cp
+  /root/openfront-env-backup-pre-auditfix-20261127 .env && sudo chmod 600 .env &&
+  docker compose -f compose.yaml -f compose.shop.yaml up -d`
