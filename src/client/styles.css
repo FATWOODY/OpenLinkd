@@ -1142,6 +1142,10 @@ unit-display .tutorial-highlight::after {
 @media (hover: none) {
   [data-cosmetic-shell] {
     transform: none !important;
+  }
+  /* Separate selector on purpose: the CSS minifier folds translate into
+     transform when both sit in one rule, which drops the translate reset. */
+  [data-cosmetic-shell][data-cosmetic-state] {
     translate: none !important;
   }
 }
