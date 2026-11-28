@@ -409,6 +409,29 @@ export function createStats(db, { now = () => Date.now(), log = console } = {}) 
     };
   }
 
+  // Ranked board pages the client asks for by tier base ("silver", ...) or
+  // "all" (global top 250, five pages). Rank is the global board position.
+  const RANK_BASES = ["iron", "bronze", "silver", "gold", "platinum", "diamond", "master", "grandmaster"];
+  function rankedBoard(base, page) {
+    if (base !== "all" && !RANK_BASES.includes(base)) return null;
+    const rows = db.prepare(`SELECT u.public_id, u.username, gp.rk_after AS elo,
+        (SELECT MAX(rk_after) FROM game_players WHERE user_id=gp.user_id AND rk_season=gp.rk_season) AS peak,
+        (SELECT COUNT(*) FROM game_players WHERE user_id=gp.user_id AND rk_season=gp.rk_season AND rk_after IS NOT NULL) AS games,
+        (SELECT COUNT(*) FROM game_players WHERE user_id=gp.user_id AND rk_season=gp.rk_season AND rk_after IS NOT NULL AND result='victory') AS wins
+      FROM game_players gp JOIN users u ON u.id=gp.user_id
+      WHERE gp.rk_season=? AND gp.rk_index >= ? AND gp.rk_index = (SELECT MAX(rk_index) FROM game_players WHERE user_id=gp.user_id AND rk_season=gp.rk_season)
+      ORDER BY elo DESC, u.username_lc ASC LIMIT 5000`).all(RANKED.season, RANKED.placementGames);
+    const all = rows.map((r, i) => ({ rank: i + 1, elo: Math.round(r.elo), peakElo: Math.round(r.peak), wins: Number(r.wins),
+      losses: Number(r.games) - Number(r.wins), total: Number(r.games), public_id: r.public_id, accountUsername: r.username,
+      tier: rankedTier(r.elo), uncertainty: rankedUncertainty(Number(r.games)) }));
+    const list = base === "all" ? all.slice(0, 250) : all.filter((r) => r.tier.split(" ")[0].toLowerCase() === base);
+    const players = list.slice((page - 1) * PAGE, page * PAGE).map((r) => {
+      const u = db.prepare("SELECT id FROM users WHERE public_id=?").get(r.public_id);
+      return { ...r, level: positionFor(u ? userXp(u.id) : 0).level, prestige: 0 };
+    });
+    return { players };
+  }
+
   function gameXp(userId, gameId) {
     const r = db.prepare("SELECT * FROM game_players WHERE user_id=? AND game_id=?").get(userId, gameId);
     if (!r) return null;
@@ -446,5 +469,5 @@ export function createStats(db, { now = () => Date.now(), log = console } = {}) 
 
   const config = () => ({ version: 1, maxLevel: MAX_LEVEL, maxPrestige: MAX_PRESTIGE, levels: CURVE, requireStatsAgreed: false, scoresSingleplayer: true });
 
-  return { processRecord, backfill, capsToday, capsRules: () => CAPS_RULES, rankedState, meRanked, rankedPosition, rankedRules: () => RANKED, statsTree, profile, games, leaderboard, gameXp, gameRating, config, progress: (userId) => progressFor(userXp(userId)), PAGE, MAX_PAGES };
+  return { processRecord, backfill, capsToday, capsRules: () => CAPS_RULES, rankedState, meRanked, rankedPosition, rankedRules: () => RANKED, rankedBoard, statsTree, profile, games, leaderboard, gameXp, gameRating, config, progress: (userId) => progressFor(userXp(userId)), PAGE, MAX_PAGES };
 }

@@ -583,6 +583,17 @@ export async function createApp(cfg, deps = {}) {
     if (!Number.isInteger(page) || page < 1 || page > stats.MAX_PAGES) return json(res, 400, { message: `Page must be between 1 and ${stats.MAX_PAGES}` });
     return json(res, 200, stats.leaderboard(page), { "Cache-Control": "public, max-age=30" });
   });
+  // Ranked board split by tier ("/leaderboard/ranked/ffa/silver") and the
+  // global top 250 ("/leaderboard/ranked/ffa/all", five pages).
+  for (const base of ["all", "iron", "bronze", "silver", "gold", "platinum", "diamond", "master", "grandmaster"]) {
+    route("GET", `/leaderboard/ranked/ffa/${base}`, async (req, res, body, url) => {
+      if (publicLimited(req, res)) return;
+      const max = base === "all" ? 5 : stats.MAX_PAGES;
+      const page = Number(url.searchParams.get("page") ?? 1);
+      if (!Number.isInteger(page) || page < 1 || page > max) return json(res, 400, { message: `Page must be between 1 and ${max}` });
+      return json(res, 200, stats.rankedBoard(base, page), { "Cache-Control": "public, max-age=30" });
+    });
+  }
   // Game server: is this name a registered account username? Guests may not
   // take one (src/server/Worker.ts suffixes it).
   route("GET", "/internal/username-taken", async (req, res, body, url) => {

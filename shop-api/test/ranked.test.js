@@ -86,3 +86,18 @@ test("ranked: fewer than 2 signed-in players or no winner is unrated, and earns 
   const g3 = w.game();
   assert.equal(JSON.parse(w.db.prepare("SELECT caps_json FROM game_players WHERE game_id=? AND user_id='u2'").get(g3).caps_json).kind, "Ranked");
 });
+
+test("ranked: tier boards and the global top 250", () => {
+  const w = world();
+  for (let i = 0; i < 5; i++) w.game({ winner: "u1" });
+  const all = w.stats.rankedBoard("all", 1).players;
+  assert.equal(all.length, 3);
+  assert.deepEqual(all.map((r) => r.rank), [1, 2, 3]);
+  const base = (r) => r.tier.split(" ")[0].toLowerCase();
+  for (const r of all) {
+    const tierRows = w.stats.rankedBoard(base(r), 1).players;
+    assert.ok(tierRows.some((x) => x.public_id === r.public_id && x.rank === r.rank));
+  }
+  assert.equal(w.stats.rankedBoard("grandmaster", 1).players.length, 0);
+  assert.equal(w.stats.rankedBoard("nope", 1), null);
+});
