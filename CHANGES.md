@@ -379,3 +379,21 @@ Deployed 10:59 PM CT (d9acf8ccd), redeployed 11:21 PM CT (0c392ada6, guest suffi
   so the sim understates Tycoon, Admiral and Aviator.
 - Also: HomeShoutbox no longer throws when window.matchMedia is missing (jsdom test).
 - Backups: images and DB `backup-pre-classes-20261128`.
+
+## 2026-11-28 XP end screen stuck on "Calculating XP"
+
+- Report 10:19 PM CT: end of game stuck on "Calculating XP". Game aSuhWSvAtG (admin, public FFA vs nations, 20k turns,
+  lost to Hubei) ended 10:18:47 PM CT.
+- Cause: a game decided by one player's vote (always the case solo vs nations) is replayed on the server before it is
+  archived and scored. That replay took 293 s for this game (131 s for the 8:46 PM team game). The progression config
+  has no provisional formula, so the end screen had no figure to show meanwhile, asked the API for only 60 s, then hid.
+  Nothing was lost: the game was scored at 10:23:40 PM CT (175 XP, 850 Caps). No backfill needed.
+- Fix (commit 10f0cfc7e):
+  - Server: a lone human's vote that a nation won is archived at once, unconfirmed, no replay (rewards read only the
+    server-measured length and the winner, so a self-reported loss gains nothing). Wins and games with other humans
+    still replay.
+  - Client: end screen asks for 12 minutes instead of 60 s, adds "Verifying the game result. Long games can take a few
+    minutes..." after 12 s, and at the end says the XP will show on the profile instead of hiding.
+  - Tests: WinnerReplaySettle (3 new), WinModalXp (4 new/updated), WinModalProvisionalXp (timeouts updated).
+- Backups: images and DB `backup-pre-xpfix-20261128`, git tag `backup-pre-xpfix-20261128`.
+- Deployed ~10:36 PM CT.
