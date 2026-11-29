@@ -1,7 +1,27 @@
 import { LitElement, html } from "lit";
 import { customElement, state } from "lit/decorators.js";
+import { ClientEnv } from "../ClientEnv";
 import { composeVersionDisplay, desktopVersion } from "../DesktopShell";
 import { currentGameVersion } from "../GameVersion";
+
+const SOURCE_REPO = "https://github.com/FATWOODY/OpenLinkd";
+const SHA_RE = /^[0-9a-f]{7,40}$/i;
+
+// Link to the exact commit this build was made from, so AGPL section 13
+// points players at the source of the version they are running. Falls back
+// to the repo when BOOTSTRAP_CONFIG is missing (tests) or the commit is
+// not a sha ("DEV").
+function sourceCodeUrl(): string {
+  try {
+    const commit = ClientEnv.gitCommit().trim();
+    if (SHA_RE.test(commit)) {
+      return `${SOURCE_REPO}/tree/${commit}`;
+    }
+  } catch {
+    // ClientEnv.get() throws without BOOTSTRAP_CONFIG.
+  }
+  return SOURCE_REPO;
+}
 
 @customElement("page-footer")
 export class Footer extends LitElement {
@@ -65,7 +85,7 @@ export class Footer extends LitElement {
             <span data-i18n="main.based_on"></span>
             <span aria-hidden="true">&middot;</span>
             <a
-              href="https://github.com/FATWOODY/OpenLinkd"
+              href=${sourceCodeUrl()}
               target="_blank"
               rel="noopener noreferrer"
               data-i18n="main.source"

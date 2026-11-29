@@ -1,0 +1,26 @@
+# OpenFrontIO (fork: FATWOODY/OpenLinkd) self-hosted for openlinkd.com.
+# Built from the repo's own Dockerfile (nginx + supervisor + node inside one image; nginx on :80).
+# Public path: cloudflared (dashboard-managed tunnel) -> 127.0.0.1:5055 -> container :80.
+# Secrets/config live in ./.env (chmod 600, not committed). See CHANGES.md.
+name: openfront
+
+services:
+  openfront:
+    build:
+      context: .
+      args:
+        GIT_COMMIT: ${GIT_COMMIT}
+    image: openfront-app:local
+    container_name: openfront
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "127.0.0.1:5055:80"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+    labels:
+      wud.watch: "false"

@@ -95,4 +95,33 @@ describe("page-footer version line", () => {
       expect(line?.textContent?.trim()).toBe(gameVersion);
     });
   });
+
+  it("points the Source link at the running commit", async () => {
+    (window as { BOOTSTRAP_CONFIG?: unknown }).BOOTSTRAP_CONFIG = {
+      gameEnv: "prod",
+      numWorkers: 1,
+      turnstileSiteKey: "1x00000000000000000000AA",
+      jwtAudience: "openfront.io",
+      instanceId: "test",
+      gitCommit: SHA,
+    };
+    window.openfrontDesktop = { steam: {} };
+    await mount();
+
+    const source = footer.querySelector('a[data-i18n="main.source"]');
+    expect(source?.getAttribute("href")).toBe(
+      `https://github.com/FATWOODY/OpenLinkd/tree/${SHA}`,
+    );
+  });
+
+  it("points the Source link at the repo when the commit is unknown", async () => {
+    window.openfrontDesktop = { steam: {} };
+    await mount();
+
+    const source = footer.querySelector('a[data-i18n="main.source"]');
+    expect(source?.getAttribute("href")).toBe(
+      "https://github.com/FATWOODY/OpenLinkd",
+    );
+  });
+
 });

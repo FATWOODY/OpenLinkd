@@ -467,3 +467,23 @@ Deployed 10:59 PM CT (d9acf8ccd), redeployed 11:21 PM CT (0c392ada6, guest suffi
   UpdateRegister, UsernameInput, InventoryModal, PlayerName, ScenarioEditing; MainInitialize timed out once and
   RenderHtml failed only because of the build output in the test copy, both pass on rerun).
 - Not deployed, not pushed.
+
+## 2026-11-29 AGPL source and copyright notice
+
+- Lewis (COO, OpenFront) asked that the running source be public (AGPL section 13) and that
+  "© OpenFront and Contributors" stay in the footer and on the loading screen. He had seen
+  github.com/FATWOODY/OpenLinkd with no commits of its own and 50 behind upstream; that was
+  true until this morning's push. After that push, GitHub main was 9b071302e (same as the live
+  site), 54 commits ahead of openfrontio/OpenFrontIO main and still 50 behind. Being behind
+  is expected; upstream was not merged.
+- The running game source was already in the repo except `compose.yaml` and `compose.shop.yaml`
+  (how the live containers are built and run). Both are now tracked. They only reference `.env`
+  (still gitignored); no secrets, keys or databases were added. shop-api, the Dockerfiles and
+  nginx config were already in the repo.
+- Restored the upstream notice in `main.copyright` (footer and the game-starting / loading
+  modal both use that string) in all 27 locales that had been changed to "© 2026 OPENLINKD"
+  (commit 739e4e3b4). The line is now "© OpenFront™ and Contributors · © 2026 OPENLINKD".
+- Footer Source link now points at https://github.com/FATWOODY/OpenLinkd/tree/<GIT_COMMIT>
+  for the exact commit baked into the build, and falls back to the repo root if the commit
+  is unknown. Footer tests cover both cases.
+- Backup tag `backup-pre-agpl-20261129` (local, at 9b071302e).

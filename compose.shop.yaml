@@ -1,0 +1,31 @@
+# OPENLINKD shop API overlay (NOT active until deployed on purpose):
+#   docker compose -f compose.yaml -f compose.shop.yaml build
+#   docker compose -f compose.yaml -f compose.shop.yaml up -d
+# Adds the self-hosted account/shop API (shop-api/, SQLite in a volume) and
+# points the game at it same-origin: https://openlinkd.com/api-shop, proxied by
+# the game container's nginx to http://shop:8080. No new DNS or tunnel route.
+services:
+  openfront:
+    environment:
+      API_PUBLIC_BASE: https://openlinkd.com/api-shop
+      API_INTERNAL_BASE: http://shop:8080
+  shop:
+    build:
+      context: .
+      dockerfile: shop-api/Dockerfile
+    image: openlinkd-shop:local
+    container_name: openlinkd-shop
+    restart: unless-stopped
+    env_file: .env   # API_KEY, PAYPAL_* (and later SMTP_URL, PAYPAL_WEBHOOK_ID, PAYPAL_SUPPORTER_PLAN_ID)
+    environment:
+      API_PUBLIC_BASE: https://openlinkd.com/api-shop
+      JWT_AUDIENCE: openlinkd.com
+      SITE_ORIGIN: https://openlinkd.com
+      COOKIE_PATH: /api-shop
+      DB_PATH: /data/shop.db
+    volumes:
+      - shop-data:/data
+    labels:
+      wud.watch: "false"
+volumes:
+  shop-data:
