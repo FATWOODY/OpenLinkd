@@ -487,3 +487,23 @@ Deployed 10:59 PM CT (d9acf8ccd), redeployed 11:21 PM CT (0c392ada6, guest suffi
   for the exact commit baked into the build, and falls back to the repo root if the commit
   is unknown. Footer tests cover both cases.
 - Backup tag `backup-pre-agpl-20261129` (local, at 9b071302e).
+
+## 2026-11-29 README rewritten for OPENLINKD; legal-page HTML added to the repo
+
+- Rewrote `README.md` so it describes this fork rather than upstream OpenFront: OPENLINKD
+  name and logo, play link https://openlinkd.com, clone URL https://github.com/FATWOODY/OpenLinkd.git,
+  a modification notice (AGPL section 5a) with date 2026-11-27 and a short summary linking
+  CHANGES.md, and a section 13 note that the live source is this repo and that the footer
+  Source link points at the exact running commit. Copyright line updated to the current
+  wording, "© OpenFront™ and Contributors · © 2026 OPENLINKD".
+- Kept attribution to OpenFront and WarFront.io, the AGPL v3 license section, and links to
+  LICENSE, LICENSE-ASSETS, LICENSING.md and CREDITS.md. Asset text matches those files (CC BY-SA
+  4.0 for `/resources` generally; CC0 and SIL OFL for the OPENLINKD replacement assets listed
+  in CREDITS.md). Removed CI, Crowdin and CLA badges, and the api.openfront.io staging/prod
+  backend instructions. Prerequisites and npm commands match package.json and .npmrc (no
+  `.nvmrc`). Dev instructions now say Vite, not webpack. Project structure lists folders that
+  are actually in the tree, including shop-api and the compose files. Contributing points at
+  this repo; CONTRIBUTING.md is kept but described as the upstream guide.
+- Added `legal-pages/openlinkd/` (snapshot of the HTML at legal.openlinkd.com/openlinkd/) so
+  those pages are in the public repo. The shared nginx stack and other sites' legal pages were
+  not added. No secrets or server IPs. Docs and legal HTML only; the game was not redeployed.
