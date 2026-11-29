@@ -22,69 +22,14 @@ export function isPlayerClass(v: unknown): v is PlayerClass {
   );
 }
 
-/** Free for every signed-in account (Commander is free for guests too). */
-export const ACCOUNT_FREE_CLASSES: readonly PlayerClass[] = [
-  "commander",
-  "tycoon",
-  "warlord",
-];
-/** Unlocked in the shop (flare `class:<name>`). */
-export const SHOP_CLASSES: readonly PlayerClass[] = ["admiral", "aviator"];
-
 /**
- * The class everyone may play for free today, by UTC calendar day. Rotates
- * through every class but Commander. Same answer on client and server.
+ * OPENLINKD: every class is free for every player, guests included (no
+ * unlocks, no shop, no daily rotation). Ranked still plays Commander only,
+ * see GameServer.startPlayerClass.
  */
-const DAILY_ROTATION: readonly PlayerClass[] = [
-  "warlord",
-  "admiral",
-  "tycoon",
-  "aviator",
-];
-// Day 20,785 (2026-11-28 UTC) is Warlord, matching the launch mockup.
-const ROTATION_EPOCH_DAY = 20785;
-export function dailyFreeClass(epochMs: number): PlayerClass {
-  const day = Math.floor(epochMs / 86_400_000) - ROTATION_EPOCH_DAY;
-  const n = DAILY_ROTATION.length;
-  return DAILY_ROTATION[((day % n) + n) % n];
-}
-
-export function classFlare(c: PlayerClass): string {
-  return `class:${c}`;
-}
-
-/**
- * Classes this player may pick right now.
- * @param flares account flares from /users/@me (undefined for guests)
- * @param registered true for a signed-in account
- */
-export function ownedClasses(
-  flares: readonly string[] | undefined,
-  registered: boolean,
-  epochMs: number,
-): Set<PlayerClass> {
-  const out = new Set<PlayerClass>(["commander", dailyFreeClass(epochMs)]);
-  if (registered) {
-    for (const c of ACCOUNT_FREE_CLASSES) out.add(c);
-    const all = flares?.includes("class:*") ?? false;
-    for (const c of SHOP_CLASSES) {
-      if (all || (flares?.includes(classFlare(c)) ?? false)) out.add(c);
-    }
-  }
-  return out;
-}
-
-/** The class a join may use: the request if owned, else Commander. */
-export function resolveJoinClass(
-  requested: unknown,
-  flares: readonly string[] | undefined,
-  registered: boolean,
-  epochMs: number,
-): PlayerClass {
-  if (!isPlayerClass(requested)) return DEFAULT_PLAYER_CLASS;
-  return ownedClasses(flares, registered, epochMs).has(requested)
-    ? requested
-    : DEFAULT_PLAYER_CLASS;
+/** The class a join may use: any valid class, else Commander. */
+export function resolveJoinClass(requested: unknown): PlayerClass {
+  return isPlayerClass(requested) ? requested : DEFAULT_PLAYER_CLASS;
 }
 
 export interface ClassModifiers {
@@ -147,44 +92,43 @@ const BASE: ClassModifiers = {
   stealthNukes: false,
 };
 
-export const CLASS_MODIFIERS: Readonly<Record<PlayerClass, ClassModifiers>> =
-  {
-    commander: BASE,
-    tycoon: {
-      ...BASE,
-      gold: 1.25,
-      troopCap: 0.9,
-      marketGoldPerCityLevel: 3,
-      domesticTrade: true,
-    },
-    warlord: {
-      ...BASE,
-      gold: 0.75,
-      attackLoss: 0.9,
-      attackSpeed: 1.1,
-      barracksRegenPerPost: 0.03,
-      barracksRegenCap: 0.3,
-      trophyGold: 1.5,
-      trophyTroopShare: 0.1,
-    },
-    admiral: {
-      ...BASE,
-      landAttackLoss: 1.05,
-      landAttackSpeed: 0.95,
-      boatMax: 6,
-      boatStepsPer2Ticks: 3,
-      warshipCost: 0.5,
-      warshipHealth: 1.5,
-    },
-    aviator: {
-      ...BASE,
-      troopCap: 0.95,
-      airlift: true,
-      samCost: 0.5,
-      samReload: 0.5,
-      stealthNukes: true,
-    },
-  };
+export const CLASS_MODIFIERS: Readonly<Record<PlayerClass, ClassModifiers>> = {
+  commander: BASE,
+  tycoon: {
+    ...BASE,
+    gold: 1.25,
+    troopCap: 0.9,
+    marketGoldPerCityLevel: 3,
+    domesticTrade: true,
+  },
+  warlord: {
+    ...BASE,
+    gold: 0.75,
+    attackLoss: 0.9,
+    attackSpeed: 1.1,
+    barracksRegenPerPost: 0.03,
+    barracksRegenCap: 0.3,
+    trophyGold: 1.5,
+    trophyTroopShare: 0.1,
+  },
+  admiral: {
+    ...BASE,
+    landAttackLoss: 1.05,
+    landAttackSpeed: 0.95,
+    boatMax: 6,
+    boatStepsPer2Ticks: 3,
+    warshipCost: 0.5,
+    warshipHealth: 1.5,
+  },
+  aviator: {
+    ...BASE,
+    troopCap: 0.95,
+    airlift: true,
+    samCost: 0.5,
+    samReload: 0.5,
+    stealthNukes: true,
+  },
+};
 
 export function classModifiers(c: PlayerClass | undefined | null) {
   return CLASS_MODIFIERS[c ?? DEFAULT_PLAYER_CLASS] ?? BASE;

@@ -65,7 +65,7 @@ export class Footer extends LitElement {
             <span data-i18n="main.based_on"></span>
             <span aria-hidden="true">&middot;</span>
             <a
-              href="https://github.com/FATWOODY/Globalmmo"
+              href="https://github.com/FATWOODY/OpenLinkd"
               target="_blank"
               rel="noopener noreferrer"
               data-i18n="main.source"

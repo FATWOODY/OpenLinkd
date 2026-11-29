@@ -423,7 +423,7 @@ export const PlayerCosmeticRefsSchema = z.object({
   // replaced and nothing sent here can mint a badge.
   verified: z.boolean().optional(),
   // OPENLINKD class request. Last field so a stale bundle's frame still
-  // decodes; the server keeps it only if the account owns the class
+  // decodes; every class is free, the server validates it
   // (resolveJoinClass) and stamps the result on the player.
   playerClass: PlayerClassSchema.optional(),
 });

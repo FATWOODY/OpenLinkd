@@ -8,8 +8,7 @@ import {
 import {
   AIRLIFT,
   CLASS_MODIFIERS,
-  dailyFreeClass,
-  ownedClasses,
+  PLAYER_CLASSES,
   type PlayerClass,
   resolveJoinClass,
 } from "@openfront/engine-api/game/PlayerClasses";
@@ -42,58 +41,17 @@ function human(name: string, cls: PlayerClass = "commander"): PlayerInfo {
   );
 }
 
-const NOV28 = Date.UTC(2026, 10, 28, 18, 0, 0);
-const DAY = 86_400_000;
-
-describe("class ownership", () => {
-  test("daily free class rotates over the four paid classes, Warlord on 2026-11-28", () => {
-    expect(dailyFreeClass(NOV28)).toBe("warlord");
-    const seen = new Set<PlayerClass>();
-    for (let d = 0; d < 4; d++) seen.add(dailyFreeClass(NOV28 + d * DAY));
-    expect([...seen].sort()).toEqual(
-      ["admiral", "aviator", "tycoon", "warlord"].sort(),
-    );
-    expect(dailyFreeClass(NOV28 + 4 * DAY)).toBe("warlord");
-    // Same answer all UTC day long.
-    expect(dailyFreeClass(Date.UTC(2026, 10, 28, 0, 0, 1))).toBe("warlord");
-    expect(dailyFreeClass(Date.UTC(2026, 10, 28, 23, 59, 59))).toBe("warlord");
+describe("class access", () => {
+  test("every class is free for every player, guests included", () => {
+    for (const c of PLAYER_CLASSES) expect(resolveJoinClass(c)).toBe(c);
+    expect(resolveJoinClass("admiral")).toBe("admiral");
+    expect(resolveJoinClass("aviator")).toBe("aviator");
   });
 
-  test("guests get Commander plus the daily free class", () => {
-    expect([...ownedClasses(undefined, false, NOV28)].sort()).toEqual([
-      "commander",
-      "warlord",
-    ]);
-    expect(resolveJoinClass("tycoon", undefined, false, NOV28)).toBe(
-      "commander",
-    );
-    expect(resolveJoinClass("warlord", undefined, false, NOV28)).toBe(
-      "warlord",
-    );
-  });
-
-  test("accounts get Commander, Tycoon, Warlord; Admiral and Aviator need the flare", () => {
-    const owned = ownedClasses([], true, NOV28);
-    expect(owned.has("tycoon")).toBe(true);
-    expect(owned.has("admiral")).toBe(false);
-    expect(resolveJoinClass("admiral", [], true, NOV28)).toBe("commander");
-    expect(resolveJoinClass("admiral", ["class:admiral"], true, NOV28)).toBe(
-      "admiral",
-    );
-    expect(resolveJoinClass("aviator", ["class:*"], true, NOV28)).toBe(
-      "aviator",
-    );
-    // A flare without an account does nothing.
-    expect(resolveJoinClass("admiral", ["class:admiral"], false, NOV28)).toBe(
-      "commander",
-    );
-    // The daily free class is open to everyone that day.
-    const admiralDay = NOV28 + DAY;
-    expect(dailyFreeClass(admiralDay)).toBe("admiral");
-    expect(resolveJoinClass("admiral", undefined, false, admiralDay)).toBe(
-      "admiral",
-    );
-    expect(resolveJoinClass("bogus", [], true, NOV28)).toBe("commander");
+  test("an invalid or missing request plays Commander", () => {
+    expect(resolveJoinClass("bogus")).toBe("commander");
+    expect(resolveJoinClass(undefined)).toBe("commander");
+    expect(resolveJoinClass(42)).toBe("commander");
   });
 
   test("playerClass rides PlayerSchema and the snapshot", () => {
@@ -309,7 +267,9 @@ describe("Admiral boats are faster", () => {
       }
     });
     attacker.setTroops(100_000);
-    game.addExecution(new TransportShipExecution(attacker, targetTile!, 10_000));
+    game.addExecution(
+      new TransportShipExecution(attacker, targetTile!, 10_000),
+    );
     executeTicks(game, 1);
     expect(attacker.units(UnitType.TransportShip)).toHaveLength(1);
     for (let t = 1; t < 200; t++) {
@@ -336,7 +296,9 @@ describe("Admiral boats are faster", () => {
       }
     });
     attacker.setTroops(100_000);
-    game.addExecution(new TransportShipExecution(attacker, targetTile!, 10_000));
+    game.addExecution(
+      new TransportShipExecution(attacker, targetTile!, 10_000),
+    );
     executeTicks(game, 3);
     await expectSnapshotRoundTrip(game, "ocean_and_land", 12);
   });
@@ -420,11 +382,9 @@ describe("Aviator airlift", () => {
 describe("Tycoon domestic trade", () => {
   test("Tycoon ports trade with each other, a Commander's do not", async () => {
     for (const cls of ["tycoon", "commander"] as PlayerClass[]) {
-      const game = await setup(
-        "half_land_half_ocean",
-        { instantBuild: true },
-        [human("p", cls)],
-      );
+      const game = await setup("half_land_half_ocean", { instantBuild: true }, [
+        human("p", cls),
+      ]);
       const p = game.player("p");
       game.config().structureMinDist = () => 1;
       game.config().tradeShipShortRangeDebuff = () => 0;

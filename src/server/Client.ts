@@ -55,7 +55,7 @@ export class Client {
     // undefined for guests, players who hide their level, or when the API sent
     // no progress. Display-only.
     public readonly levelBadge: LevelBadge | undefined = undefined,
-    // OPENLINKD class, already checked against what the account owns.
+    // OPENLINKD class, already validated (every class is free).
     public readonly playerClass: PlayerClass = DEFAULT_PLAYER_CLASS,
   ) {
     this.wireLevelBadge = packLevelBadge(levelBadge);

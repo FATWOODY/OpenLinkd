@@ -1043,14 +1043,8 @@ export async function startWorker() {
           clientMsg.platform,
           clientMsg.device,
           levelBadge,
-          // OPENLINKD: keep the requested class only if this player owns it
-          // (Commander, the daily free class, account classes, shop unlocks).
-          resolveJoinClass(
-            clientMsg.cosmetics?.playerClass,
-            flares,
-            claims !== null,
-            Date.now(),
-          ),
+          // OPENLINKD: every class is free; anything invalid becomes Commander.
+          resolveJoinClass(clientMsg.cosmetics?.playerClass),
         );
 
         const joinResult = gm.joinClient(client, clientMsg.gameID);
