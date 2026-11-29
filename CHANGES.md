@@ -416,3 +416,8 @@ Deployed 10:59 PM CT (d9acf8ccd), redeployed 11:21 PM CT (0c392ada6, guest suffi
   /opt/stacks/legal-pages-backup-pre-nop2w-20261129.tgz). Git remote not changed, nothing pushed. Upstream OpenFrontIO
   attribution unchanged.
 - Backups: git tag `backup-pre-nop2w-20261129`, DB `/data/shop.db.backup-pre-nop2w-20261129` in openlinkd-shop.
+- Commits dfbaa061a, fc7139e48, 94f336367. Deployed ~8:04 AM CT (local 200, commit.txt = 94f336367, public 200).
+- Verified live: footer bundle, /press and legal index/terms/credits link to FATWOODY/OpenLinkd, no Globalmmo left;
+  cosmetics.json has no `classes`. Picker shows all five as Select for a mobile guest, OL_StatsTest (desktop) and
+  OL_RankTest (mobile). Private lobby awPqMT16b7 started with OL_StatsTest as Admiral and OL_RankTest as Aviator
+  (server kept both). Screenshots: box /workspace/openlinkd/nop2w/shots.
