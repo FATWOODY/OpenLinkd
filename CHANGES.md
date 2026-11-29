@@ -421,3 +421,24 @@ Deployed 10:59 PM CT (d9acf8ccd), redeployed 11:21 PM CT (0c392ada6, guest suffi
   cosmetics.json has no `classes`. Picker shows all five as Select for a mobile guest, OL_StatsTest (desktop) and
   OL_RankTest (mobile). Private lobby awPqMT16b7 started with OL_StatsTest as Admiral and OL_RankTest as Aviator
   (server kept both). Screenshots: box /workspace/openlinkd/nop2w/shots.
+
+## 2026-11-29 Class perk audit (are the classes really applied?)
+
+- ~8:45-9:05 AM CT: Audited every class perk on the real tick path (PlayerExecution, AttackExecution,
+  TransportShipExecution, ConstructionExecution, SAMLauncherExecution, NukeExecution, PortExecution/TradeShipExecution,
+  Executor airlift intent). New test `tests/OpenlinkdClassesSim.test.ts` (13 tests) measures each perk vs a Commander
+  control. All engine perks work: gold 1.25x/0.75x, army 0.90x/0.95x, Markets +3 gold/tick per City level, Warlord
+  attacks 0.90x loss and 1.11x tiles, Admiral land attacks 1.05x loss and 0.95x tiles (landings unaffected), 6 vs 3
+  boats, boats about 1.33x faster on the short test route, warships 125K and 1500 HP vs 250K and 1000, SAMs 750K and
+  45-tick reload vs 1.5M and 90, no inbound warning for an Aviator atom bomb (H-bombs still warn), airlift works from
+  a wire intent and is refused for other classes, Barracks +3%/Defense Post capped at +30%, Trophy Hall 1.5x conquest
+  gold plus a troop bounty, Tycoon ports trade with each other.
+- Live records: the server start info carries the picked class (admin played Tycoon in 4 public games; private
+  awPqMT16b7 had Admiral and Aviator).
+- Fixed two client display bugs (sim was already right): the warship health bar ignored the Admiral 1.5x health (bar
+  hidden until under 1000 HP, then drawn against 1000), and the SAM reload bar used the base 90 ticks for Aviator SAMs
+  (bar jumped from half to full). BarPass now scales by the owner's class via `ClassBarScale.ts`; the Renderer maps
+  smallID to class from the name-label class icon.
+- Not deployed. Full test suite: 25 failures, all also failing without this change (InventoryModal, PlayerName,
+  WinModalProvisionalXp, ScenarioEditing, ImpassableTerrain, MapConsistency, QuickChat, TranslationSystem, UsernameInput,
+  GameServerJoin); not investigated.
