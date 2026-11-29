@@ -860,7 +860,7 @@ describe("WinModal provisional XP at death", () => {
     await mount(game);
     await finishReveal();
     await endGame(end);
-    await settle(60_000);
+    await settle(12 * 60_000);
 
     expect(xpState()).toBe("provisional");
     expect(panel()!.querySelector("[data-xp-confirming]")).toBeNull();
@@ -1207,7 +1207,7 @@ describe("WinModal provisional XP at death", () => {
       await mount(game);
       await endGame(end);
       await finishReveal();
-      await settle(60_000);
+      await settle(12 * 60_000);
 
       expect(xpState()).toBe("provisional");
       expect(panel()!.querySelector("[data-xp-confirming]")).toBeNull();

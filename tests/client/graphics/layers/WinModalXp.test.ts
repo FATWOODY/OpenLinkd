@@ -290,21 +290,63 @@ describe("WinModal XP section", () => {
     expect(panel()!.querySelector("[data-xp-left-early]")).toBeNull();
   });
 
-  it("hides the section when the game is never processed in time", async () => {
+  // OPENLINKD: the server may replay a long game for minutes before scoring
+  // it; the end screen keeps asking, explains the wait, and finally says the
+  // XP will land on the profile instead of hiding or spinning forever.
+  it("explains a long wait and keeps asking well past a minute", async () => {
+    const fetchMock = stubXpEndpoint([notFound]);
+    await mount(makeGame({ ended: true }));
+    await finishReveal();
+    expect(xpState()).toBe("calculating");
+    expect(panel()!.textContent).not.toContain("progression.calculating_slow");
+
+    await settle(12_000);
+    expect(xpState()).toBe("calculating");
+    expect(panel()!.textContent).toContain("progression.calculating_slow");
+
+    // Still asking after the old 60 s limit.
+    await settle(60_000);
+    expect(xpState()).toBe("calculating");
+    const before = fetchMock.mock.calls.length;
+    await settle(8_000);
+    expect(fetchMock.mock.calls.length).toBeGreaterThan(before);
+  });
+
+  it("shows the server's figure when a replayed game is scored minutes later", async () => {
+    const answers = [
+      ...Array.from({ length: 80 }, () => notFound),
+      () => json(eligible()),
+    ];
+    stubXpEndpoint(answers);
+    await mount(makeGame({ ended: true }));
+    await finishReveal();
+    await settle(5 * 60_000);
+    expect(xpState()).toBe("result");
+  });
+
+  it("says the XP will reach the profile when the game is never processed in time", async () => {
     const fetchMock = stubXpEndpoint([notFound]);
     await mount(makeGame({ ended: true }));
     await finishReveal();
     expect(xpState()).toBe("calculating");
 
-    await settle(60_000);
-    expect(xpState()).toBe("hidden");
-    expect(modal.querySelector("[data-xp-panel]")).toBeNull();
+    await settle(12 * 60_000);
+    expect(xpState()).toBe("calculating_later");
+    expect(panel()!.textContent).toContain("progression.calculating_later");
     const calls = fetchMock.mock.calls.length;
-    expect(calls).toBeGreaterThan(10);
+    expect(calls).toBeGreaterThan(100);
 
     // And it stops asking.
-    await settle(30_000);
+    await settle(60_000);
     expect(fetchMock.mock.calls.length).toBe(calls);
+  });
+
+  it("still hides the section when the session is rejected", async () => {
+    stubXpEndpoint([() => new Response("", { status: 401 })]);
+    await mount(makeGame({ ended: true }));
+    await finishReveal();
+    await settle(1_000);
+    expect(xpState()).toBe("hidden");
   });
 
   it("shows no XP for a game resumed from a save, and never asks for it", async () => {

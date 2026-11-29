@@ -536,6 +536,35 @@ describe("settling a disputed winner vote by replay", () => {
     });
   });
 
+  // OPENLINKD: a solo game lost to a nation has nothing to verify.
+  it("archives a solo human's nation-win vote at once, without replaying", async () => {
+    const { clients } = play([A]);
+    const outcomes = await outcomesDuring(async () => {
+      await vote(clients[0], ["nation", "Hubei"]);
+    });
+
+    expect(replayWinner).not.toHaveBeenCalled();
+    expect(archived().map((r) => r.info.winner)).toEqual([["nation", "Hubei"]]);
+    expect(archived()[0].info.statsAgreed).toBe(false);
+    expect(outcomes.skipped).toBe(1);
+  });
+
+  it("still replays a solo human's vote that they won", async () => {
+    const { clients } = play([A]);
+    await vote(clients[0], ["player", A]);
+
+    expect(replayWinner).toHaveBeenCalledTimes(1);
+    expect(archive).not.toHaveBeenCalled();
+  });
+
+  it("still replays a lone nation-win vote when other humans played", async () => {
+    const { clients } = play([A, B]);
+    await disconnect(clients[1]);
+    await vote(clients[0], ["nation", "Hubei"]);
+
+    expect(replayWinner).toHaveBeenCalledTimes(1);
+  });
+
   it("ignores winner votes sent before the game has started", async () => {
     const game = makeGame({
       config: { gameType: GameType.Public },

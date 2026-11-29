@@ -2615,6 +2615,8 @@
     "awaiting_end": "XP is awarded when the game ends.",
     "bonus_line": "+{percent}% XP ({source})",
     "calculating": "Calculating XP…",
+    "calculating_later": "Your XP is still being verified. It will show on your profile in a few minutes.",
+    "calculating_slow": "Verifying the game result. Long games can take a few minutes. You can close this, your XP is saved either way.",
     "ineligible_custom_settings": "Games with custom settings don't earn XP.",
     "ineligible_daily_cap": "You've reached today's XP limit. Come back tomorrow!",
     "ineligible_generic": "This game didn't earn XP.",

@@ -2186,6 +2186,25 @@ export class GameServer {
         : voted !== null
           ? "lone voter"
           : "no majority";
+    // OPENLINKD: rewards here (XP, Caps, rating) read only the game's
+    // length, which the server measures, and who won. A lone human's vote
+    // that a nation won gains nobody anything and costs no other player a
+    // win, so it is archived at once, unconfirmed, instead of waiting
+    // minutes on a replay of the whole game (which kept the end screen on
+    // "Calculating XP" long past its poll).
+    if (
+      reason === "lone voter" &&
+      voted?.winner?.[0] === "nation" &&
+      this.gameStartInfo.players.length <= 1
+    ) {
+      winnerReplayMetrics.outcomes.skipped++;
+      this.log.info("solo game lost to a nation, archiving without replay", {
+        gameID: this.id,
+        voted: voted.winner,
+      });
+      this.archiveGame(voted, false);
+      return;
+    }
     const pending = this.deps.replayPending();
     if (reason === "lone voter" && pending >= LONE_VOTER_REPLAY_CAP) {
       winnerReplayMetrics.outcomes.skipped++;

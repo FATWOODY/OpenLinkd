@@ -1,10 +1,10 @@
 import { GameType } from "@openfront/engine-api/game/GameTypes";
+import { GameUpdateType } from "@openfront/engine-api/game/GameUpdates";
 import {
   DEFAULT_PLAYER_CLASS,
   type PlayerClass,
   playerClassOf,
 } from "@openfront/engine-api/game/PlayerClasses";
-import { GameUpdateType } from "@openfront/engine-api/game/GameUpdates";
 import type { AllPlayersStats, Winner } from "@openfront/engine-api/Schemas";
 import type { GameXpEligible, Progress } from "@openfront/shared/ApiSchemas";
 import { Pattern } from "@openfront/shared/CosmeticSchemas";
@@ -18,9 +18,8 @@ import {
   translateText,
 } from "../../../client/Utils";
 import { fetchUserMeUncached, getUserMe, invalidateUserMe } from "../../Api";
-import { CLASS_META, classIconSvg } from "../../PlayerClassMeta";
-import "../../components/CosmeticCard";
 import { cosmeticSelectionLabel } from "../../components/CosmeticPresentation";
+import "../../components/CosmeticCard";
 import {
   ffaRatingGameOf,
   type FfaRatingGame,
@@ -28,9 +27,9 @@ import {
 } from "../../components/ffaRating/FfaRatingEligibility";
 import type { GameXpPanelState } from "../../components/GameXpPanel";
 import type { LegendCeremony } from "../../components/LegendCeremony";
+import { Controller } from "../../Controller";
 import "../../components/ProfileShare";
 import "../../components/PurchaseButton";
-import { Controller } from "../../Controller";
 import {
   fetchCosmetics,
   purchaseCosmetic,
@@ -38,7 +37,6 @@ import {
 } from "../../Cosmetics";
 import { isDesktopShell } from "../../DesktopShell";
 import { gamePortal } from "../../GamePortal";
-import { Platform } from "../../Platform";
 import { lobbyPublicGameType } from "../../LobbyPublicGameType";
 import type { MatchmakingMode } from "../../Matchmaking";
 import {
@@ -47,6 +45,8 @@ import {
   momentShareText,
   momentShareUrl,
 } from "../../MomentShare";
+import { Platform } from "../../Platform";
+import { CLASS_META, classIconSvg } from "../../PlayerClassMeta";
 import { MAX_PRESTIGE, reachedLegendThisGame } from "../../Progression";
 import { resolveXpAccount } from "../../ProgressionAccount";
 import { fetchProgressionConfig, pollGameXp } from "../../ProgressionApi";
@@ -86,6 +86,15 @@ interface GameEndUpdate {
 // moment (one ask of the worker), and a flash of "calculating" before the
 // reveal would only be noise.
 const END_PROVISIONAL_GRACE_MS = 500;
+// OPENLINKD: how long the end screen asks the server for the game's XP. A
+// game decided by one player's vote (a solo game against nations, or the
+// loser left without voting) is replayed on the server before it is scored:
+// about a minute per 3,500 turns, so several minutes after a long game. Past
+// this the section says the XP will land on the profile, and it does.
+export const END_XP_POLL_TIMEOUT_MS = 12 * 60 * 1000;
+export const END_XP_POLL_INTERVAL_MS = 3_000;
+// After this long still calculating, the section explains the wait.
+export const END_XP_SLOW_NOTE_MS = 12_000;
 // OPENLINKD: the card opens in the middle of the screen, where a phone player
 // is usually tapping the map to attack. For this long after it opens its
 // buttons ignore taps (touch screens only), so a tap meant for the map
@@ -768,7 +777,20 @@ export class WinModal extends LitElement implements Controller {
       this.xpAbort = abort;
       // Asked at once; scoring can take a while (the server may replay the
       // game to settle its winner).
-      const poll = pollGameXp(game.gameID(), { signal: abort.signal });
+      const pollStarted = Date.now();
+      const poll = pollGameXp(game.gameID(), {
+        signal: abort.signal,
+        timeoutMs: END_XP_POLL_TIMEOUT_MS,
+        intervalMs: END_XP_POLL_INTERVAL_MS,
+      });
+      // A long wait (the server replaying the game) explains itself rather
+      // than reading as stuck.
+      const slowNote = setTimeout(() => {
+        if (this.xpView.kind === "calculating" && !abort.signal.aborted) {
+          this.xpView = { kind: "calculating", note: "slow" };
+        }
+      }, END_XP_SLOW_NOTE_MS);
+      void poll.finally(() => clearTimeout(slowNote));
       let provisional = this.provisionalXp;
       const end = this.gameEnd;
       if (provisional === null && end !== null) {
@@ -777,7 +799,9 @@ export class WinModal extends LitElement implements Controller {
         // server answers first. Should it be slow to work out, the section
         // says the XP is being calculated meanwhile.
         const slow = setTimeout(() => {
-          this.xpView = { kind: "calculating" };
+          if (this.xpView.kind !== "calculating") {
+            this.xpView = { kind: "calculating" };
+          }
         }, END_PROVISIONAL_GRACE_MS);
         // Its own signal, so a server that answers first stops the leftover
         // worker calls; a detach stops them too.
@@ -810,7 +834,9 @@ export class WinModal extends LitElement implements Controller {
       // A provisional figure stays up while the server's is fetched.
       this.xpView =
         provisional === null
-          ? { kind: "calculating" }
+          ? this.xpView.kind === "calculating"
+            ? this.xpView
+            : { kind: "calculating" }
           : { kind: "provisional", provisional, confirming: true };
       const result = await poll;
       // Detached mid-poll: leave the section be (a provisional figure stays
@@ -836,10 +862,18 @@ export class WinModal extends LitElement implements Controller {
       if (result === null) {
         // Timed out, signed out or unreadable: hide rather than show an error
         // (or, worse, a zero). A provisional figure stays, still provisional.
+        // OPENLINKD: a poll that ran out its time (the server still
+        // replaying the game) says the XP is on its way to the profile;
+        // signed out or unreadable still hides.
+        const timedOut =
+          Date.now() - pollStarted >=
+          END_XP_POLL_TIMEOUT_MS - END_XP_POLL_INTERVAL_MS;
         this.xpView =
-          provisional === null
-            ? { kind: "hidden" }
-            : { kind: "provisional", provisional, confirming: false };
+          provisional !== null
+            ? { kind: "provisional", provisional, confirming: false }
+            : timedOut
+              ? { kind: "calculating", note: "later" }
+              : { kind: "hidden" };
         return;
       }
       // A game that unlocked cosmetics changed what the player owns: the

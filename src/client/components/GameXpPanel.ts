@@ -70,7 +70,11 @@ export type GameXpPanelState =
   // and the server is being asked.
   | { kind: "provisional"; provisional: ProvisionalXp; confirming: boolean }
   // Waiting for the server to process the game. Never shows a number.
-  | { kind: "calculating" }
+  // OPENLINKD: `note` "slow" once the wait runs long (the server replays a
+  // game decided by one player's vote before scoring it, minutes for a long
+  // game), "later" once the end screen stops asking: the XP still lands on
+  // the profile when the server is done.
+  | { kind: "calculating"; note?: "slow" | "later" }
   // The server's figure. `reconciled` when a provisional one was shown
   // first: how the two compare.
   | {
@@ -890,15 +894,30 @@ export class GameXpPanel extends LitElement {
     );
   }
 
-  private renderCalculating(): TemplateResult {
+  private renderCalculating(note?: "slow" | "later"): TemplateResult {
+    if (note === "later") {
+      return this.frame(
+        html`<p class="m-0 text-sm text-white/80">
+          ${translateText("progression.calculating_later")}
+        </p>`,
+        "calculating_later",
+      );
+    }
     return this.frame(
       html`<div class="flex items-center gap-2 text-sm text-white/80">
-        <span
-          class="w-4 h-4 shrink-0 border-2 border-white/30 border-t-white/80 rounded-full animate-spin motion-reduce:animate-none"
-          aria-hidden="true"
-        ></span>
-        <span>${translateText("progression.calculating")}</span>
-      </div>`,
+          <span
+            class="w-4 h-4 shrink-0 border-2 border-white/30 border-t-white/80 rounded-full animate-spin motion-reduce:animate-none"
+            aria-hidden="true"
+          ></span>
+          <span>${translateText("progression.calculating")}</span>
+        </div>
+        ${
+          note === "slow"
+            ? html`<p class="m-0 mt-1 text-xs text-white/60">
+                ${translateText("progression.calculating_slow")}
+              </p>`
+            : nothing
+        }`,
       "calculating",
     );
   }
@@ -2434,7 +2453,7 @@ export class GameXpPanel extends LitElement {
         }
         return this.renderFull(s.provisional.response);
       case "calculating":
-        return this.renderCalculating();
+        return this.renderCalculating(s.note);
       case "result":
         if (!s.data.eligible) {
           return this.renderIneligible(s.data.reason, "ineligible");
