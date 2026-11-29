@@ -10,6 +10,10 @@
  */
 
 import type { MapLayer } from "@openfront/engine-api/game/MapFiles";
+import {
+  PLAYER_CLASSES,
+  type PlayerClass,
+} from "@openfront/engine-api/game/PlayerClasses";
 import type { Config } from "@openfront/engine-lib/configuration/Config";
 import { translateText } from "../../Utils";
 import type { SpiralRibbon } from "../frame/SpiralTrails";
@@ -195,6 +199,8 @@ export class GPURenderer {
   // Local player relationship data (for SAM radius coloring)
   private localPlayerID = 0;
   private playerTeams = new Map<number, string>(); // smallID → team
+  // OPENLINKD: smallID -> class (from the name-label class icon), for BarPass.
+  private playerClasses = new Map<number, PlayerClass>();
 
   // Alt-view: affiliation recoloring (space hold)
   private altView = false;
@@ -589,6 +595,7 @@ export class GPURenderer {
     );
     this.fxPass = new FxPass(gl, header, this.settings, config);
     this.barPass = new BarPass(gl, header, this.settings, config);
+    this.barPass.setOwnerClasses(this.playerClasses);
     this.worldTextPass = new WorldTextPass(gl, this.settings, config);
     this.worldTextPass.setMapWidth(this.mapW);
     this.selectionBoxPass = new SelectionBoxPass(gl);
@@ -648,6 +655,7 @@ export class GPURenderer {
 
     for (const p of header.players) {
       if (p.team !== null) this.playerTeams.set(p.smallID, p.team);
+      this.playerClasses.set(p.smallID, classFromIcon(p.classIcon));
     }
     // Team mode = any player has a team. Drives skin tint behavior:
     // FFA shows raw skin colors; teams multiply skin by team primary color.
@@ -787,6 +795,7 @@ export class GPURenderer {
     this.namePass.addPlayers(players, this.paletteData);
     for (const p of players) {
       if (p.team !== null) this.playerTeams.set(p.smallID, p.team);
+      this.playerClasses.set(p.smallID, classFromIcon(p.classIcon));
     }
     // Renderer was constructed with players: [] (real list arrives via this
     // method), so team mode must be re-evaluated whenever new players arrive
@@ -1534,4 +1543,9 @@ export class GPURenderer {
       this.gl.getExtension("WEBGL_lose_context")?.loseContext();
     }
   }
+}
+
+/** OPENLINKD: name-label class icon index (0 none = Commander) back to the class. */
+function classFromIcon(icon: number | undefined): PlayerClass {
+  return PLAYER_CLASSES[icon ?? 0] ?? "commander";
 }

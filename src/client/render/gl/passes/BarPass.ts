@@ -13,12 +13,14 @@
  */
 
 import { UnitType } from "@openfront/engine-api/game/GameTypes";
+import type { PlayerClass } from "@openfront/engine-api/game/PlayerClasses";
 import type { Config } from "@openfront/engine-lib/configuration/Config";
 import { maxHealthWithVeterancy } from "@openfront/engine-lib/game/Veterancy";
 import type { RendererConfig, UnitState } from "../../types";
 import { UT_MISSILE_SILO, UT_SAM_LAUNCHER } from "../../types";
 import type { RenderSettings } from "../RenderSettings";
 import { createProgram } from "../utils/GlUtils";
+import { classSamCooldown, classWarshipBaseHealth } from "./ClassBarScale";
 
 import barFragSrc from "../shaders/bar/bar.frag.glsl?raw";
 import barVertSrc from "../shaders/bar/bar.vert.glsl?raw";
@@ -66,6 +68,14 @@ export class BarPass {
   private mapW: number;
   private warshipMaxHealth: number;
   private veterancyHealthBonus: number;
+
+  // OPENLINKD classes: owner smallID -> class, so Admiral warships (1.5x
+  // health) and Aviator SAMs (faster reload) draw their bars to scale.
+  private ownerClass: ReadonlyMap<number, PlayerClass> = new Map();
+
+  setOwnerClasses(m: ReadonlyMap<number, PlayerClass>): void {
+    this.ownerClass = m;
+  }
 
   constructor(
     gl: WebGL2RenderingContext,
@@ -147,7 +157,10 @@ export class BarPass {
       // Veteran warships have a higher effective max health, so a full veteran
       // ship reads as full. Shared with the engine's UnitImpl.maxHealth().
       const maxHealth = maxHealthWithVeterancy(
-        this.warshipMaxHealth,
+        classWarshipBaseHealth(
+          this.warshipMaxHealth,
+          this.ownerClass.get(unit.ownerID),
+        ),
         unit.veterancy,
         this.veterancyHealthBonus,
       );
@@ -336,7 +349,10 @@ export class BarPass {
 
     const cooldown =
       unit.unitType === UT_SAM_LAUNCHER
-        ? this.config.SAMCooldown()
+        ? classSamCooldown(
+            this.config.SAMCooldown(),
+            this.ownerClass.get(unit.ownerID),
+          )
         : this.config.SiloCooldown();
 
     let readiness = ready / maxMissiles;
