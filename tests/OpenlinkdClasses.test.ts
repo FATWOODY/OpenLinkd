@@ -267,9 +267,7 @@ describe("Admiral boats are faster", () => {
       }
     });
     attacker.setTroops(100_000);
-    game.addExecution(
-      new TransportShipExecution(attacker, targetTile!, 10_000),
-    );
+    game.addExecution(new TransportShipExecution(attacker, targetTile!, 10_000));
     executeTicks(game, 1);
     expect(attacker.units(UnitType.TransportShip)).toHaveLength(1);
     for (let t = 1; t < 200; t++) {
@@ -296,9 +294,7 @@ describe("Admiral boats are faster", () => {
       }
     });
     attacker.setTroops(100_000);
-    game.addExecution(
-      new TransportShipExecution(attacker, targetTile!, 10_000),
-    );
+    game.addExecution(new TransportShipExecution(attacker, targetTile!, 10_000));
     executeTicks(game, 3);
     await expectSnapshotRoundTrip(game, "ocean_and_land", 12);
   });
@@ -382,9 +378,11 @@ describe("Aviator airlift", () => {
 describe("Tycoon domestic trade", () => {
   test("Tycoon ports trade with each other, a Commander's do not", async () => {
     for (const cls of ["tycoon", "commander"] as PlayerClass[]) {
-      const game = await setup("half_land_half_ocean", { instantBuild: true }, [
-        human("p", cls),
-      ]);
+      const game = await setup(
+        "half_land_half_ocean",
+        { instantBuild: true },
+        [human("p", cls)],
+      );
       const p = game.player("p");
       game.config().structureMinDist = () => 1;
       game.config().tradeShipShortRangeDebuff = () => 0;

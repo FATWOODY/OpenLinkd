@@ -74,11 +74,7 @@ export function classIconIndex(c: PlayerClass): number {
 }
 
 /** Inline SVG markup for a class icon (safe: only our constant paths). */
-export function classIconSvg(
-  c: PlayerClass,
-  size = 24,
-  color?: string,
-): string {
+export function classIconSvg(c: PlayerClass, size = 24, color?: string): string {
   const m = CLASS_META[c];
   const col = color ?? m.color;
   const paint = m.icon.stroke

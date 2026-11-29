@@ -92,43 +92,44 @@ const BASE: ClassModifiers = {
   stealthNukes: false,
 };
 
-export const CLASS_MODIFIERS: Readonly<Record<PlayerClass, ClassModifiers>> = {
-  commander: BASE,
-  tycoon: {
-    ...BASE,
-    gold: 1.25,
-    troopCap: 0.9,
-    marketGoldPerCityLevel: 3,
-    domesticTrade: true,
-  },
-  warlord: {
-    ...BASE,
-    gold: 0.75,
-    attackLoss: 0.9,
-    attackSpeed: 1.1,
-    barracksRegenPerPost: 0.03,
-    barracksRegenCap: 0.3,
-    trophyGold: 1.5,
-    trophyTroopShare: 0.1,
-  },
-  admiral: {
-    ...BASE,
-    landAttackLoss: 1.05,
-    landAttackSpeed: 0.95,
-    boatMax: 6,
-    boatStepsPer2Ticks: 3,
-    warshipCost: 0.5,
-    warshipHealth: 1.5,
-  },
-  aviator: {
-    ...BASE,
-    troopCap: 0.95,
-    airlift: true,
-    samCost: 0.5,
-    samReload: 0.5,
-    stealthNukes: true,
-  },
-};
+export const CLASS_MODIFIERS: Readonly<Record<PlayerClass, ClassModifiers>> =
+  {
+    commander: BASE,
+    tycoon: {
+      ...BASE,
+      gold: 1.25,
+      troopCap: 0.9,
+      marketGoldPerCityLevel: 3,
+      domesticTrade: true,
+    },
+    warlord: {
+      ...BASE,
+      gold: 0.75,
+      attackLoss: 0.9,
+      attackSpeed: 1.1,
+      barracksRegenPerPost: 0.03,
+      barracksRegenCap: 0.3,
+      trophyGold: 1.5,
+      trophyTroopShare: 0.1,
+    },
+    admiral: {
+      ...BASE,
+      landAttackLoss: 1.05,
+      landAttackSpeed: 0.95,
+      boatMax: 6,
+      boatStepsPer2Ticks: 3,
+      warshipCost: 0.5,
+      warshipHealth: 1.5,
+    },
+    aviator: {
+      ...BASE,
+      troopCap: 0.95,
+      airlift: true,
+      samCost: 0.5,
+      samReload: 0.5,
+      stealthNukes: true,
+    },
+  };
 
 export function classModifiers(c: PlayerClass | undefined | null) {
   return CLASS_MODIFIERS[c ?? DEFAULT_PLAYER_CLASS] ?? BASE;
