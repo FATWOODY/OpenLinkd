@@ -103,6 +103,13 @@ These external assets are:
 - NOT licensed for use, modification, or redistribution
 - Proprietary and may not be extracted, copied, or used outside of the official OpenFront.io service
 
+## OPENLINKD fork note
+
+On 2026-11-29 the OPENLINKD fork (https://github.com/FATWOODY/OpenLinkd) removed the `/proprietary`
+directory. Its font, icons and images were already unused (OPENLINKD has its own original brand art), and its
+music and game start alert were replaced with CC0 tracks and an original sound. Sources, authors and licenses
+are listed in `CREDITS.md`. Earlier commits in this repository's history still contain the upstream files.
+
 ## Important Legal Notice
 
 Accessing, downloading, extracting, or using proprietary assets from our servers/database without explicit written permission is prohibited and may violate copyright law.

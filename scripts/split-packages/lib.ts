@@ -45,7 +45,6 @@ const SCAN_DIRS = [
   "scripts",
   "packages",
   "zbin",
-  "proprietary",
   "__mocks__",
 ];
 const SCAN_FILES = ["vite.config.ts"];

@@ -71,6 +71,14 @@ export class Footer extends LitElement {
               data-i18n="main.source"
               class="hover:text-white transition-colors"
             ></a>
+            <span aria-hidden="true">&middot;</span>
+            <a
+              href="/credits.html"
+              target="_blank"
+              rel="noopener"
+              class="hover:text-white transition-colors"
+              >Credits</a
+            >
           </div>
         </div>
 
