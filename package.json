@@ -1,6 +1,10 @@
 {
   "name": "openfront-client",
   "version": "1.0.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/FATWOODY/OpenLinkd"
+  },
   "engines": {
     "node": ">=24.15.0 <25",
     "npm": ">=12.1.0 <13"

@@ -2,7 +2,7 @@
 
 All times US Central (CT). Server clock is UTC; CT = UTC-6.
 
-This directory is a git checkout of Michael's fork <https://github.com/FATWOODY/Globalmmo> (`origin`), with
+This directory is a git checkout of Michael's fork <https://github.com/FATWOODY/OpenLinkd> (`origin`), with
 `openfrontio/OpenFrontIO` as the `upstream` remote. Upstream `LICENSE` (AGPL-3.0), `LICENSE-ASSETS`,
 `LICENSING.md` and `CREDITS.md` are untouched. The AGPL applies to this deployment, so source for any
 modifications must be offered to users of the site.
@@ -15,7 +15,7 @@ modifications must be offered to users of the site.
   `wiki-stack-compose.tar.gz` (751 B; /opt/stacks/wiki incl. .env). All three verified readable.
   Nothing deleted: /srv/data/wiki and all earlier backups are intact.
 - ~6:08 PM CT: Cloned upstream into /opt/stacks/openfront, then repointed to the fork:
-  `origin` = FATWOODY/Globalmmo, `upstream` = openfrontio/OpenFrontIO. Fork `main` = `1636e2049c3aee43384ac72521a142ef85314aba`
+  `origin` = FATWOODY/OpenLinkd, `upstream` = openfrontio/OpenFrontIO. Fork `main` = `1636e2049c3aee43384ac72521a142ef85314aba`
   ("Beat Playwire's !important body padding...", Nov 20 2026): identical to upstream at that commit, 0 ahead / 48 behind
   upstream `main` (f3325100d, Nov 27 2026). No code changes were made.
 - ~6:10 PM CT: Added `compose.yaml` (service/container `openfront`, image `openfront-app:local`, built from the
@@ -60,7 +60,7 @@ Michael asked for OPENLINKD branding throughout, no Steam/Discord/Reddit/GitHub/
 
 - Brand: page title/meta/OG/JSON-LD/manifest, nav + play-page logos, loading logos, all 41 resources/lang files (OpenFront -> OPENLINKD; the AGPL "© OpenFront and Contributors" notice and map credits kept). New logo/icon assets in resources/images + resources/icons (generator in brand/gen_assets.py); proprietary/ untouched and no longer referenced.
 - Ads/trackers removed: Playwire/RAMP, Admiral, AdShield, Google Analytics + Ads tags, Cloudflare Insights beacon, in-game and homepage ad slots, portal midgame ads, ads.txt. (Cloudflare may still inject its own Web Analytics beacon at the edge: dashboard setting.)
-- Links removed: footer GitHub/Reddit/Discord/wiki/Steam; Steam wishlist, featured stream/streaming-now, YouTube tutorial, ban-appeal Discord, win-modal promos, X/Discord share, OFstats credit, Discord/Steam login + Steam link buttons, clan Discord card, news links, GitHub credits link. Footer now has v1.00.0, Terms/Privacy, "Based on OpenFront (openfront.io), AGPL-3.0" and a Source link to https://github.com/FATWOODY/Globalmmo.
+- Links removed: footer GitHub/Reddit/Discord/wiki/Steam; Steam wishlist, featured stream/streaming-now, YouTube tutorial, ban-appeal Discord, win-modal promos, X/Discord share, OFstats credit, Discord/Steam login + Steam link buttons, clan Discord card, news links, GitHub credits link. Footer now has v1.00.0, Terms/Privacy, "Based on OpenFront (openfront.io), AGPL-3.0" and a Source link to https://github.com/FATWOODY/OpenLinkd.
 - resources/version.txt = v1.00.0 (package.json 1.0.0). news.json = one welcome item; changelog.md = v1.00.0 entry.
 - Trusted-only public lobbies disabled (TRUSTED_PUBLIC_EVERY = 0 in src/server/MapPlaylist.ts).
 - Legal pages (terms/privacy) intentionally left as upstream text (handled separately). Press page replaced with a stub.
@@ -397,3 +397,22 @@ Deployed 10:59 PM CT (d9acf8ccd), redeployed 11:21 PM CT (0c392ada6, guest suffi
   - Tests: WinnerReplaySettle (3 new), WinModalXp (4 new/updated), WinModalProvisionalXp (timeouts updated).
 - Backups: images and DB `backup-pre-xpfix-20261128`, git tag `backup-pre-xpfix-20261128`.
 - Deployed ~10:36 PM CT.
+
+## 2026-11-29 No pay-to-win: every class free; source link now FATWOODY/OpenLinkd
+- Request 7:49 AM CT: "remove any pay to win mechanics", "let classes be free to choose from". 7:52 AM CT: source
+  links to https://github.com/FATWOODY/OpenLinkd.
+- Classes: all five (Commander, Tycoon, Warlord, Admiral, Aviator) are free for every player, guests included. Removed
+  the shop unlock (cosmetics.json `classes`, shop-api `class` purchase type), the daily free rotation, the
+  "Unlock in Shop" / "Free today" / "Sign in to unlock" / lock UI, and the server ownership check (resolveJoinClass now
+  only validates the name). Ranked stays Commander only; AI stays Commander. Existing `class:*` flares rows: none.
+- Paid class purchases in the ledger: only OL_StatsTest (test account, from test grants): 400 Plutonium for Admiral,
+  18,000 Caps for Aviator. No real player paid. Nothing refunded.
+- P2W audit: shop catalog (patterns, flags, crowns, skins, effects, palettes, bundles) is visual only; Plutonium packs and
+  Caps only buy those; Supporter = 300 Plutonium/month, Sigil patterns, verified name badge (no XP or Caps multiplier,
+  subscriberPermille stays 1000); Caps/XP rules give no paid boosts (ranked 1.25x Caps is for everyone). Left as is:
+  listing a private lobby publicly needs a subscription (upstream rule, not an in-game edge).
+- Source link: footer, press page, CHANGES, package.json `repository`, compose.yaml comment, and legal pages
+  (/opt/stacks/legal-pages/html/openlinkd/{index,terms,credits}.html; backup
+  /opt/stacks/legal-pages-backup-pre-nop2w-20261129.tgz). Git remote not changed, nothing pushed. Upstream OpenFrontIO
+  attribution unchanged.
+- Backups: git tag `backup-pre-nop2w-20261129`, DB `/data/shop.db.backup-pre-nop2w-20261129` in openlinkd-shop.
