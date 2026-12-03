@@ -65,7 +65,7 @@ function parts(ms) {
 }
 const offsetAt = (ms) => { const p = parts(ms); return Date.UTC(p.y, p.m - 1, p.d, p.hh, p.mm, p.ss) - Math.floor(ms / 1000) * 1000; };
 /** UTC ms of Chicago midnight at the calendar date of the UTC-midnight `dayUtc`. */
-function midnightUtc(dayUtc) { let u = dayUtc - offsetAt(dayUtc); u = dayUtc - offsetAt(u); return u; }
+export function midnightUtc(dayUtc) { let u = dayUtc - offsetAt(dayUtc); u = dayUtc - offsetAt(u); return u; }
 const iso = (dayUtc) => new Date(dayUtc).toISOString().slice(0, 10);
 const DAY = 86_400_000;
 

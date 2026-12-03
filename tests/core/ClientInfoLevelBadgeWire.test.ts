@@ -59,11 +59,12 @@ const FULL: ClientInfo = {
 };
 
 describe("ClientInfo.levelBadge on the wire", () => {
-  it("stays the last field of ClientInfo", () => {
-    // Its presence bit is the last of the one-byte header; a field after it
-    // would move it and break pre-badge frames.
+  it("is followed only by OPENLINKD's olIdentity", () => {
+    // levelBadge took the last bit of the first header byte. OPENLINKD phase 2
+    // appended olIdentity, which opens a second header byte; builds never mix
+    // (the join version check), so no pre-identity frame meets this decoder.
     const keys = Object.keys(ClientInfoSchema.shape);
-    expect(keys[keys.length - 1]).toBe("levelBadge");
+    expect(keys.slice(-2)).toEqual(["levelBadge", "olIdentity"]);
   });
 
   it.each<LevelBadge>([
@@ -102,21 +103,28 @@ describe("ClientInfo.levelBadge on the wire", () => {
     }
   });
 
-  it("encodes an entry without a badge byte-identically to the pre-badge layout", () => {
-    // The badge took the last free bit of the one-byte header; a second header
-    // byte would change every entry, badge or not.
+  it("encodes an entry without a badge as the pre-badge layout plus one header byte", () => {
+    // The badge took the last free bit of the first header byte; olIdentity
+    // (OPENLINKD) added the second, all zero when neither is set.
     for (const entry of [PLAIN, FULL]) {
-      expect(NewClientInfo.serialize(entry)).toEqual(
-        PreBadgeClientInfo.serialize(entry),
-      );
+      const now = NewClientInfo.serialize(entry);
+      const old = PreBadgeClientInfo.serialize(entry);
+      expect(now.byteLength).toBe(old.byteLength + 1);
+      expect(now[0]).toBe(old[0]);
+      expect(now[1]).toBe(0);
+      expect(now.slice(2)).toEqual(old.slice(1));
     }
   });
 
-  it("decodes an entry encoded before the badge existed", () => {
-    for (const entry of [PLAIN, FULL]) {
-      const old = PreBadgeClientInfo.serialize(entry);
-      expect(NewClientInfo.parseBytes(old)).toEqual(entry);
-    }
+  it("round-trips an OPENLINKD identity next to a badge", () => {
+    const entry = {
+      ...FULL,
+      levelBadge: pack({ level: 9, prestige: 0, legend: false }),
+      olIdentity: { title: "Mogul", color: "#f5b82e", border: "#fbbf24" },
+    };
+    expect(NewClientInfo.parseBytes(NewClientInfo.serialize(entry))).toEqual(
+      entry,
+    );
   });
 
   it("rejects a badge the codec cannot carry rather than mis-encoding it", () => {

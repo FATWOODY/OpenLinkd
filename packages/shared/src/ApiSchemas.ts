@@ -727,6 +727,18 @@ export const UserMeResponseSchema = z.object({
       })
       .optional()
       .catch(undefined),
+    // OPENLINKD phase 2: the class-mastery or season title and name border
+    // the player picked, as labels/colours (null when none). Cosmetic only;
+    // malformed reads as absent.
+    identity: z
+      .object({
+        title: z.string().max(24).nullable(),
+        titleColor: z.string().nullable(),
+        border: z.string().nullable(),
+      })
+      .nullable()
+      .optional()
+      .catch(undefined),
     // Unclaimed rewards — NOT included in `currency` balances until claimed.
     rewards: RewardSchema.array().optional(),
     // Level / XP. Absent when progression is off (or on an API that predates
@@ -1362,6 +1374,12 @@ export const PublicPlayerGameSchema = z.object({
   // Absent until the API serves the FFA rating (FFA_RATING=live); a malformed
   // value reads as absent.
   ffaRating: FfaRatingGameDeltaSchema.nullable().optional().catch(undefined),
+  // OPENLINKD phase 2 (shop-api): class played, finishing place (1 = won,
+  // null when unknown), XP and Caps the game paid. Absent on older APIs.
+  playerClass: z.string().nullable().optional().catch(undefined),
+  placement: z.number().int().positive().nullable().optional().catch(undefined),
+  xp: z.number().nonnegative().optional().catch(undefined),
+  caps: z.number().nonnegative().optional().catch(undefined),
 });
 export type PublicPlayerGame = z.infer<typeof PublicPlayerGameSchema>;
 

@@ -223,11 +223,13 @@ export class LobbyTeamView extends LitElement {
                 }"
               >
                 <span class="text-white"
-                  >${this.renderLevelBadge(
+                  >${this.renderLevelBadge(client, false)}${this.nameWithBorder(
                     client,
-                    false,
-                  )}${this.getClientDisplayName(client)}
-                  ${this.renderVerifiedBadge(client)}</span
+                    this.getClientDisplayName(client),
+                  )}
+                  ${this.renderVerifiedBadge(client)}${this.renderOlTitle(
+                    client,
+                  )}</span
                 >
               </span>`,
           )}
@@ -270,8 +272,11 @@ export class LobbyTeamView extends LitElement {
                   : "bg-gray-700/70 border-transparent"
               }"
             >
-              ${this.renderLevelBadge(client, listSlot)}${displayName}
-              ${this.renderVerifiedBadge(client)}
+              ${this.renderLevelBadge(client, listSlot)}${this.nameWithBorder(
+                client,
+                displayName,
+              )}
+              ${this.renderVerifiedBadge(client)}${this.renderOlTitle(client)}
               ${this.renderFriendBadge(client)}
             </div>`;
           },
@@ -337,8 +342,11 @@ export class LobbyTeamView extends LitElement {
           }"
         >
           <span class="text-white"
-            >${this.renderLevelBadge(client, false)}${displayName}
-            ${this.renderVerifiedBadge(client)}
+            >${this.renderLevelBadge(client, false)}${this.nameWithBorder(
+              client,
+              displayName,
+            )}
+            ${this.renderVerifiedBadge(client)}${this.renderOlTitle(client)}
             ${this.renderFriendBadge(client)}</span
           >
           ${this.renderRevealToggle(client.clientID)}
@@ -437,8 +445,10 @@ export class LobbyTeamView extends LitElement {
                     >
                       <span class="flex items-center gap-1 min-w-0">
                         ${this.renderLevelBadge(p, badgeSlot)}
-                        <span class="truncate text-white">${displayName}</span>
-                        ${this.renderVerifiedBadge(p)}
+                        <span class="truncate text-white"
+                          >${this.nameWithBorder(p, displayName)}</span
+                        >
+                        ${this.renderVerifiedBadge(p)}${this.renderOlTitle(p)}
                         ${this.renderFriendBadge(p)}
                       </span>
                       ${this.renderRevealToggle(p.clientID)}
@@ -645,6 +655,37 @@ export class LobbyTeamView extends LitElement {
     const anonymizedUsername =
       createRandomName(client.username, PlayerType.Human) ?? client.username;
     return formatPlayerDisplayName(anonymizedUsername, client.clanTag);
+  }
+
+  // OPENLINKD phase 2: the mastery/season title and name border a player
+  // picked (server-stamped, cosmetic only). Withheld like the verified check
+  // when this row's name is locally anonymized; the server already omits it
+  // on anonymized entries.
+  private olIdentityFor(client: ClientInfo) {
+    const anonymized =
+      this.userSettings.anonymousNames() && !this.isCurrentPlayer(client);
+    return anonymized ? undefined : client.olIdentity;
+  }
+
+  private nameWithBorder(client: ClientInfo, name: string) {
+    const border = this.olIdentityFor(client)?.border;
+    if (!border) return name;
+    return html`<span
+      class="ol-name-border rounded-sm px-1"
+      style="outline: 1.5px solid ${border}; outline-offset: 1px; box-shadow: 0 0 6px ${border}66;"
+      >${name}</span
+    >`;
+  }
+
+  private renderOlTitle(client: ClientInfo) {
+    const id = this.olIdentityFor(client);
+    if (!id?.title) return html``;
+    const color = id.color ?? "#cbd5e1";
+    return html`<span
+      class="ol-title inline-block ml-1 px-1.5 rounded-full text-[10px] font-bold uppercase tracking-wide align-[1px] whitespace-nowrap"
+      style="color: ${color}; border: 1px solid ${color}88; background: ${color}1a;"
+      >${id.title}</span
+    >`;
   }
 
   // Blue check for players on their server-validated account name. Withheld

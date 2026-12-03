@@ -15,6 +15,7 @@ import {
 import { customElement, property, state } from "lit/decorators.js";
 import { fetchPublicPlayerGames } from "../../../Api";
 import { ClientEnv } from "../../../ClientEnv";
+import { olClassName, olPlacement } from "../../../OlFormat";
 import { terrainMapFileLoader } from "../../../TerrainMapFileLoader";
 import {
   copyToClipboard,
@@ -23,8 +24,8 @@ import {
   showToast,
   translateText,
 } from "../../../Utils";
-import { renderLoadingSpinner } from "../../BaseModal";
 import "../../CopyButton";
+import { renderLoadingSpinner } from "../../BaseModal";
 import { formatExpectedPct, formatRatingChange } from "../../ffaRating/FfaTier";
 import {
   formatAbsoluteTime,
@@ -594,6 +595,26 @@ export class PlayerGameHistoryView extends LitElement {
             renderDuration(game.durationSeconds),
           )}
           ${game.ffaRating ? this.renderFfaRatingField(game.ffaRating) : ""}
+          ${
+            game.playerClass
+              ? this.renderField("Class", olClassName(game.playerClass))
+              : ""
+          }
+          ${
+            game.placement
+              ? this.renderField("Place", olPlacement(game.placement))
+              : ""
+          }
+          ${
+            game.xp !== undefined
+              ? this.renderField("XP", `+${Math.round(game.xp)}`)
+              : ""
+          }
+          ${
+            game.caps !== undefined
+              ? this.renderField("Caps", `+${Math.round(game.caps)}`)
+              : ""
+          }
         </div>
       </div>
     `;

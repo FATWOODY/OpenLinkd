@@ -215,6 +215,13 @@ export type LobbyAccent = z.infer<typeof LobbyAccentSchema>;
 
 export type { LevelBadge } from "./LevelBadgeWire";
 
+export const OL_HEX_COLOR = /^#[0-9a-f]{6}$/;
+export interface OlIdentityWire {
+  title?: string;
+  color?: string;
+  border?: string;
+}
+
 export const ClientInfoSchema = z.object({
   clientID: z.string(),
   username: UsernameSchema,
@@ -246,6 +253,19 @@ export const ClientInfoSchema = z.object({
   // second header byte. No range check here on purpose: one bad value must
   // not fail the whole roster's parse, so unpackLevelBadge drops it instead.
   levelBadge: zb.uint().optional(),
+  // OPENLINKD phase 2: the mastery or season title and name border the
+  // player picked (shop-api mastery.js). Stamped by the game server from its
+  // own /users/@me lookup, never from the client. Display-only, no gameplay
+  // effect, and never set on anonymized entries. Appended after levelBadge,
+  // so ClientInfo now has a second header byte; the join version check keeps
+  // builds from mixing, so no old frame meets a new decoder.
+  olIdentity: z
+    .object({
+      title: z.string().max(24).optional(),
+      color: z.string().regex(OL_HEX_COLOR).optional(),
+      border: z.string().regex(OL_HEX_COLOR).optional(),
+    })
+    .optional(),
 });
 
 export const GameInfoSchema = z.object({
@@ -377,6 +397,8 @@ export interface ClientInfo {
   // Server-stamped level for the name badge, packed (packLevelBadge); read it
   // with unpackLevelBadge. Display-only; never set on anonymized entries.
   levelBadge?: number;
+  // OPENLINKD mastery/season title and border colour; never on anonymized entries.
+  olIdentity?: OlIdentityWire;
 }
 
 export enum LogSeverity {

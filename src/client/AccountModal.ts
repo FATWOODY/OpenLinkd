@@ -64,6 +64,7 @@ import {
   provisionalProgress,
   scoredGames,
 } from "./ProvisionalProgress";
+import "./components/OlProgressPanels";
 import { steamSDK } from "./SteamSDK";
 import { playerProfileUrl } from "./utilities/PlayerProfileUrl";
 import { currentPagePath, translateText } from "./Utils";
@@ -285,6 +286,9 @@ export class AccountModal extends BaseModal {
         { key: "friends", label: translateText("account_modal.tab_friends") },
         // OPENLINKD daily and weekly challenges.
         { key: "challenges", label: "Challenges" },
+        // OPENLINKD phase 2: class mastery (titles, borders) and seasons.
+        { key: "mastery", label: "Mastery" },
+        { key: "season", label: "Season" },
       ],
     };
   }
@@ -333,6 +337,13 @@ export class AccountModal extends BaseModal {
         return this.renderFriendsTab();
       case "challenges":
         return html`<challenges-panel class="block"></challenges-panel>`;
+      case "mastery":
+        return html`<ol-mastery-panel
+          class="block"
+          .username=${this.userMeResponse?.player?.username ?? ""}
+        ></ol-mastery-panel>`;
+      case "season":
+        return html`<ol-season-board class="block"></ol-season-board>`;
       default:
         return this.renderAccountTab();
     }
@@ -511,6 +522,10 @@ export class AccountModal extends BaseModal {
   private renderStatsTab(): TemplateResult {
     return html`
       ${this.renderProfileCard("full")}
+      <ol-stats-summary
+        class="block"
+        .publicId=${this.userMeResponse?.player?.publicId ?? ""}
+      ></ol-stats-summary>
       ${
         this.hasAnyStats()
           ? html`<player-stats-tree-view

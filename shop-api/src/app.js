@@ -31,7 +31,17 @@ export async function createApp(cfg, deps = {}) {
   try {
     const b = stats.backfill();
     if (b.records) log.info("stats backfill", JSON.stringify(b));
+    const c = stats.backfillClasses();
+    if (c) log.info("class backfill", c);
   } catch (e) { log.error("stats backfill", e.stack ?? e); }
+  // OPENLINKD seasons: award finished seasons' top 10 at startup and hourly
+  // (idempotent; GET /public/season also settles first).
+  const settleSeasons = () => {
+    try { const s = stats.seasons.settle(); if (s.length) log.info("seasons settled", JSON.stringify(s)); } catch (e) { log.error("seasons settle", e.stack ?? e); }
+  };
+  settleSeasons();
+  const seasonTimer = setInterval(settleSeasons, 3_600_000);
+  seasonTimer.unref?.();
 
   // ------------------------------------------------------------------ helpers
   const json = (res, status, body, headers = {}) => {
@@ -187,6 +197,8 @@ export async function createApp(cfg, deps = {}) {
         currency: { soft: u.soft, hard: u.hard },
         caps: stats.capsToday(u.id),
         leaderboard: { ffa: stats.meRanked(u.id) },
+        // OPENLINKD: the title/border the player picked (mastery.js), or null.
+        identity: stats.mastery.shown(u.id),
         friends: [],
         subscription: subObj,
         subscriptions: subObj ? [subObj] : [],
@@ -579,6 +591,36 @@ export async function createApp(cfg, deps = {}) {
     if (limited(res, `chal:${u.id}`, 120, 60_000)) return;
     return json(res, 200, stats.challenges.current(u.id));
   }));
+  // OPENLINKD phase 2: seasons, class mastery, name cosmetics, stats summary.
+  route("GET", "/public/season", async (req, res) => {
+    if (publicLimited(req, res)) return;
+    return json(res, 200, stats.seasons.current(null), { "Cache-Control": "public, max-age=30" });
+  });
+  route("GET", "/users/@me/season", authed(async (req, res, body, url, u) => {
+    if (limited(res, `season:${u.id}`, 120, 60_000)) return;
+    return json(res, 200, stats.seasons.current(u.id));
+  }));
+  route("GET", "/users/@me/identity", authed(async (req, res, body, url, u) => {
+    if (limited(res, `ident:${u.id}`, 120, 60_000)) return;
+    return json(res, 200, stats.mastery.identity(u.id));
+  }));
+  route("POST", "/users/@me/identity", authed(async (req, res, body, url, u) => {
+    if (limited(res, `identw:${u.id}`, 30, 60_000)) return;
+    const pick = (v) => (v === null || v === undefined ? v : typeof v === "string" && v.length <= 40 ? v : false);
+    const title = pick(body?.title), border = pick(body?.border);
+    if (title === false || border === false) return json(res, 400, { error: "bad_item" });
+    const r = stats.mastery.select(u.id, { title, border });
+    return r.error ? json(res, 400, { error: r.error }) : json(res, 200, r);
+  }));
+  route("GET", "/users/@me/summary", authed(async (req, res, body, url, u) => {
+    if (limited(res, `summ:${u.id}`, 120, 60_000)) return;
+    return json(res, 200, stats.mastery.summary(u.id));
+  }));
+  proute("GET", /^\/public\/player\/([A-Za-z0-9_-]{1,40})\/summary$/, async (req, res, body, url) => {
+    if (publicLimited(req, res)) return;
+    const u = userByPublicId(url.params[0]);
+    return u ? json(res, 200, stats.mastery.summary(u.id)) : json(res, 404, { error: "not_found" });
+  });
   route("GET", "/public/progression/config", async (req, res) => json(res, 200, stats.config(), { "Cache-Control": "public, max-age=60" }));
   proute("GET", /^\/public\/player\/([A-Za-z0-9_-]{1,40})$/, async (req, res, body, url) => {
     if (publicLimited(req, res)) return;

@@ -215,6 +215,8 @@ export class NameVisibility {
         // level beside an anonymous name would point out the veterans. Kept on
         // a teammate reveal: it describes the teammate alone, like `verified`.
         levelBadge: c.wireLevelBadge,
+        // OPENLINKD: same rule as the badge (real names only).
+        olIdentity: c.olIdentity,
       };
     });
   }

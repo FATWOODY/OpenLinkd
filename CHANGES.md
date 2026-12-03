@@ -567,3 +567,46 @@ Deployed 10:59 PM CT (d9acf8ccd), redeployed 11:21 PM CT (0c392ada6, guest suffi
   the account modal. `shop-api/test/challenges.test.js`; `caps.test.js` now
   leaves challenge payouts out of its game-Caps balance checks.
 - Backup tag `backup-pre-phase1-20261202`.
+
+## 2026-12-03 Phase 2: match history and stats, class mastery, seasons
+
+- Match history and stats: `game_players` gains `player_class` and `placement`
+  (1 on a win, else the engine's `deathPosition`), set in `processRecord`;
+  rows recorded before this are filled at startup from the stored game records
+  (`backfillClasses`). The Games tab rows now show class, place, XP and Caps
+  next to date, map, mode, result and duration (the existing replay button
+  stays). New summary at the top of the account Stats tab and the public
+  profile: verified games, wins, win rate, favorite class, public win rate,
+  average place, public Caps, and a per-class table with mastery bars. Only
+  server-verified games count (public and private; single-player uploads come
+  from the browser and are left out). Routes `GET /users/@me/summary`,
+  `GET /public/player/:publicId/summary`. Lookup by username was not added.
+- Class mastery (`shop-api/src/mastery.js`): per-class mastery XP is the XP of
+  verified games played as that class. Levels at 500, 1,500, 3,500, 7,000 and
+  12,000 XP unlock, per class, a title (levels 1, 3, 5), a class-colour name
+  border (level 2) and a gold border (level 4). Cosmetic only. New account tab
+  Mastery shows progress and lets the player pick one unlocked title and one
+  border (`GET`/`POST /users/@me/identity`, validated server-side; table
+  `user_identity`). `/users/@me` carries the pick as `player.identity`; the game
+  server stamps it on the lobby roster (`ClientInfo.olIdentity`, from its own
+  lookup, never from the client, withheld on anonymized names) and the lobby
+  list draws the title pill and border. Wire note: `olIdentity` follows
+  `levelBadge`, so ClientInfo now has a second header byte; client and server
+  ship together and the join version check keeps builds from mixing.
+  In-game name labels (WebGL) do not show it yet.
+- Seasons (`shop-api/src/seasons.js`): 6-week seasons starting Monday 00:00
+  America/Chicago. Season 1 is Mon 2026-11-30 to Mon 2027-01-11 00:00 CT and
+  started tracking at this deploy (no backfill). Season Caps are a separate
+  tally (`season_caps`) of Caps earned from verified public and private games
+  and challenge payouts; single-player Caps do not count and Caps balances are
+  never reset. When a season ends, its top 10 (ties: who got there first) get
+  that season's border and "S<n> Top 10" title in `identity_unlocks`, once
+  (`season_settled`; checked at startup, hourly and on every season read).
+  `GET /public/season`, `GET /users/@me/season`. Season strip with a countdown
+  on the play page, a Season tab in the leaderboard and the account modal.
+  Ranked's own season is unchanged.
+- Tests: `shop-api/test/phase2.test.js`, `tests/server/OlIdentity.test.ts`,
+  `tests/OpenlinkdPhase2.test.ts`; `ClientInfoLevelBadgeWire.test.ts`, the
+  leaderboard tab test and the GameServer wire golden snapshot updated for the
+  new field and tab.
+- Backup tag `backup-pre-phase2-20261203`.

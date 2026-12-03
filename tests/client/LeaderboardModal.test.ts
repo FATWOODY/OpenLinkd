@@ -760,7 +760,7 @@ describe("LeaderboardModal", () => {
       expect(fetchMock.mock.calls.length).toBe(callCount);
     });
 
-    it("OPENLINKD: shows only the Players (wins) and FFA Elo tabs", async () => {
+    it("OPENLINKD: shows the Players (wins), FFA Elo and Season tabs", async () => {
       const tabs = (
         modal as unknown as {
           modalConfig(): { tabs: { key: string; label: string }[] };
@@ -769,6 +769,7 @@ describe("LeaderboardModal", () => {
       expect(tabs.map((t) => [t.key, t.label])).toEqual([
         ["players", "Players"],
         ["playersFfa", "FFA Elo"],
+        ["season", "Season"],
       ]);
     });
   });
@@ -1403,7 +1404,8 @@ describe("LeaderboardModal", () => {
       Object.fromEntries(
         Array.from(root?.querySelectorAll("tr") ?? []).map((tr) => {
           const name = tr.querySelector("player-name") as
-            (Element & { publicId: string }) | null;
+            | (Element & { publicId: string })
+            | null;
           const first = name?.parentElement?.firstElementChild;
           const kind =
             first?.tagName === "LEVEL-BADGE"

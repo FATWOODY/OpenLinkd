@@ -11,6 +11,8 @@ import type {
 } from "./components/leaderboard/LeaderboardPlayerList";
 import "./components/leaderboard/LeaderboardTribeTable";
 import type { LeaderboardTribeTable } from "./components/leaderboard/LeaderboardTribeTable";
+import "./components/OlProgressPanels";
+import type { OlSeasonBoard } from "./components/OlProgressPanels";
 import { modalHeader } from "./components/ui/ModalHeader";
 import { translateText } from "./Utils";
 
@@ -47,6 +49,8 @@ export class LeaderboardModal extends BaseModal {
   private clanTable?: LeaderboardClanTable;
   @query("leaderboard-tribe-table")
   private tribeTable?: LeaderboardTribeTable;
+  @query("ol-season-board")
+  private seasonBoard?: OlSeasonBoard;
 
   private loadToken = 0;
   private lastRankedType: PlayerLadder = RankedType.OneVOne;
@@ -66,6 +70,8 @@ export class LeaderboardModal extends BaseModal {
               : "leaderboard_modal.ffa_elo_tab",
           ),
         },
+        // OPENLINKD seasons: Caps earned this season (shop-api seasons.js).
+        { key: "season", label: "Season" },
       ],
     };
   }
@@ -77,6 +83,7 @@ export class LeaderboardModal extends BaseModal {
   private tabComponent(tab: string) {
     if (this.rankedTypeFor(tab) !== null) return this.playerList;
     if (tab === "clans") return this.clanTable;
+    if (tab === "season") return this.seasonBoard;
     return this.tribeTable;
   }
 
@@ -188,6 +195,9 @@ export class LeaderboardModal extends BaseModal {
         <leaderboard-tribe-table
           class=${this.activeTab === "tribes" ? "h-full" : "hidden"}
         ></leaderboard-tribe-table>
+        <ol-season-board
+          class=${this.activeTab === "season" ? "block h-full" : "hidden"}
+        ></ol-season-board>
       </div>
     `;
   }

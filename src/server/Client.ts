@@ -12,6 +12,7 @@ import {
 import {
   ClientDevice,
   ClientPlatform,
+  OlIdentityWire,
   PlayerCosmetics,
 } from "@openfront/shared/WireSchemas";
 import WebSocket from "ws";
@@ -58,6 +59,9 @@ export class Client {
     // OPENLINKD class, already validated (every class is free).
     // Mutable only before the game starts (lobby "class_pick").
     public playerClass: PlayerClass = DEFAULT_PLAYER_CLASS,
+    // OPENLINKD phase 2: picked mastery/season title and border, from the
+    // same /users/@me lookup (olIdentityForPlayer). Display-only.
+    public readonly olIdentity: OlIdentityWire | undefined = undefined,
   ) {
     this.wireLevelBadge = packLevelBadge(levelBadge);
   }

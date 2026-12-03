@@ -343,6 +343,8 @@ export class PlayerProfileModal extends BaseModal {
         .url=${playerProfileUrl(publicId)}
         .name=${this.username ?? publicId}
       ></profile-share>
+      <!-- OPENLINKD phase 2: verified-games summary and class mastery. -->
+      <ol-stats-summary class="block" .publicId=${publicId}></ol-stats-summary>
       <player-stats-tree-view
         .statsTree=${this.statsTree}
       ></player-stats-tree-view>

@@ -18,6 +18,7 @@ import {
   MAX_HOSTED_LOBBY_PLAYERS,
   MIN_HOSTED_LOBBY_AUTO_START_MS,
   MIN_HOSTED_LOBBY_PLAYERS,
+  OlIdentityWire,
   ScheduledPublicGameTypeSchema,
   ServerErrorMessage,
 } from "@openfront/shared/WireSchemas";
@@ -54,6 +55,7 @@ import {
 import { getUserMe, userMeFailureClose, verifyClientToken } from "./jwt";
 import { guestSafeUsername } from "./AccountNames";
 import { levelBadgeForPlayer } from "./LevelBadge";
+import { olIdentityForPlayer } from "./OlIdentity";
 import { boostScheduledLobby } from "./LobbyBoost";
 import {
   payForLobbyQueue,
@@ -899,6 +901,7 @@ export async function startWorker() {
         let ownedClanTags: string[] = [];
         let trusted = false;
         let levelBadge: LevelBadge | undefined;
+        let olIdentity: OlIdentityWire | undefined;
         let accountUsername:
           | {
               username?: string | null;
@@ -940,6 +943,7 @@ export async function startWorker() {
           // Display-only: the roster badge comes from this lookup alone, never
           // from the join message. None when the player hides their level.
           levelBadge = levelBadgeForPlayer(result.response.player);
+          olIdentity = olIdentityForPlayer(result.response.player);
 
           if (allowedFlares !== undefined) {
             const allowed =
@@ -1045,6 +1049,7 @@ export async function startWorker() {
           levelBadge,
           // OPENLINKD: every class is free; anything invalid becomes Commander.
           resolveJoinClass(clientMsg.cosmetics?.playerClass),
+          olIdentity,
         );
 
         const joinResult = gm.joinClient(client, clientMsg.gameID);
