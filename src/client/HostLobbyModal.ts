@@ -1,3 +1,4 @@
+import type { PlayerClass } from "@openfront/engine-api/game/PlayerClasses";
 import {
   Difficulty,
   GameMapSize,
@@ -72,7 +73,8 @@ import {
 } from "./utilities/GameConfigHelpers";
 import "./components/ChatBox";
 import "./components/TeamPicker";
-import { SendTeamPickEvent } from "./LobbyEvents";
+import "./components/LobbyClassPick";
+import { SendClassPickEvent, SendTeamPickEvent } from "./LobbyEvents";
 
 @customElement("host-lobby-modal")
 export class HostLobbyModal extends BaseModal {
@@ -839,6 +841,11 @@ export class HostLobbyModal extends BaseModal {
                 ></team-picker>`
               : ""
           }
+          <lobby-class-pick
+            class="block mt-8"
+            .onPick=${(c: PlayerClass) =>
+              this.eventBus?.emit(new SendClassPickEvent(c))}
+          ></lobby-class-pick>
           <lobby-player-view
             class="mt-10"
             .gameMode=${this.gameMode}

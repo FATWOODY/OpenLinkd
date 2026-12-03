@@ -15,7 +15,9 @@ function world(startMs = Date.parse("2026-11-28T16:00:00Z")) {
   const mk = (id, name) => db.prepare(`INSERT INTO users(id,public_id,username,username_lc,discriminator,email,email_lc,email_verified_at,pw_hash,created_at)
     VALUES (?,?,?,?,?,?,?,?,?,?)`).run(id, `p${id}`, name, name.toLowerCase(), "0001", `${name}@x.test`, `${name}@x.test`, 1, "x", 1);
   mk("u1", "Alpha"); mk("u2", "Bravo");
-  const soft = (id) => db.prepare("SELECT soft FROM users WHERE id=?").get(id).soft;
+  // Caps from games only: challenge payouts (challenges.test.js) are left out.
+  const soft = (id) => db.prepare("SELECT soft FROM users WHERE id=?").get(id).soft
+    - db.prepare("SELECT COALESCE(SUM(delta),0) AS c FROM ledger WHERE user_id=? AND ref LIKE 'chal:%'").get(id).c;
   let n = 0;
   const game = ({ type = "Public", dur = 900, winner = "c1", ranked, sp = null } = {}) => {
     const id = `g${String(++n).padStart(5, "0")}`;

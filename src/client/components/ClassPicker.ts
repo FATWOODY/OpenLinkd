@@ -6,6 +6,7 @@ import {
 import { LitElement, html } from "lit";
 import { customElement, state } from "lit/decorators.js";
 import { unsafeSVG } from "lit/directives/unsafe-svg.js";
+import { classDetails, classDetailsText } from "../ClassDetails";
 import {
   PLAYER_CLASS_CHANGED,
   savePlayerClass,
@@ -20,6 +21,7 @@ const CHECK_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14
 @customElement("class-picker")
 export class ClassPicker extends LitElement {
   @state() private saved: PlayerClass = savedPlayerClass();
+  @state() private detailsOpen = true;
 
   createRenderRoot() {
     return this;
@@ -77,6 +79,7 @@ export class ClassPicker extends LitElement {
     return html`<div
       class="class-card relative snap-start shrink-0 w-[44%] min-[480px]:w-[30%] sm:w-auto flex flex-col gap-2 p-2.5 rounded-xl border bg-surface/90 transition-shadow"
       data-class=${c}
+      title=${`${translateText(`player_classes.${c}`)}\n${classDetailsText(c)}`}
       style="border-color:${isSel ? m.color : "rgba(255,255,255,0.1)"};${
         isSel ? `box-shadow:0 0 0 1px ${m.color},0 0 18px ${m.color}40;` : ""
       }"
@@ -117,6 +120,64 @@ export class ClassPicker extends LitElement {
     </div>`;
   }
 
+  // Full perk list with the real numbers, for the selected class.
+  private renderDetails(c: PlayerClass) {
+    const m = CLASS_META[c];
+    const lines = classDetails(c);
+    return html`<div
+      class="ol-class-details rounded-xl border bg-surface/90 px-3 py-2"
+      style="border-color:${m.color}55"
+      data-details-class=${c}
+    >
+      <button
+        class="w-full flex items-center justify-between gap-2 text-left"
+        aria-expanded=${this.detailsOpen ? "true" : "false"}
+        @click=${() => (this.detailsOpen = !this.detailsOpen)}
+      >
+        <span class="text-[11px] font-bold uppercase tracking-wider"
+          ><span style="color:${m.color}"
+            >${translateText(`player_classes.${c}`)}</span
+          >
+          <span class="text-white/60">perks in detail</span></span
+        >
+        <span class="text-[11px] text-white/50"
+          >${this.detailsOpen ? "Hide" : "Show"}</span
+        >
+      </button>
+      ${
+        this.detailsOpen
+          ? html`<ul
+                class="mt-1.5 grid gap-1 sm:grid-cols-2 text-[11px] leading-snug"
+              >
+                ${lines.map(
+                  (l) =>
+                    html`<li class="flex gap-1.5" data-perk=${l.name}>
+                      <span
+                        class="font-bold ${
+                          l.kind === "minus"
+                            ? "text-red-400"
+                            : l.kind === "plus"
+                              ? "text-emerald-400"
+                              : "text-white/50"
+                        }"
+                        >${l.kind === "minus" ? "-" : l.kind === "plus" ? "+" : "="}</span
+                      >
+                      <span class="text-white/80"
+                        ><b class="text-white">${l.name}:</b> ${l.text}</span
+                      >
+                    </li>`,
+                )}
+              </ul>
+              <p class="mt-1.5 text-[10px] text-white/45">
+                Markets, Barracks and Trophy Hall are passive class bonuses, not
+                buildings. You can change class in the lobby until the game
+                starts. 10 ticks = 1 second.
+              </p>`
+          : ""
+      }
+    </div>`;
+  }
+
   render() {
     return html`<section
       class="px-2 lg:px-0 flex flex-col gap-2"
@@ -135,6 +196,7 @@ export class ClassPicker extends LitElement {
       >
         ${PLAYER_CLASSES.map((c) => this.renderCard(c))}
       </div>
+      ${this.renderDetails(this.selected)}
     </section>`;
   }
 }

@@ -17,6 +17,7 @@
 import zlib from "node:zlib";
 import { applyLedger, tx } from "./db.js";
 import { CAPS_RULES, capToday, capsDay, computeGameCaps, levelRewards } from "./caps.js";
+import { createChallenges } from "./challenges.js";
 
 export const MAX_LEVEL = 100;
 export const MAX_PRESTIGE = 10;
@@ -126,6 +127,7 @@ function migrate(db) {
 export function createStats(db, { now = () => Date.now(), log = console } = {}) {
   db.exec(STATS_SCHEMA);
   migrate(db);
+  const challenges = createChallenges(db, { now, applyLedger });
   const userXp = (userId) => db.prepare("SELECT COALESCE(SUM(xp),0) AS x FROM game_players WHERE user_id=?").get(userId).x;
   const ffaState = (userId) => db.prepare(
     "SELECT rating_after AS r, rated_index AS n FROM game_players WHERE user_id=? AND rating_after IS NOT NULL ORDER BY rated_index DESC LIMIT 1").get(userId);
@@ -231,6 +233,8 @@ export function createStats(db, { now = () => Date.now(), log = console } = {}) 
         }
         grantCaps({ gameId, userId: r.userId, kind: capsKind(gameType, rankedRated), durationSec, result: r.result,
           xpBefore, xpAfter: xpBefore + (xp.eligible ? xp.breakdown.total : 0) });
+        // OPENLINKD challenges: same verified record, same transaction.
+        challenges.recordGame({ gameId, userId: r.userId, gameType, durationSec, result: r.result, player: r.p });
       }
       db.prepare("INSERT OR IGNORE INTO game_processed(game_id,processed_at,attributed) VALUES (?,?,?)").run(gameId, now(), rows.length);
       return rows.length;
@@ -469,5 +473,5 @@ export function createStats(db, { now = () => Date.now(), log = console } = {}) 
 
   const config = () => ({ version: 1, maxLevel: MAX_LEVEL, maxPrestige: MAX_PRESTIGE, levels: CURVE, requireStatsAgreed: false, scoresSingleplayer: true });
 
-  return { processRecord, backfill, capsToday, capsRules: () => CAPS_RULES, rankedState, meRanked, rankedPosition, rankedRules: () => RANKED, rankedBoard, statsTree, profile, games, leaderboard, gameXp, gameRating, config, progress: (userId) => progressFor(userXp(userId)), PAGE, MAX_PAGES };
+  return { processRecord, backfill, challenges, capsToday, capsRules: () => CAPS_RULES, rankedState, meRanked, rankedPosition, rankedRules: () => RANKED, rankedBoard, statsTree, profile, games, leaderboard, gameXp, gameRating, config, progress: (userId) => progressFor(userXp(userId)), PAGE, MAX_PAGES };
 }

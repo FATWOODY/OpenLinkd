@@ -27,6 +27,7 @@ In summary, OPENLINKD adds or changes:
 - A self-hosted store with Plutonium, cosmetics, and a Supporter subscription
 - Player classes (free to choose; not sold)
 - Ranked FFA, player levels and XP, and Caps earned by playing
+- A weekly rule for public FFA lobbies, and daily and weekly challenges that pay Caps
 - Additional chats, team color pick in team lobbies, and related lobby rules
 - Replacement of upstream proprietary music and the start alert with CC0 and original audio (see [CREDITS.md](CREDITS.md))
 

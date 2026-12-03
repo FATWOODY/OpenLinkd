@@ -570,6 +570,15 @@ export async function createApp(cfg, deps = {}) {
   const userByPublicId = (pid) => db.prepare("SELECT * FROM users WHERE public_id=?").get(String(pid));
   const publicLimited = (req, res) => limited(res, `pub:${clientIp(req)}`, 240, 60_000);
   route("GET", "/public/caps/rules", async (req, res) => json(res, 200, stats.capsRules(), { "Cache-Control": "public, max-age=300" }));
+  // OPENLINKD daily and weekly challenges (see challenges.js).
+  route("GET", "/public/challenges", async (req, res) => {
+    if (publicLimited(req, res)) return;
+    return json(res, 200, stats.challenges.current(null), { "Cache-Control": "public, max-age=60" });
+  });
+  route("GET", "/users/@me/challenges", authed(async (req, res, body, url, u) => {
+    if (limited(res, `chal:${u.id}`, 120, 60_000)) return;
+    return json(res, 200, stats.challenges.current(u.id));
+  }));
   route("GET", "/public/progression/config", async (req, res) => json(res, 200, stats.config(), { "Cache-Control": "public, max-age=60" }));
   proute("GET", /^\/public\/player\/([A-Za-z0-9_-]{1,40})$/, async (req, res, body, url) => {
     if (publicLimited(req, res)) return;

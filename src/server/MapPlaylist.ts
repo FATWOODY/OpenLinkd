@@ -18,6 +18,7 @@ import { GameConfig, TeamCountConfig } from "@openfront/engine-api/Schemas";
 import { SAM_CONSTRUCTION_TICKS } from "@openfront/engine-lib/configuration/Config";
 import { PseudoRandom } from "@openfront/engine-lib/PseudoRandom";
 import { mapPlayerCounts } from "@openfront/shared/MapPlayerCounts";
+import { weeklyRuleAt, type WeeklyRuleId } from "@openfront/shared/WeeklyRule";
 import { ScheduledPublicGameType } from "@openfront/shared/WireSchemas";
 import { logger } from "./Logger";
 import { getMapLandTiles } from "./MapLandTiles";
@@ -198,7 +199,67 @@ export class MapPlaylist {
     if (trusted) {
       config.trusted = true;
     }
+    // OPENLINKD weekly rule: regular public FFA lobbies only.
+    if (type === "ffa") {
+      this.applyWeeklyRule(config, weeklyRuleAt(this.now()).rule.id);
+    }
     return config;
+  }
+
+  /** Clock for the weekly rule (overridable in tests). */
+  public now: () => number = () => Date.now();
+
+  /**
+   * OPENLINKD weekly rule: sets existing GameConfig fields only, so the rule
+   * is part of the recorded config and replays and result verification run
+   * the same game. Also sets the matching publicGameModifiers flag so the
+   * lobby card shows its badge.
+   */
+  public applyWeeklyRule(config: GameConfig, rule: WeeklyRuleId): void {
+    const mods: PublicGameModifiers = { ...config.publicGameModifiers };
+    switch (rule) {
+      case "gold_rush":
+        config.goldMultiplier = 2;
+        mods.goldMultiplier = 2;
+        break;
+      case "no_nukes": {
+        const off = new Set(config.disabledUnits ?? []);
+        for (const u of [
+          UnitType.MissileSilo,
+          UnitType.AtomBomb,
+          UnitType.HydrogenBomb,
+          UnitType.MIRV,
+          UnitType.SAMLauncher,
+        ]) {
+          off.add(u);
+        }
+        config.disabledUnits = [...off];
+        mods.isNukesDisabled = true;
+        break;
+      }
+      case "rich_start":
+        config.startingGold = 5_000_000;
+        mods.startingGold = 5_000_000;
+        config.spawnImmunityDuration = this.getSpawnImmunityDuration(
+          config.playerTeams,
+          5_000_000,
+        );
+        break;
+      case "random_spawn":
+        config.randomSpawn = true;
+        mods.isRandomSpawn = true;
+        break;
+      case "no_alliances":
+        config.disableAlliances = true;
+        mods.isAlliancesDisabled = true;
+        break;
+      case "peace_time":
+        // 4 min = 2400 ticks, the same as the special-lobby Peace Time.
+        config.spawnImmunityDuration = 240 * 10;
+        mods.isPeaceTime = true;
+        break;
+    }
+    config.publicGameModifiers = mods;
   }
 
   private async rollConfig(

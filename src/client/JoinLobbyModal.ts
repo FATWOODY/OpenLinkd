@@ -1,4 +1,5 @@
 import { GameMode, GameType, maps } from "@openfront/engine-api/game/GameTypes";
+import type { PlayerClass } from "@openfront/engine-api/game/PlayerClasses";
 import { GAME_ID_REGEX, GameConfig } from "@openfront/engine-api/Schemas";
 import { assetUrl } from "@openfront/shared/AssetUrls";
 import { EventBus } from "@openfront/shared/EventBus";
@@ -37,7 +38,12 @@ import { inviteFriendsButton } from "./components/ui/InviteFriendsButton";
 import { DEFAULT_TITLE_CLASS, modalHeader } from "./components/ui/ModalHeader";
 import { fetchCosmetics, InsufficientCurrency } from "./Cosmetics";
 import { gamePortal } from "./GamePortal";
-import { SendSpectateEvent, SendTeamPickEvent } from "./LobbyEvents";
+import "./components/LobbyClassPick";
+import {
+  SendClassPickEvent,
+  SendSpectateEvent,
+  SendTeamPickEvent,
+} from "./LobbyEvents";
 import { PublicLobbySocket } from "./LobbySocket";
 import { JoinLobbyEvent } from "./Main";
 import { openReplayViewer } from "./replay/ReplayEntry";
@@ -371,6 +377,15 @@ export class JoinLobbyModal extends BaseModal {
                           .onPick=${(i: number | null) =>
                             this.eventBus?.emit(new SendTeamPickEvent(i))}
                         ></team-picker>`
+                      : ""
+                  }
+                  ${
+                    this.gameConfig && this.gameConfig.rankedType === undefined
+                      ? html`<lobby-class-pick
+                          class="block mt-4"
+                          .onPick=${(c: PlayerClass) =>
+                            this.eventBus?.emit(new SendClassPickEvent(c))}
+                        ></lobby-class-pick>`
                       : ""
                   }
                   ${

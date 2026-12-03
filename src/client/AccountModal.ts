@@ -36,6 +36,7 @@ import "./components/baseComponents/stats/PlayerStatsTable";
 import "./components/baseComponents/stats/PlayerStatsTree";
 import "./components/baseComponents/stats/SteamUserHeader";
 import { BaseModal } from "./components/BaseModal";
+import "./components/ChallengesPanel";
 import "./components/CopyButton";
 import "./components/CreatorCodePanel";
 import type { CreatorChangedDetail } from "./components/CreatorCodePanel";
@@ -282,6 +283,8 @@ export class AccountModal extends BaseModal {
             ]
           : []),
         { key: "friends", label: translateText("account_modal.tab_friends") },
+        // OPENLINKD daily and weekly challenges.
+        { key: "challenges", label: "Challenges" },
       ],
     };
   }
@@ -328,6 +331,8 @@ export class AccountModal extends BaseModal {
         return this.renderProgressionTab();
       case "friends":
         return this.renderFriendsTab();
+      case "challenges":
+        return html`<challenges-panel class="block"></challenges-panel>`;
       default:
         return this.renderAccountTab();
     }

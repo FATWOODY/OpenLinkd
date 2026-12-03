@@ -9,6 +9,7 @@ import {
 import { maps } from "@openfront/engine-api/game/Maps.gen";
 import {
   DEFAULT_PLAYER_CLASS,
+  resolveJoinClass,
   type PlayerClass,
 } from "@openfront/engine-api/game/PlayerClasses";
 import {
@@ -855,6 +856,14 @@ export class GameServer {
       }
       case "team_pick": {
         this.setTeamPick(client, clientMsg.teamIndex);
+        break;
+      }
+      case "class_pick": {
+        // OPENLINKD classes: lobby-phase only. The class is read when the
+        // game starts (startPlayerClass), so a change before then applies.
+        if (!this.hasStarted()) {
+          client.playerClass = resolveJoinClass(clientMsg.playerClass);
+        }
         break;
       }
       case "winner": {

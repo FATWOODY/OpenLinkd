@@ -42,7 +42,8 @@ export type ClientMessage =
   | ClientHashMessage
   | ClientSpectateMessage
   | ClientReportMessage
-  | ClientTeamPickMessage;
+  | ClientTeamPickMessage
+  | ClientClassPickMessage;
 
 export type ServerMessage =
   | ServerTurnMessage
@@ -111,6 +112,10 @@ export type ClientHashMessage = z.infer<typeof ClientHashSchema>;
 export type ClientSpectateMessage = z.infer<typeof ClientSpectateMessageSchema>;
 
 export type ClientTeamPickMessage = z.infer<typeof ClientTeamPickMessageSchema>;
+
+export type ClientClassPickMessage = z.infer<
+  typeof ClientClassPickMessageSchema
+>;
 
 export type PlayerCosmeticRefs = z.infer<typeof PlayerCosmeticRefsSchema>;
 
@@ -775,6 +780,13 @@ export const ClientTeamPickMessageSchema = z.object({
   teamIndex: zb.uint().optional(),
 });
 
+// OPENLINKD classes: change class from the lobby screen. playerClass absent =
+// Commander. Lobby-phase only; the server ignores it once the game starts.
+export const ClientClassPickMessageSchema = z.object({
+  type: z.literal("class_pick"),
+  playerClass: PlayerClassSchema.optional(),
+});
+
 export const ClientMessageSchema = zb.compile(
   zb.discriminatedUnion("type", [
     ClientSendWinnerSchema,
@@ -788,6 +800,7 @@ export const ClientMessageSchema = zb.compile(
     ClientSpectateMessageSchema,
     ClientReportMessageSchema,
     ClientTeamPickMessageSchema,
+    ClientClassPickMessageSchema,
   ]),
 );
 

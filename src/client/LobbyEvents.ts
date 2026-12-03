@@ -1,3 +1,4 @@
+import type { PlayerClass } from "@openfront/engine-api/game/PlayerClasses";
 import { GameConfigPatch } from "@openfront/engine-api/Schemas";
 import { GameEvent } from "@openfront/shared/EventBus";
 
@@ -21,6 +22,11 @@ export class SendToggleGameStartTimer implements GameEvent {
 // OPENLINKD (OPE-16): pick a team color (null = automatic).
 export class SendTeamPickEvent implements GameEvent {
   constructor(public readonly teamIndex: number | null) {}
+}
+
+// OPENLINKD classes: change class while waiting in a lobby.
+export class SendClassPickEvent implements GameEvent {
+  constructor(public readonly playerClass: PlayerClass) {}
 }
 
 export class SendSpectateEvent implements GameEvent {

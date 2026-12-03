@@ -6,6 +6,8 @@ import "./NavAccountMenu";
 import "./NavUtilityIcons";
 import "./NewsBox";
 import "./ClassPicker";
+import "./WeeklyRuleBanner";
+import "./ChallengesPanel";
 import "./HomeShoutbox";
 
 @customElement("play-page")
@@ -115,6 +117,10 @@ export class PlayPage extends LitElement {
             </div>
           </div>
         </div>
+
+        <!-- OPENLINKD weekly rule for public FFA lobbies, with a countdown. -->
+        <weekly-rule-banner class="block"></weekly-rule-banner>
+        <challenge-toaster></challenge-toaster>
 
         <!-- OPENLINKD classes: picked here, sent with every join. -->
         <class-picker class="block"></class-picker>

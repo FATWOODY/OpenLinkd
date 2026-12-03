@@ -56,7 +56,8 @@ export class Client {
     // no progress. Display-only.
     public readonly levelBadge: LevelBadge | undefined = undefined,
     // OPENLINKD class, already validated (every class is free).
-    public readonly playerClass: PlayerClass = DEFAULT_PLAYER_CLASS,
+    // Mutable only before the game starts (lobby "class_pick").
+    public playerClass: PlayerClass = DEFAULT_PLAYER_CLASS,
   ) {
     this.wireLevelBadge = packLevelBadge(levelBadge);
   }

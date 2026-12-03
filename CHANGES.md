@@ -528,3 +528,42 @@ Deployed 10:59 PM CT (d9acf8ccd), redeployed 11:21 PM CT (0c392ada6, guest suffi
   response, single-use tokens, verification, the new password, and session
   revocation.
 
+
+## 2026-12-02 Phase 1: class perk details, lobby class change, weekly rule, challenges
+
+- Class picker: a "perks in detail" panel under the class cards (and a tooltip on
+  each card) lists every perk with its real numbers. The text is built from the
+  same constants the engine uses (`CLASS_MODIFIERS`, `AIRLIFT` in
+  `PlayerClasses.ts`), so it cannot drift; `tests/OpenlinkdClassDetails.test.ts`
+  checks the numbers against what `OpenlinkdClassesSim` measures. Markets,
+  Barracks and Trophy Hall stay passive class bonuses and the panel says so.
+- Changing class in a lobby now applies. Before, the class was read only from
+  the join message, and the lobby screens had no picker, so a change after
+  joining never reached the game. Join and host lobby screens now show a class
+  row; a pick sends a new lobby-only `class_pick` message (appended at the end of
+  the client message union, so existing wire indices are unchanged), and the
+  server uses the class held at game start. Ignored after the start; Ranked is
+  still Commander only. `tests/server/ClassPick.test.ts`.
+- Weekly rule rotation (`packages/shared/src/WeeklyRule.ts`): one rule per week,
+  weeks start Monday 00:00 America/Chicago, rotating Gold Rush (2x gold), No
+  Nukes, Rich Start (5M gold), Random Spawn, Lone Wolves (no alliances), Peace
+  Time (4 min). Applied by `MapPlaylist` to regular public FFA lobbies only (not
+  Ranked, team or special). Each rule only sets existing GameConfig fields plus
+  the matching lobby badge, so it is in the recorded config and replays and
+  server verification match. Fast troops and fog of war were not added: the
+  engine has no clean config for them. Main-menu banner with this week's rule
+  and a countdown. `tests/OpenlinkdWeeklyRule.test.ts`.
+- Daily and weekly challenges (`shop-api/src/challenges.js`, table
+  `challenge_progress`): 3 daily and 3 weekly, picked deterministically per
+  period from a pool (play N public games, minutes played, wipe out tribes,
+  eliminate players or nations, build Cities or Warships, play or win as a
+  class, win a public game). Progress is counted inside `processRecord`, the
+  same transaction that pays XP and Caps, and only from Public games (Ranked
+  included) posted by the game servers. Single-player uploads and private
+  lobbies do not count. A finished challenge pays its Caps at once through the
+  ledger (ref `chal:<period>:<id>:<user>`, so never twice); the client toasts it.
+  Days and weeks roll over at midnight and Monday midnight Central. Routes:
+  `GET /public/challenges`, `GET /users/@me/challenges`. New Challenges tab in
+  the account modal. `shop-api/test/challenges.test.js`; `caps.test.js` now
+  leaves challenge payouts out of its game-Caps balance checks.
+- Backup tag `backup-pre-phase1-20261202`.
