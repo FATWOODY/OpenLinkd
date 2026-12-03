@@ -32,6 +32,7 @@ const modules: Record<string, () => Promise<unknown>> = {
   "steam-link-modal": () => import("./SteamLinkModal"),
   "store-modal": () => import("./Store"),
   "subscription-modal": () => import("./SubscriptionModal"),
+  "reset-password": () => import("./ResetPasswordModal"),
   "token-login": () => import("./TokenLoginModal"),
   "troubleshooting-modal": () => import("./TroubleshootingModal"),
   "user-setting": () => import("./UserSettingModal"),

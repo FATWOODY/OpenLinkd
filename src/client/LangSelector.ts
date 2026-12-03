@@ -308,6 +308,7 @@ export class LangSelector extends LitElement {
       "leaderboard-modal",
       "effects-grid",
       "token-login",
+      "reset-password",
       "tribes-panel",
       "tutorial-panel",
       // Re-sends its strings to the clan map frame.

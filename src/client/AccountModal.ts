@@ -26,6 +26,7 @@ import {
   reauthAfterPortalChange,
   passwordLogin,
   registerAccount,
+  requestPasswordReset,
   sendMagicLink,
 } from "./Auth";
 import "./components/baseComponents/stats/DiscordUserHeader";
@@ -120,7 +121,7 @@ export class AccountModal extends BaseModal {
   protected routerName = "account";
 
   @state() private email: string = "";
-  @state() private authMode: "login" | "register" = "login";
+  @state() private authMode: "login" | "register" | "forgot" = "login";
   @state() private authMessage = "";
   @state() private authBusy = false;
   @state() private loginId = "";
@@ -128,6 +129,7 @@ export class AccountModal extends BaseModal {
   @state() private regEmail = "";
   @state() private regUsername = "";
   @state() private regPassword = "";
+  @state() private forgotLogin = "";
   @state() private isLoadingUser: boolean = false;
   // Counts openings, to key the profile card's and the Progression tab's
   // once-per-open flourish.
@@ -1107,22 +1109,18 @@ export class AccountModal extends BaseModal {
                         }</span
                       >
                     </button>
+                    <div class="flex items-center gap-4 py-2">
+                      <div class="h-px bg-white/10 flex-1"></div>
+                      <span
+                        class="text-[10px] uppercase tracking-widest text-white/30 font-bold"
+                      >
+                        ${translateText("account_modal.or")}
+                      </span>
+                      <div class="h-px bg-white/10 flex-1"></div>
+                    </div>
+                    <div class="space-y-3">${this.renderEmailField()}</div>
                   `
             }
-
-            <!-- Divider -->
-            <div class="flex items-center gap-4 py-2">
-              <div class="h-px bg-white/10 flex-1"></div>
-              <span
-                class="text-[10px] uppercase tracking-widest text-white/30 font-bold"
-              >
-                ${translateText("account_modal.or")}
-              </span>
-              <div class="h-px bg-white/10 flex-1"></div>
-            </div>
-
-            <!-- Email Recovery -->
-            <div class="space-y-3">${this.renderEmailField()}</div>
           </div>
 
           <!-- Not on Steam: the Steam ticket re-creates the session on reload. -->
@@ -1152,7 +1150,7 @@ export class AccountModal extends BaseModal {
     const tab = (mode: "login" | "register", label: string) =>
       html`<button
         class="flex-1 py-2 rounded-lg text-sm font-bold ${
-          this.authMode === mode
+          this.authMode === mode || (mode === "login" && this.authMode === "forgot")
             ? "bg-white/15 text-white"
             : "text-white/50 hover:text-white"
         }"
@@ -1228,6 +1226,47 @@ export class AccountModal extends BaseModal {
         ></o-button>
       </div>`;
     }
+    if (this.authMode === "forgot") {
+      return html`<div class="space-y-3">
+        <div class="flex gap-2 bg-white/5 rounded-xl p-1">
+          ${tab("login", "Sign in")} ${tab("register", "Create account")}
+        </div>
+        <p class="text-sm text-white/60">
+          Enter your email or username and we'll send a reset link if that
+          account exists.
+        </p>
+        <input
+          class=${input}
+          type="text"
+          autocomplete="username"
+          placeholder="Email or username"
+          .value=${this.forgotLogin}
+          @input=${(e: Event) =>
+            (this.forgotLogin = (e.target as HTMLInputElement).value)}
+          @keydown=${(e: KeyboardEvent) => {
+            if (e.key === "Enter") void this.handleForgotPassword();
+          }}
+        />
+        ${message}
+        <o-button
+          variant="primary"
+          width="block"
+          size="md"
+          title="Send reset link"
+          ?disable=${this.authBusy}
+          @click=${this.handleForgotPassword}
+        ></o-button>
+        <button
+          class="w-full text-center text-sm text-white/50 hover:text-white"
+          @click=${() => {
+            this.authMode = "login";
+            this.authMessage = "";
+          }}
+        >
+          Back to sign in
+        </button>
+      </div>`;
+    }
     return html`<div class="space-y-3">
       <div class="flex gap-2 bg-white/5 rounded-xl p-1">
         ${tab("login", "Sign in")} ${tab("register", "Create account")}
@@ -1251,6 +1290,16 @@ export class AccountModal extends BaseModal {
           if (e.key === "Enter") void this.handlePasswordLogin();
         }}
       />
+      <button
+        class="text-sm text-white/50 hover:text-white text-left"
+        @click=${() => {
+          this.authMode = "forgot";
+          this.authMessage = "";
+          this.forgotLogin = this.loginId;
+        }}
+      >
+        Forgot password?
+      </button>
       ${message}
       <o-button
         variant="primary"
@@ -1260,6 +1309,16 @@ export class AccountModal extends BaseModal {
         ?disable=${this.authBusy}
         @click=${this.handlePasswordLogin}
       ></o-button>
+      <div class="flex items-center gap-4 py-2">
+        <div class="h-px bg-white/10 flex-1"></div>
+        <span
+          class="text-[10px] uppercase tracking-widest text-white/30 font-bold"
+        >
+          ${translateText("account_modal.or")}
+        </span>
+        <div class="h-px bg-white/10 flex-1"></div>
+      </div>
+      <div class="space-y-3">${this.renderEmailField()}</div>
     </div>`;
   }
 
@@ -1294,6 +1353,27 @@ export class AccountModal extends BaseModal {
       if (r === "verification_sent") {
         this.authMessage = `Check ${this.regEmail.trim()} for a link to verify your account, then sign in.`;
         this.regPassword = "";
+        return;
+      }
+      this.authMessage = AUTH_MESSAGES[r] ?? AUTH_MESSAGES.failed;
+    } finally {
+      this.authBusy = false;
+    }
+  };
+
+  private handleForgotPassword = async (): Promise<void> => {
+    if (this.authBusy) return;
+    const login = this.forgotLogin.trim();
+    if (!login) {
+      this.authMessage = "Enter your email or username.";
+      return;
+    }
+    this.authBusy = true;
+    try {
+      const r = await requestPasswordReset(login);
+      if (r === "ok") {
+        this.authMessage =
+          "If an account exists for that email or username, we sent a reset link. Check your inbox.";
         return;
       }
       this.authMessage = AUTH_MESSAGES[r] ?? AUTH_MESSAGES.failed;

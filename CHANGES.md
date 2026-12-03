@@ -507,3 +507,24 @@ Deployed 10:59 PM CT (d9acf8ccd), redeployed 11:21 PM CT (0c392ada6, guest suffi
 - Added `legal-pages/openlinkd/` (snapshot of the HTML at legal.openlinkd.com/openlinkd/) so
   those pages are in the public repo. The shared nginx stack and other sites' legal pages were
   not added. No secrets or server IPs. Docs and legal HTML only; the game was not redeployed.
+
+## 2026-12-02 Forgot-password flow; magic link only on Sign in
+
+- Added a "Forgot password?" link on the Sign in tab. Entering an email or
+  username always returns the same generic response so account existence is not
+  revealed. If the account exists, a one-time hashed reset token is emailed from
+  no-reply@openlinkd.com through the same SMTP path as verification and magic
+  links. The link expires in 1 hour. Rate limit matches register: 5 per IP per
+  hour, 10 per IP per day, 60 global per hour. A newer request marks earlier
+  unused reset tokens as used.
+- The emailed link opens a set-new-password modal (`#reset-password?token=`)
+  with the same password rules as register (10-200 characters). On success the
+  token is consumed, all existing sessions for that account are revoked, the
+  email is marked verified (the click proves inbox control, same as the verify
+  link), and the player is signed in.
+- Moved "Get magic link" so it only shows on the Sign in tab, not Create account,
+  on both desktop and mobile.
+- Backup tag `backup-pre-pwreset-20261202`. shop-api tests cover the generic
+  response, single-use tokens, verification, the new password, and session
+  revocation.
+

@@ -951,6 +951,50 @@ export async function registerAccount(
   }
 }
 
+/** Ask for a reset email. Always "ok" unless rate-limited, so accounts stay private. */
+export async function requestPasswordReset(login: string): Promise<string> {
+  try {
+    const response = await fetch(`${getApiBase()}/auth/password/forgot`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "include",
+      body: JSON.stringify({ login }),
+    });
+    if (response.status !== 200) return authErrorCode(response);
+    return "ok";
+  } catch (e) {
+    console.warn("Password reset request failed", e);
+    return "failed";
+  }
+}
+
+/**
+ * Set a new password with a one-time emailed token. "ok" sets the session
+ * cookie. Existing sessions for the account are revoked on the server.
+ */
+export async function resetPassword(
+  token: string,
+  password: string,
+): Promise<string> {
+  try {
+    const response = await fetch(`${getApiBase()}/auth/password/reset`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "include",
+      body: JSON.stringify({ token, password }),
+    });
+    if (response.status !== 200) return authErrorCode(response);
+    const { jwt, expiresIn } = await response.json();
+    __jwt = jwt;
+    __expiresAt = Date.now() + expiresIn * 1000;
+    updateUserSettingsForJwt(jwt);
+    return "ok";
+  } catch (e) {
+    console.warn("Password reset failed", e);
+    return "failed";
+  }
+}
+
 export async function sendMagicLink(email: string): Promise<boolean> {
   try {
     const apiBase = getApiBase();

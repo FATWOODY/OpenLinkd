@@ -374,3 +374,78 @@ test("stats: backfill attributes stored records on startup", async () => {
   assert.deepEqual(tree.Public["Humans Vs Nations"].Medium, { wins: "1", losses: "0", total: "1", stats: {} });
   assert.deepEqual(app.stats.backfill(), { records: 0, attributed: 0 });
 });
+
+test("password reset: generic response, single use, verifies email, new password works", async () => {
+  const t = await setup();
+  try {
+    const r1 = await t.call("POST", "/auth/register", { email: "reset@example.test", username: "ResetMe", password: "old-password-1" });
+    assert.equal(r1.status, 201);
+    assert.equal(r1.body.status, "verification_sent");
+    assert.equal((await t.call("POST", "/auth/password/login", { login: "resetme", password: "old-password-1" })).body.code, "email_unverified");
+
+    const before = t.mails.length;
+    const unknown = await t.call("POST", "/auth/password/forgot", { login: "nobody@example.test" });
+    assert.equal(unknown.status, 200);
+    assert.equal(unknown.body.status, "ok");
+    assert.equal(t.mails.length, before, "unknown addresses must not send mail");
+
+    assert.equal((await t.call("POST", "/auth/password/forgot", { login: "ResetMe" })).status, 200);
+    assert.equal(t.mails.length, before + 1);
+    const firstToken = t.mails.at(-1).text.match(/#reset-password\?token=(\S+)/)[1];
+    assert.equal(t.mails.at(-1).subject, "Reset your OPENLINKD password");
+    assert.match(t.mails.at(-1).text, /expires in 1 hour/);
+
+    // A later request invalidates earlier unused reset tokens. Email lookup is case-insensitive.
+    assert.equal((await t.call("POST", "/auth/password/forgot", { login: "RESET@example.test" })).status, 200);
+    assert.equal(t.mails.length, before + 2);
+    const token = t.mails.at(-1).text.match(/#reset-password\?token=(\S+)/)[1];
+    assert.equal((await t.call("POST", "/auth/password/reset", { token: firstToken, password: "brand-new-password" })).body.code, "consumed");
+
+    assert.equal((await t.call("POST", "/auth/password/reset", { token, password: "short" })).body.code, "weak_password");
+    const ok = await t.call("POST", "/auth/password/reset", { token, password: "brand-new-password" });
+    assert.equal(ok.status, 200);
+    assert.ok(ok.body.jwt);
+
+    assert.equal((await t.call("POST", "/auth/password/reset", { token, password: "another-password1" })).body.code, "consumed");
+
+    t.setCookie("");
+    assert.equal((await t.call("POST", "/auth/password/login", { login: "resetme", password: "old-password-1" })).status, 401);
+    const login = await t.call("POST", "/auth/password/login", { login: "reset@example.test", password: "brand-new-password" });
+    assert.equal(login.status, 200);
+    assert.ok(login.body.jwt);
+  } finally { t.srv.close(); }
+});
+
+test("password reset revokes existing sessions and is rate limited like register", async () => {
+  const t = await setup();
+  try {
+    await registerAndVerify(t, "sess@example.test", "SessUser");
+    const login = await t.call("POST", "/auth/password/login", { login: "sessuser", password: "correct horse battery" });
+    assert.equal(login.status, 200);
+    const oldCookie = (login.headers.get("set-cookie") ?? "").split(";")[0];
+    assert.ok(oldCookie);
+    assert.ok((await t.call("POST", "/auth/refresh")).body.jwt);
+
+    t.setCookie("");
+    assert.equal((await t.call("POST", "/auth/password/forgot", { login: "sess@example.test" })).status, 200);
+    const token = t.mails.at(-1).text.match(/#reset-password\?token=(\S+)/)[1];
+    const reset = await t.call("POST", "/auth/password/reset", { token, password: "brand-new-password" });
+    assert.equal(reset.status, 200);
+    assert.ok(reset.body.jwt);
+
+    t.setCookie(oldCookie);
+    const stale = await t.call("POST", "/auth/refresh");
+    assert.equal(stale.status, 200);
+    assert.equal(stale.body.jwt, null);
+
+    t.setCookie("");
+    assert.equal((await t.call("POST", "/auth/password/login", { login: "sessuser", password: "correct horse battery" })).status, 401);
+    const again = await t.call("POST", "/auth/password/login", { login: "sessuser", password: "brand-new-password" });
+    assert.equal(again.status, 200);
+
+    // Rate limit matches register: 5 per IP per hour (unknown addresses still count).
+    let last;
+    for (let i = 0; i < 6; i++) last = await t.call("POST", "/auth/password/forgot", { login: "rate@example.test" }, { "cf-connecting-ip": "203.0.113.40" });
+    assert.equal(last.status, 429);
+  } finally { t.srv.close(); }
+});

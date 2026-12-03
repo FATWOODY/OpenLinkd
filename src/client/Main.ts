@@ -1311,6 +1311,7 @@ class Client {
       "account-button",
       "leaderboard-button",
       "token-login",
+      "reset-password",
       "steam-link-modal",
       "steam-handoff-modal",
       "matchmaking-modal",
@@ -1573,6 +1574,27 @@ class Client {
       whenModalLoaded("token-login", () =>
         this.tokenLoginModal.openWithToken(token),
       );
+      return;
+    }
+
+    if (decodedHash.startsWith("#reset-password")) {
+      const token =
+        params.get("token") ??
+        (decodedHash.startsWith("#reset-password=")
+          ? decodedHash.slice("#reset-password=".length).split(/[&?]/)[0] ||
+            null
+          : null);
+      if (!token) {
+        alertAndStrip("This reset link is invalid. Request a new one from Sign in.");
+        return;
+      }
+      strip();
+      whenModalLoaded("reset-password", () => {
+        const modal = document.querySelector("reset-password") as
+          | (HTMLElement & { openWithToken?: (token: string) => void })
+          | null;
+        modal?.openWithToken?.(token);
+      });
       return;
     }
 

@@ -284,6 +284,38 @@ export async function createApp(cfg, deps = {}) {
     return json(res, 200, await startSession(res, u));
   });
 
+  // Forgot password: same generic answer whether or not the account exists.
+  // Accepts email or username. Reset also verifies the email, because clicking
+  // the mailed link proves control of the inbox (same idea as /auth/verify).
+  route("POST", "/auth/password/forgot", async (req, res, body) => {
+    const ip = clientIp(req);
+    if (limited(res, `pwreset:${ip}`, 5, 3600_000) || limited(res, `pwreset-day:${ip}`, 10, DAY) || limited(res, "pwreset-global", 60, 3600_000)) return;
+    const login = String(body?.login ?? body?.email ?? "").trim().toLowerCase();
+    if (login && mailer.enabled) {
+      const u = db.prepare("SELECT * FROM users WHERE username_lc=? OR email_lc=?").get(login, login);
+      if (u) {
+        db.prepare("UPDATE email_tokens SET used_at=? WHERE user_id=? AND purpose=? AND used_at IS NULL").run(now(), u.id, "reset");
+        const t = issueEmailToken(u.id, "reset", 60 * 60_000);
+        try {
+          await mailer.send(u.email, "Reset your OPENLINKD password",
+            `Hi ${u.username},\n\nReset your OPENLINKD password:\n${cfg.siteOrigin}/#reset-password?token=${t}\n\nThis link works once and expires in 1 hour. If you didn't ask for it, ignore this email.\n`);
+        } catch (e) { log.error("password reset mail failed", e.message); }
+      }
+    }
+    return json(res, 200, { status: "ok" });
+  });
+
+  route("POST", "/auth/password/reset", async (req, res, body) => {
+    if (limited(res, `pwreset-set:${clientIp(req)}`, 10, 3600_000)) return;
+    const password = String(body?.password ?? "");
+    if (password.length < PASSWORD_MIN || password.length > 200) return json(res, 400, { code: "weak_password" });
+    const r = consumeEmailToken(String(body?.token ?? ""), "reset");
+    if (!r.user) return json(res, 400, { code: r.code });
+    db.prepare("UPDATE users SET pw_hash=?, email_verified_at=COALESCE(email_verified_at,?) WHERE id=?").run(hashPassword(password), now(), r.user.id);
+    db.prepare("UPDATE sessions SET revoked_at=? WHERE user_id=? AND revoked_at IS NULL").run(now(), r.user.id);
+    return json(res, 200, await startSession(res, userById(r.user.id)));
+  });
+
   route("POST", "/auth/magic-link", async (req, res, body) => {
     const email = String(body?.email ?? "").trim().toLowerCase();
     if (limited(res, `magic-ip:${clientIp(req)}`, 10, 3600_000) || limited(res, `magic:${email}`, 3, 900_000)) return;
