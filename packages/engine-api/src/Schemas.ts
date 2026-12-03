@@ -333,6 +333,10 @@ export const GameConfigSchema = z.compile(
     // lobby browser so a card can show a lock. No host UI yet: set through
     // create_game / update_game_config.
     trusted: z.boolean().optional(),
+    // OPENLINKD phase 3: only members of the host's clan may join or take a
+    // seat (GameServer.passesClanGate). The host's clan is read from their
+    // account when they turn it on; players already in the lobby stay.
+    clanOnly: z.boolean().optional(),
     maxTimerValue: zb.uint({ min: 1, max: 120 }).nullable().optional(), // In minutes
     // Tile share needed to win, in tenths of a percent (755 = 75.5%). Capped at
     // 99.9%: the win check is a strict ">", so 100% could never be won.

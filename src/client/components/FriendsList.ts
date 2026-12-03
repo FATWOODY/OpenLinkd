@@ -1,6 +1,7 @@
 import type { FriendEntry } from "@openfront/shared/ApiSchemas";
 import { html, LitElement, TemplateResult } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
+import { ClientEnv } from "../ClientEnv";
 import {
   acceptFriendRequest,
   deleteFriendRequest,
@@ -14,10 +15,12 @@ import {
   sendFriendRequest,
 } from "../FriendsApi";
 import { showInGameConfirm } from "../InGameModal";
+import { presenceDot, presenceLabel } from "../OlPresenceState";
+import { isError, lookupUsername } from "../OlSocialApi";
 import { userMeGeneration } from "../UserMeBroadcast";
 import { parsePlayerProfilePath } from "../utilities/PlayerProfileUrl";
 import { showToast, translateText } from "../Utils";
-import { playerNameLink } from "./ui/PlayerNameLink";
+import { dispatchViewProfile, playerNameLink } from "./ui/PlayerNameLink";
 
 const PAGE_LIMIT = 20;
 
@@ -301,6 +304,51 @@ export class FriendsList extends LitElement {
     }
   }
 
+  // OPENLINKD: public stats lookup by username (or a pasted id/link).
+  private async handleViewStats(): Promise<void> {
+    const raw = extractPublicIdFromUrl(this.addInput.trim())
+      .trim()
+      .replace(/\s*#\s*\d+$/, "")
+      .replace(/\.\d{4}$/, "");
+    if (!raw) return;
+    const r = await lookupUsername(raw);
+    // Not a username: treat it as a public id (the profile reports a miss).
+    dispatchViewProfile(this, isError(r) ? raw : r.publicId);
+  }
+
+  private presence(f: FriendEntry) {
+    return f.presence ?? { status: "offline" as const, lobbyId: null };
+  }
+
+  private renderPresenceDot(f: FriendEntry): TemplateResult {
+    const p = this.presence(f);
+    return html`<span
+      class="w-2.5 h-2.5 rounded-full shrink-0 ${presenceDot[p.status]}"
+      title=${presenceLabel[p.status]}
+    ></span>`;
+  }
+
+  private renderPresenceText(f: FriendEntry): TemplateResult | "" {
+    const p = this.presence(f);
+    if (p.status === "offline") return "";
+    return html`<span class="text-white/60"
+      >${presenceLabel[p.status]} ·</span
+    >`;
+  }
+
+  private renderJoinButton(f: FriendEntry): TemplateResult | "" {
+    const p = this.presence(f);
+    if (p.status !== "lobby" || !p.lobbyId) return "";
+    const lobbyId = p.lobbyId;
+    return html`<button
+      data-ol-join-friend
+      @click=${() => window.location.assign(ClientEnv.gamePath(lobbyId))}
+      class="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider rounded-lg bg-sky-600 text-white hover:bg-sky-500 transition-all shrink-0"
+    >
+      ${translateText("friends.join_lobby")}
+    </button>`;
+  }
+
   private errorKey(err: string): string {
     switch (err) {
       case "not_found":
@@ -309,6 +357,8 @@ export class FriendsList extends LitElement {
         return "friends.error_conflict";
       case "bad_request":
         return "friends.error_bad_request";
+      case "rate_limited":
+        return "friends.error_rate_limited";
       default:
         return "common.error_generic";
     }
@@ -379,6 +429,14 @@ export class FriendsList extends LitElement {
             class="px-4 py-2 text-sm font-bold text-white bg-blue-600 hover:bg-blue-500 rounded-lg transition-colors disabled:opacity-50 disabled:pointer-events-none"
           >
             ${translateText("friends.send_request")}
+          </button>
+          <button
+            data-ol-view-stats
+            @click=${() => void this.handleViewStats()}
+            ?disabled=${this.actionPending || this.addInput.trim().length === 0}
+            class="px-4 py-2 text-sm font-bold text-white bg-white/10 hover:bg-white/20 rounded-lg transition-colors disabled:opacity-50 disabled:pointer-events-none"
+          >
+            ${translateText("friends.view_stats")}
           </button>
         </div>
       </div>
@@ -514,14 +572,17 @@ export class FriendsList extends LitElement {
               <div
                 class="flex items-center gap-3 bg-white/5 rounded-lg border border-white/10 p-3"
               >
+                ${this.renderPresenceDot(f)}
                 <div class="flex-1 min-w-0">
                   ${playerNameLink(this, f.username, f.publicId)}
                   <div class="text-white/30 text-[10px] mt-0.5">
+                    ${this.renderPresenceText(f)}
                     ${translateText("friends.friends_since", {
                       date: this.formatDate(f.createdAt),
                     })}
                   </div>
                 </div>
+                ${this.renderJoinButton(f)}
                 <button
                   @click=${() => void this.handleRemove(f.publicId)}
                   ?disabled=${this.actionPending}

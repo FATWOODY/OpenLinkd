@@ -45,6 +45,8 @@ export const CloseReason = {
   CannotJoin: "close_reason.cannot_join",
   NotAllowlisted: "close_reason.not_allowlisted",
   NotTrusted: "close_reason.not_trusted",
+  // OPENLINKD phase 3: a clan-only lobby (GameConfig.clanOnly).
+  ClanOnly: "close_reason.clan_only",
   ModeRetired: "close_reason.mode_retired",
   LobbyFull: "close_reason.lobby_full",
   WrongWorker: "close_reason.wrong_worker",

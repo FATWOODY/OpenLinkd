@@ -243,7 +243,7 @@ test("stub routes and game records", async () => {
   try {
     assert.deepEqual((await t.call("GET", "/cluster.json")).body, { servers: {} });
     assert.ok(Array.isArray((await t.call("GET", "/news.json")).body));
-    assert.deepEqual((await t.call("GET", "/friends/requests")).body, { incoming: [], outgoing: [] });
+    assert.equal((await t.call("GET", "/friends/requests")).status, 401); // real since phase 3 (social.test.js)
     assert.equal((await t.call("POST", "/matchmaking/checkin", {})).status, 401);
     assert.equal((await t.call("POST", "/matchmaking/checkin", {}, { "x-api-key": "k" })).body.assignment, null);
     assert.deepEqual((await t.call("POST", "/custom_tribes", { players: [] }, { "x-api-key": "k" })).body, { tribes: [] });

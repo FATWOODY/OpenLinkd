@@ -62,6 +62,7 @@ export type FriendActionError =
   | "not_found"
   | "conflict"
   | "bad_request"
+  | "rate_limited"
   | "request_failed";
 
 export async function fetchFriendRequests(): Promise<
@@ -120,6 +121,7 @@ export async function sendFriendRequest(
     if (res.status === 404) return "not_found";
     if (res.status === 409) return "conflict";
     if (res.status === 400) return "bad_request";
+    if (res.status === 429) return "rate_limited";
     if (!res.ok) return "request_failed";
     const parsed = SendFriendRequestResponseSchema.safeParse(await res.json());
     if (!parsed.success) return "request_failed";

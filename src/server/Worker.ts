@@ -988,7 +988,14 @@ export async function startWorker() {
             clanTag,
           });
         }
-        const resolvedClanTag = resolution.tag;
+        // OPENLINKD phase 3: a clan member who picked no tag wears their
+        // clan's tag (one clan per player). Anonymized lobbies still hide it
+        // (NameVisibility), and a lobby can disable tags.
+        const resolvedClanTag =
+          resolution.tag ??
+          (clanTag === null && ownedClanTags.length === 1
+            ? ownedClanTags[0]
+            : null);
 
         const cosmeticResult = privilegeRefresher
           .get()
@@ -1050,6 +1057,7 @@ export async function startWorker() {
           // OPENLINKD: every class is free; anything invalid becomes Commander.
           resolveJoinClass(clientMsg.cosmetics?.playerClass),
           olIdentity,
+          ownedClanTags,
         );
 
         const joinResult = gm.joinClient(client, clientMsg.gameID);
@@ -1078,6 +1086,12 @@ export async function startWorker() {
             workerId,
           });
           ws.close(CloseCode.Forbidden, CloseReason.NotTrusted);
+        } else if (joinResult === "not_clan_member") {
+          log.info(`non-member tried to join clan-only game ${clientMsg.gameID}`, {
+            gameID: clientMsg.gameID,
+            workerId,
+          });
+          ws.close(CloseCode.Forbidden, CloseReason.ClanOnly);
         } else if (joinResult === "redirected") {
           // Normal, not a rejection code: the game already sent this client
           // where to go, and Normal is the client's silent branch, so no

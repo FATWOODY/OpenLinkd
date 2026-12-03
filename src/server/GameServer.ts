@@ -108,6 +108,7 @@ export type JoinResult =
   | "ended"
   | "not_allowlisted"
   | "not_trusted"
+  | "not_clan_member"
   | "started"
   // Not a refusal: the client was told which sibling lobby to go to instead.
   | "redirected";
@@ -387,6 +388,16 @@ export class GameServer {
 
   public updateGameConfig(gameConfig: GameConfigPatch): void {
     applyGameConfigPatch(this.gameConfig, gameConfig);
+    // OPENLINKD: a clan-only lobby is for the host's clan, read from the
+    // host's account (their connected client) when the option is turned on.
+    if (gameConfig.clanOnly === true) {
+      const host =
+        this.creatorPersistentID === undefined
+          ? undefined
+          : this.clients.byPersistentId(this.creatorPersistentID);
+      const tag = host?.clanTags[0];
+      if (tag !== undefined) this.clanOnlyTag = tag.toUpperCase();
+    }
     // A lowered cap (the admin bot can set one) may already be met; without
     // this the lobby would wait for the next join to notice it is full.
     this.markFullIfAutoStarting();
@@ -591,6 +602,13 @@ export class GameServer {
         clientID: client.clientID,
       });
       return "not_trusted";
+    }
+
+    if (!this.passesClanGate(client)) {
+      this.log.info("client not in the host's clan, rejecting", {
+        clientID: client.clientID,
+      });
+      return "not_clan_member";
     }
 
     // Being routed is not a refusal, so it must not consume the "full" or
@@ -1335,6 +1353,26 @@ export class GameServer {
     return client.trusted;
   }
 
+  // OPENLINKD: clan-only lobbies (GameConfig.clanOnly) admit the host,
+  // admins, and accounts that are members of the host's clan. Fails closed:
+  // with no clan recorded only the host and admins get in. Shared by
+  // joinClient and the seat toggle like the gates above.
+  private clanOnlyTag: string | undefined;
+  private passesClanGate(client: Client): boolean {
+    if (this.gameConfig.clanOnly !== true) return true;
+    if (isAdminRole(client.role)) return true;
+    if (
+      this.creatorPersistentID !== undefined &&
+      client.persistentID === this.creatorPersistentID
+    ) {
+      return true;
+    }
+    const tag = this.clanOnlyTag;
+    return (
+      tag !== undefined && client.clanTags.some((t) => t.toUpperCase() === tag)
+    );
+  }
+
   // ONE definition of which member a client belongs to, shared by every path
   // that can seat someone here — joinClient and the Play/Spectate toggle — the
   // same way passesAllowlist is. Null means seat them here.
@@ -1391,6 +1429,7 @@ export class GameServer {
       if (this.stage === "started" || this.ended) return;
       if (!this.passesAllowlist(client)) return;
       if (!this.passesTrustGate(client)) return;
+      if (!this.passesClanGate(client)) return;
       if (this.poolTargetForClient(client) !== null) return;
       const max = this.gameConfig.maxPlayers;
       if (max !== undefined && this.playerCount() >= max) return;

@@ -118,6 +118,7 @@ import {
   withGroupToken,
 } from "./PresenceGroup";
 import { fetchMyGameXp, fetchProgressionConfig } from "./ProgressionApi";
+import { startPresence } from "./OlPresence";
 import { startProvisionalProgress } from "./ProvisionalProgress";
 import { consumeRequeueUrl } from "./RequeueUrl";
 import type { RewardsModal } from "./RewardsModal";
@@ -790,6 +791,8 @@ class Client {
       refreshUserMe: broadcastFreshUserMe,
     });
     setPurchaseAccountRefresh(broadcastFreshUserMe);
+    // OPENLINKD phase 3: friends presence and lobby invite toasts.
+    startPresence();
     // Before the first userMeResponse below, which starts the first drain.
     watchPlayPurchases();
 

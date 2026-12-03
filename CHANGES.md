@@ -610,3 +610,60 @@ Deployed 10:59 PM CT (d9acf8ccd), redeployed 11:21 PM CT (0c392ada6, guest suffi
   leaderboard tab test and the GameServer wire golden snapshot updated for the
   new field and tab.
 - Backup tag `backup-pre-phase2-20261203`.
+
+## 2026-12-03 Phase 3: friends, clans, small fixes
+
+- Friends (`shop-api/src/social.js`, stock FriendsApi contract): send, accept,
+  decline/withdraw and remove; the target can be a username (any case, with or
+  without the `.1234` suffix) or a player ID. A request to someone who already
+  asked you accepts both. Limits: 5 requests a minute and 20 an hour per
+  account, 50 pending outgoing, 200 friends. `/users/@me` now lists friend IDs
+  (the game server already uses them for friend markers and team placement).
+- Presence: a signed-in page sends `POST /users/@me/presence` every 60 s and
+  soon after moving between menu, lobby and game (status from the page only;
+  streamer mode reports plain "online"). Online means seen in the last 150 s.
+  The friends list shows a dot and Online / In a lobby / In a game, sorts
+  online friends first, and has Join for a friend in a lobby.
+- Lobby invites: the existing copy-link button is the shareable link. New
+  "Invite friends" box in the host and join lobby modals lists online friends
+  with one-click Invite (friends only, 10 a minute). The friend gets a toast
+  with Join and Dismiss (hidden in game; invites expire after 15 minutes).
+  Public FFA lobbies keep sharing off, as upstream does (teaming); public team
+  and private lobbies have it.
+- Unread count: the bell shows a number (friend requests + clan invites +
+  lobby invites) and a "clan invites" row.
+- Clans (stock ClanApi contract plus `POST /clans`, invites by username,
+  `GET /users/@me/clan_invites`): create with a unique name (3 to 35 chars,
+  letters, numbers, space and `' . _ -`) and a unique 2 to 5 character tag;
+  one clan per player. Roles leader, officer, member; open clans or join
+  requests; invites (7 days); kick, ban/unban, promote/demote, transfer
+  leadership, leave (a leader must transfer first; the last member leaving
+  ends the clan), disband. Moderation in `shop-api/src/moderation.js`: length
+  and character rules, reserved words (ADMIN, MOD, STAFF, DEV, OPENLINKD,
+  OFFICIAL and similar) and a small blocklist that folds case, digit swaps and
+  repeats without blocking names like "Scunthorpe" or "Analytics". The Clans
+  nav link is back. The clan treasury (donate, boost, fund card, donations tab)
+  and the clan map are hidden on this API.
+- Clan tag: `/reserved_clan_tags` now returns every clan tag, so the game
+  server's existing check drops a real clan's tag from non-members. A member
+  who picked no tag now wears their clan's tag automatically. Anonymized
+  lobbies still hide tags (NameVisibility), and lobbies that disable tags still
+  do. In-game labels already show clan tags.
+- Clan page and leaderboard: the stock clan detail (overview, members, game
+  history from verified public and private games played while in the clan),
+  plus a Leaderboard tab in Clans: members' Caps this season, then lifetime
+  wins, verified games only (`GET /public/clan_leaderboard`).
+- Clan-only lobbies: new `GameConfig.clanOnly`; host toggle "Clan members
+  only" (shown when the host is in a clan). The game server reads the host's
+  clan from their account when it is turned on and admits only accounts in
+  that clan (plus the host and admins), at join and at the Play/Spectate
+  switch; others are closed with "This lobby is for members of the host's
+  clan." Players already in the lobby are not removed.
+- Small fixes: the season "You: 0 Caps , not ranked yet" stray space; public
+  stats lookup by username ("View stats" next to Add Friend, and
+  `GET /public/player/by-username/:name`). Titles and borders on in-game
+  (WebGL) name labels were not added.
+- Tests: `shop-api/test/social.test.js`, `tests/OpenlinkdPhase3Contract.test.ts`
+  (responses parse with the client schemas), `tests/client/OlPhase3.test.ts`,
+  `tests/server/OlClanOnly.test.ts`; `api.test.js` stub check updated.
+- Backup tag `backup-pre-phase3-20261203`.

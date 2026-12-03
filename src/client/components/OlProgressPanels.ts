@@ -373,8 +373,8 @@ export class OlSeasonBoard extends LitElement {
               class="rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm text-white"
             >
               You:
-              <b class="tabular-nums">${d.me.caps.toLocaleString()} Caps</b>
-              ${d.me.rank ? html`, rank <b>#${d.me.rank}</b>` : ", not ranked yet"}
+              <b class="tabular-nums">${d.me.caps.toLocaleString()} Caps</b
+              >${d.me.rank ? html`, rank <b>#${d.me.rank}</b>` : ", not ranked yet"}
             </div>`
           : nothing
       }

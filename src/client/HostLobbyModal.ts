@@ -74,6 +74,7 @@ import {
 import "./components/ChatBox";
 import "./components/TeamPicker";
 import "./components/LobbyClassPick";
+import "./components/OlSocialPanels";
 import { SendClassPickEvent, SendTeamPickEvent } from "./LobbyEvents";
 
 @customElement("host-lobby-modal")
@@ -125,6 +126,10 @@ export class HostLobbyModal extends BaseModal {
   @state() private overtime: boolean = false;
   @state() private overtimeStartMinutes: number | undefined = undefined;
   @state() private anonymizeNames: boolean = false;
+  // OPENLINKD phase 3: clan-only lobby (server-enforced). The toggle shows
+  // only when the host is in a clan.
+  @state() private clanOnly: boolean = false;
+  @state() private hostClanTag: string = "";
   @state() private nameReveals: string[] = [];
   @state() private whitelistEnabled: boolean = false;
   @state() private allowedPublicIds: string = "";
@@ -769,6 +774,14 @@ export class HostLobbyModal extends BaseModal {
                     labelKey: "host_modal.anonymous_players",
                     checked: this.anonymizeNames,
                   },
+                  ...(this.hostClanTag
+                    ? [
+                        {
+                          labelKey: "host_modal.clan_only",
+                          checked: this.clanOnly,
+                        },
+                      ]
+                    : []),
                   {
                     labelKey: "game_settings.water_nukes",
                     checked: this.waterNukes,
@@ -867,6 +880,14 @@ export class HostLobbyModal extends BaseModal {
             .nameReveals=${this.nameReveals}
             .anonymizeNames=${this.anonymizeNames}
           ></lobby-player-view>
+          ${
+            this.lobbyId
+              ? html`<ol-invite-friends
+                  class="block mt-6"
+                  .gameId=${this.lobbyId}
+                ></ol-invite-friends>`
+              : ""
+          }
           ${
             this.lobbyId
               ? html` <section
@@ -984,6 +1005,8 @@ export class HostLobbyModal extends BaseModal {
         (userMe !== false && userMe.player.canCreatePublicLobbies);
       this.hardBalance =
         userMe === false ? 0 : (userMe.player.currency?.hard ?? 0);
+      this.hostClanTag =
+        userMe === false ? "" : (userMe.player.clans?.[0]?.tag ?? "");
     });
     void fetchCosmetics().then((cosmetics) => {
       this.queuePriceHard = cosmetics?.lobbyQueue?.priceHard ?? null;
@@ -1167,6 +1190,7 @@ export class HostLobbyModal extends BaseModal {
     this.overtime = false;
     this.overtimeStartMinutes = undefined;
     this.anonymizeNames = false;
+    this.clanOnly = false;
     this.nameReveals = [];
     this.whitelistEnabled = false;
     this.allowedPublicIds = "";
@@ -1268,6 +1292,10 @@ export class HostLobbyModal extends BaseModal {
         break;
       case "host_modal.anonymous_players":
         this.anonymizeNames = checked;
+        void this.putGameConfig();
+        break;
+      case "host_modal.clan_only":
+        this.clanOnly = checked;
         void this.putGameConfig();
         break;
       case "game_settings.water_nukes":
@@ -2038,6 +2066,7 @@ export class HostLobbyModal extends BaseModal {
                 }
               : { enabled: false },
             anonymizeNames: this.anonymizeNames,
+            clanOnly: this.clanOnly,
             nameReveals: this.nameReveals,
             allowedPublicIds: this.whitelistEnabled
               ? (this.parseAllowedPublicIds() ?? [])

@@ -62,6 +62,9 @@ export class Client {
     // OPENLINKD phase 2: picked mastery/season title and border, from the
     // same /users/@me lookup (olIdentityForPlayer). Display-only.
     public readonly olIdentity: OlIdentityWire | undefined = undefined,
+    // OPENLINKD phase 3: clan tags this account is a member of, from the same
+    // /users/@me lookup (empty for guests). Gate for GameConfig.clanOnly.
+    public readonly clanTags: readonly string[] = [],
   ) {
     this.wireLevelBadge = packLevelBadge(levelBadge);
   }

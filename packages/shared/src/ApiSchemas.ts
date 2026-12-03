@@ -1498,6 +1498,14 @@ export const FriendEntrySchema = z.object({
   // `username ?? publicId`; identify players by publicId only.
   username: z.string().nullable().optional(),
   createdAt: z.iso.datetime(),
+  // OPENLINKD: friends-list presence (shop-api social.js). Optional so
+  // request entries and older responses still parse.
+  presence: z
+    .object({
+      status: z.enum(["online", "lobby", "game", "offline"]),
+      lobbyId: z.string().nullable(),
+    })
+    .optional(),
 });
 export type FriendEntry = z.infer<typeof FriendEntrySchema>;
 

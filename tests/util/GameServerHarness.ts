@@ -121,6 +121,7 @@ export interface ClientOpts {
   claims?: Client["claims"];
   levelBadge?: Client["levelBadge"];
   olIdentity?: Client["olIdentity"];
+  clanTags?: string[];
 }
 
 let nextClient = 1;
@@ -152,6 +153,7 @@ export function makeClient(opts: ClientOpts = {}): Client {
     opts.levelBadge,
     undefined,
     opts.olIdentity,
+    opts.clanTags ?? [],
   );
 }
 

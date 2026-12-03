@@ -2,6 +2,8 @@ import { html, LitElement, nothing, render, TemplateResult } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 import { desktopQuit, requestDesktopQuit } from "../DesktopShell";
 import { closeMobileSidebar } from "../Navigation";
+import { latestSocial, OL_SOCIAL_EVENT } from "../OlPresence";
+import { unreadTotal } from "../OlPresenceState";
 import { getCurrentLanguage, translateText } from "../Utils";
 import { NavNotificationsController } from "./NavNotificationsController";
 import { usernameText } from "./ui/UsernameText";
@@ -49,6 +51,34 @@ export class NavUtilityIcons extends LitElement {
     document.addEventListener("game-starting", this.closeNotifications);
     window.addEventListener("keydown", this.handleKeyDown);
     window.addEventListener("resize", this.closeNotifications);
+    window.addEventListener(OL_SOCIAL_EVENT, this.onSocial);
+  }
+
+  // OPENLINKD: clan and lobby invites join friend requests in the bell count.
+  private onSocial = (): void => {
+    this.requestUpdate();
+  };
+
+  private openClanInvites = (): void => {
+    this.closeNotifications();
+    window.showPage?.("page-clan");
+  };
+
+  private renderBellBadge(): TemplateResult | string {
+    const n = unreadTotal(
+      this._notifications.friendRequests().length,
+      latestSocial().unread,
+    );
+    if (n > 0) {
+      return html`<span
+        data-ol-unread
+        class="absolute -top-1 -right-1 min-w-4 h-4 px-1 rounded-full bg-red-500 text-[10px] leading-4 font-bold text-white text-center pointer-events-none tabular-nums"
+        >${n > 99 ? "99+" : n}</span
+      >`;
+    }
+    return this._notifications.showBellDot()
+      ? this.renderDot("bg-red-500")
+      : "";
   }
 
   disconnectedCallback() {
@@ -57,6 +87,7 @@ export class NavUtilityIcons extends LitElement {
     document.removeEventListener("game-starting", this.closeNotifications);
     window.removeEventListener("keydown", this.handleKeyDown);
     window.removeEventListener("resize", this.closeNotifications);
+    window.removeEventListener(OL_SOCIAL_EVENT, this.onSocial);
     this.removeNotificationsPanel();
     super.disconnectedCallback();
   }
@@ -240,6 +271,7 @@ export class NavUtilityIcons extends LitElement {
   private renderNotificationsMenu(): TemplateResult {
     const friendRequests = this._notifications.friendRequests();
     const hasNewVersion = this._notifications.hasNewVersion();
+    const clanInvites = latestSocial().unread?.clanInvites ?? 0;
     return html`
       <div
         role="menu"
@@ -327,7 +359,24 @@ export class NavUtilityIcons extends LitElement {
             `,
           )}
           ${
-            !hasNewVersion && friendRequests.length === 0
+            clanInvites > 0
+              ? html`<button
+                  role="menuitem"
+                  data-ol-clan-invites-row
+                  class="w-full px-4 py-3 text-left hover:bg-white/10 transition-colors border-b border-white/5 text-sm text-white"
+                  @click=${this.openClanInvites}
+                >
+                  <span class="block text-xs text-white/50">Clans</span>
+                  ${
+                    clanInvites === 1
+                      ? "1 clan invite"
+                      : `${clanInvites} clan invites`
+                  }
+                </button>`
+              : ""
+          }
+          ${
+            !hasNewVersion && friendRequests.length === 0 && clanInvites === 0
               ? html`
                   <p class="px-4 py-6 text-center text-sm text-white/50">
                     ${translateText("notifications.empty")}
@@ -393,11 +442,7 @@ export class NavUtilityIcons extends LitElement {
               <path d="M13.73 21a2 2 0 0 1-3.46 0" />
             </svg>
           </button>
-          ${
-            this._notifications.showBellDot()
-              ? this.renderDot("bg-red-500")
-              : ""
-          }
+          ${this.renderBellBadge()}
         </div>
         <div class="relative">
           <button

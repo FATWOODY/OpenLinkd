@@ -1,7 +1,6 @@
 import { assetUrl } from "@openfront/shared/AssetUrls";
-import { LitElement, html, nothing } from "lit";
+import { LitElement, html } from "lit";
 import { customElement } from "lit/decorators.js";
-import { selfHostedShop } from "../ApiBase";
 import "./NavAccountMenu";
 import { NavNotificationsController } from "./NavNotificationsController";
 import "./NavUtilityIcons";
@@ -115,16 +114,12 @@ export class DesktopNavBar extends LitElement {
             data-i18n="main.leaderboard"
           ></button>`
         }
-        ${
-          // OPENLINKD: not served by the self-hosted API.
-          selfHostedShop()
-            ? nothing
-            : html`<button
-                class="no-game-portal nav-menu-item text-white/70 hover:text-blue-500 font-medium tracking-wider uppercase cursor-pointer transition-colors [&.active]:text-blue-500"
-                data-page="page-clan"
-                data-i18n="main.clans"
-              ></button>`
-        }
+        <!-- OPENLINKD phase 3: clans are served by the self-hosted API. -->
+        <button
+          class="no-game-portal nav-menu-item text-white/70 hover:text-blue-500 font-medium tracking-wider uppercase cursor-pointer transition-colors [&.active]:text-blue-500"
+          data-page="page-clan"
+          data-i18n="main.clans"
+        ></button>
         <!-- Utility cluster: bell, help, settings and the profile control are
              account/notification/utility affordances rather than page links,
              so they sit tight together behind a divider instead of in the nav

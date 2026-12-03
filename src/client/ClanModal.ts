@@ -1,6 +1,7 @@
 import { html, nothing, render, type PropertyValues } from "lit";
 import { customElement, state } from "lit/decorators.js";
 import { getUserMe, invalidateUserMe } from "./Api";
+import { selfHostedShop } from "./ApiBase";
 import { type ClanInfo, type ClanMember } from "./ClanApi";
 import { BaseModal } from "./components/BaseModal";
 import "./components/clan/ClanBansView";
@@ -23,6 +24,7 @@ import "./components/clan/ClanTransferView";
 import "./components/ConfirmDialog";
 import "./components/CopyButton";
 import "./components/CurrencyDisplay";
+import "./components/OlSocialPanels";
 import { modalHeader } from "./components/ui/ModalHeader";
 import { signedOutNotice } from "./components/ui/SignedOutNotice";
 import "./GameStatsModal";
@@ -44,7 +46,8 @@ type View =
 // List tabs share BaseModal's `activeTab` slot with detail tabs ("overview" /
 // "members" / "game-history" / "donations"); which set is live depends on `view`.
 // "map" is first in the tab bar but not the landing tab (see the constructor).
-const LIST_TABS = ["map", "my-clans", "browse"] as const;
+// OPENLINKD: "ranking" (the clan leaderboard) replaces the map there.
+const LIST_TABS = ["map", "my-clans", "browse", "ranking"] as const;
 type ListTab = (typeof LIST_TABS)[number];
 
 // Detail tabs a player profile can be opened from and returned to. Overview
@@ -154,11 +157,17 @@ export class ClanModal extends BaseModal {
   protected modalConfig() {
     return {
       tabs: this.onListView
-        ? [
-            { key: "map", label: translateText("clan_modal.tab_map_alpha") },
-            { key: "my-clans", label: translateText("clan_modal.my_clans") },
-            { key: "browse", label: translateText("clan_modal.browse") },
-          ]
+        ? selfHostedShop()
+          ? [
+              { key: "my-clans", label: translateText("clan_modal.my_clans") },
+              { key: "browse", label: translateText("clan_modal.browse") },
+              { key: "ranking", label: "Leaderboard" },
+            ]
+          : [
+              { key: "map", label: translateText("clan_modal.tab_map_alpha") },
+              { key: "my-clans", label: translateText("clan_modal.my_clans") },
+              { key: "browse", label: translateText("clan_modal.browse") },
+            ]
         : this.onDetailView
           ? [
               {
@@ -173,10 +182,15 @@ export class ClanModal extends BaseModal {
                 key: "game-history",
                 label: translateText("clan_modal.tab_game_history"),
               },
-              {
-                key: "donations",
-                label: translateText("clan_modal.tab_donations"),
-              },
+              // OPENLINKD: no clan treasury on the self-hosted API.
+              ...(selfHostedShop()
+                ? []
+                : [
+                    {
+                      key: "donations",
+                      label: translateText("clan_modal.tab_donations"),
+                    },
+                  ]),
             ]
           : [],
     };
@@ -231,6 +245,7 @@ export class ClanModal extends BaseModal {
   // they are public — every viewer sees them, member or not. Renders nothing
   // when the API reported neither balance.
   private clanBalances(clan: ClanInfo) {
+    if (selfHostedShop()) return this.tagPill(clan.tag);
     return html`<div class="flex items-center gap-3">
       <currency-display
         .hard=${clan.hardBalance ?? null}
@@ -650,6 +665,12 @@ export class ClanModal extends BaseModal {
     }
 
     // List view (map / my clans / browse) — header + tabs are rendered by o-modal
+    if (this.activeTab === "ranking") {
+      return html`<ol-clan-board
+        @clan-select=${(e: CustomEvent<{ tag: string }>) =>
+          this.openDetail(e.detail.tag)}
+      ></ol-clan-board>`;
+    }
     if (this.activeTab === "map") {
       // Mounted only while open: the page polls its API while framed.
       // The map itself is a full-screen page on <body> (syncMapPage).
@@ -867,9 +888,23 @@ export class ClanModal extends BaseModal {
     }
     const hasClans = this.myClans.length > 0;
     const hasRequests = this.myPendingRequests.length > 0;
+    // OPENLINKD: clan invites, the create form, and invite-by-username.
+    const mine = this.myClans[0];
+    const extras = selfHostedShop()
+      ? html`<ol-clan-extras
+          class="block mb-3"
+          .clanTag=${mine?.tag ?? ""}
+          .role=${mine ? (this.myClanRoles.get(mine.tag) ?? "") : ""}
+          @ol-clans-changed=${() => {
+            invalidateUserMe();
+            void this.loadMyClans();
+          }}
+        ></ol-clan-extras>`
+      : nothing;
 
     if (!hasClans && !hasRequests) {
       return html`
+        ${extras}
         <div class="flex flex-col items-center justify-center p-12 text-center">
           <p class="text-white/40 text-sm mb-4">
             ${translateText("clan_modal.no_clans")}
@@ -885,6 +920,7 @@ export class ClanModal extends BaseModal {
     }
 
     return html`
+      ${extras}
       <div class="space-y-3">
         ${hasRequests ? this.renderPendingRequestsButton() : ""}
         ${this.myClans.map(

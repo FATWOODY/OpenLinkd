@@ -28,6 +28,7 @@ const COPIED_KEYS = [
   "playerTeams",
   "allowedPublicIds",
   "trusted",
+  "clanOnly",
   "doomsdayClock",
   "overtime",
   "anonymizeNames",

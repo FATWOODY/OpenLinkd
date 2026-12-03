@@ -61,6 +61,7 @@ import {
 } from "./utilities/LobbySettingsSummary";
 import { normaliseMapKey } from "./Utils";
 import "./components/ChatBox";
+import "./components/OlSocialPanels";
 import "./components/TeamPicker";
 import { findVersionedShell } from "./VersionedReplay";
 
@@ -153,6 +154,15 @@ export class JoinLobbyModal extends BaseModal {
     });
   };
 
+  // Public FFA keeps sharing off (it encourages teaming); public team lobbies
+  // and private lobbies allow it. No config yet counts as off.
+  private canInviteFriends(): boolean {
+    const isPublicFfa =
+      this.gameConfig?.gameType === GameType.Public &&
+      this.gameConfig.gameMode !== GameMode.Team;
+    return this.gameConfig !== null && !isPublicFfa;
+  }
+
   protected renderHeaderSlot() {
     if (!this.currentLobbyId) {
       return modalHeader({
@@ -170,10 +180,7 @@ export class JoinLobbyModal extends BaseModal {
     // yet counts as "off" too — the URL-join and accepted-invite paths render
     // this header before the first lobby_info, and that window must not show
     // a button the config may be about to forbid.
-    const isPublicFfa =
-      this.gameConfig?.gameType === GameType.Public &&
-      this.gameConfig.gameMode !== GameMode.Team;
-    const canShare = this.gameConfig !== null && !isPublicFfa;
+    const canShare = this.canInviteFriends();
     const copy = canShare
       ? html`<copy-button .lobbyId=${this.currentLobbyId}></copy-button>`
       : undefined;
@@ -410,6 +417,14 @@ export class JoinLobbyModal extends BaseModal {
                             )}
                           ></lobby-player-view>
                         `
+                      : ""
+                  }
+                  ${
+                    this.currentLobbyId && this.canInviteFriends()
+                      ? html`<ol-invite-friends
+                          class="block mt-6"
+                          .gameId=${this.currentLobbyId}
+                        ></ol-invite-friends>`
                       : ""
                   }
                   ${

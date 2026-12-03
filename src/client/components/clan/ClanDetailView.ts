@@ -1,6 +1,7 @@
 import { html, LitElement } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 import { getUserMe, invalidateUserMe } from "../../Api";
+import { selfHostedShop } from "../../ApiBase";
 import {
   type ClanInfo,
   type ClanMember,
@@ -777,7 +778,9 @@ export class ClanDetailView extends LitElement {
         </button>
       `);
     }
-    if (isMember) {
+    // OPENLINKD: no clan treasury (donate, boost) on the self-hosted API.
+    const treasury = !selfHostedShop();
+    if (isMember && treasury) {
       buttons.push(html`
         <button
           @click=${() => (this.donateOpen = true)}
@@ -787,7 +790,7 @@ export class ClanDetailView extends LitElement {
         </button>
       `);
     }
-    if (isLeader || isOfficer) {
+    if ((isLeader || isOfficer) && treasury) {
       buttons.push(html`
         <button
           data-action="boost"
@@ -797,6 +800,8 @@ export class ClanDetailView extends LitElement {
           ${translateText("clan_modal.boost")}
         </button>
       `);
+    }
+    if (isLeader || isOfficer) {
       buttons.push(html`
         <button
           @click=${() =>

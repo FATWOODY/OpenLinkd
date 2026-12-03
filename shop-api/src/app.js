@@ -12,6 +12,7 @@ import { PayPal, completedCapture } from "./paypal.js";
 import { RateLimiter } from "./ratelimit.js";
 import { loadCatalog, ownedFlares, purchasePack, purchaseSingle, quote } from "./shop.js";
 import { createStats } from "./stats.js";
+import { createSocial } from "./social.js";
 import { CHAT, createChat, validRoom } from "./chat.js";
 
 const SUPPORTER_FLARES = ["pattern:supporter_sigil:ol_royal", "pattern:supporter_sigil:ol_neon"];
@@ -28,6 +29,7 @@ export async function createApp(cfg, deps = {}) {
   const now = deps.now ?? (() => Date.now());
   const stats = createStats(db, { now, log });
   const chat = createChat(db, { now });
+  const social = createSocial(db, { now });
   try {
     const b = stats.backfill();
     if (b.records) log.info("stats backfill", JSON.stringify(b));
@@ -199,7 +201,9 @@ export async function createApp(cfg, deps = {}) {
         leaderboard: { ffa: stats.meRanked(u.id) },
         // OPENLINKD: the title/border the player picked (mastery.js), or null.
         identity: stats.mastery.shown(u.id),
-        friends: [],
+        friends: social.friendIds(u.id),
+        // OPENLINKD: one clan per player (social.js).
+        ...social.meClans(u.id),
         subscription: subObj,
         subscriptions: subObj ? [subObj] : [],
         pastDueSubscription: null,
@@ -217,7 +221,7 @@ export async function createApp(cfg, deps = {}) {
   route("GET", "/health", async (req, res) => json(res, 200, { ok: true }));
   route("GET", "/.well-known/jwks.json", async (req, res) => json(res, 200, { keys: [keys.publicJwk] }, { "Cache-Control": "public, max-age=300" }));
   route("GET", "/cosmetics.json", async (req, res) => json(res, 200, catalog, { "Cache-Control": "public, max-age=60" }));
-  route("GET", "/reserved_clan_tags", async (req, res) => json(res, 200, []));
+  route("GET", "/reserved_clan_tags", async (req, res) => json(res, 200, social.reservedTags()));
   route("GET", "/payments/paypal/config", async (req, res) => json(res, 200, {
     clientId: cfg.paypalClientId || null, env: cfg.paypalEnv, currency: "USD",
     supporterPlanId: cfg.supporterPlanId || null, supporterPriceLabel: cfg.supporterPriceLabel,
@@ -506,9 +510,6 @@ export async function createApp(cfg, deps = {}) {
     try { news = JSON.parse(fs.readFileSync(cfg.newsPath, "utf8")); } catch (e) { log.warn("news.json unreadable", e.message); }
     return json(res, 200, news, { "Cache-Control": "public, max-age=60" });
   });
-  route("GET", "/friends/requests", async (req, res) => json(res, 200, { incoming: [], outgoing: [] }));
-  route("GET", "/friends", async (req, res, body, url) =>
-    json(res, 200, { results: [], total: 0, page: Number(url.searchParams.get("page") ?? 1) || 1, limit: Number(url.searchParams.get("limit") ?? 20) || 20 }));
   route("POST", "/custom_tribes", async (req, res) => {
     if (!hasApiKey(req)) return json(res, 401, { error: "unauthorized" });
     return json(res, 200, { tribes: [] });
@@ -625,7 +626,7 @@ export async function createApp(cfg, deps = {}) {
   proute("GET", /^\/public\/player\/([A-Za-z0-9_-]{1,40})$/, async (req, res, body, url) => {
     if (publicLimited(req, res)) return;
     const u = userByPublicId(url.params[0]);
-    return u ? json(res, 200, stats.profile(u)) : json(res, 404, { error: "not_found" });
+    return u ? json(res, 200, { ...stats.profile(u), clans: social.meClans(u.id).clans }) : json(res, 404, { error: "not_found" });
   });
   proute("GET", /^\/public\/player\/([A-Za-z0-9_-]{1,40})\/games$/, async (req, res, body, url) => {
     if (publicLimited(req, res)) return;
@@ -643,7 +644,7 @@ export async function createApp(cfg, deps = {}) {
   });
   proute("GET", /^\/player\/([A-Za-z0-9_-]{1,40})$/, authed(async (req, res, body, url) => {
     const u = userByPublicId(url.params[0]);
-    return u ? json(res, 200, stats.profile(u)) : json(res, 404, { error: "not_found" });
+    return u ? json(res, 200, { ...stats.profile(u), clans: social.meClans(u.id).clans }) : json(res, 404, { error: "not_found" });
   }));
   proute("GET", /^\/users\/@me\/xp\/([A-Za-z0-9_-]{4,40})$/, authed(async (req, res, body, url, u) => {
     if (limited(res, `xp:${u.id}`, 120, 60_000)) return;
@@ -708,6 +709,85 @@ export async function createApp(cfg, deps = {}) {
     const r = chat.remove(body?.id, u); return json(res, r.status, r.body);
   }));
 
+  // OPENLINKD phase 3: friends, presence, lobby invites and clans (social.js).
+  function registerSocialRoutes() {
+    const send = (res, r) => (r.status === 204 ? json(res, 204) : json(res, r.status, r.body));
+    const P = "([A-Za-z0-9_-]{1,40})", TAG = "([A-Za-z0-9]{2,5})";
+    const reads = (res, u) => limited(res, `social-read:${u.id}`, 240, 60_000);
+    // ---- friends (stock FriendsApi contract; the target may be a username)
+    route("GET", "/friends/requests", authed(async (req, res, body, url, u) => { if (reads(res, u)) return; return json(res, 200, social.requests(u)); }));
+    route("GET", "/friends", authed(async (req, res, body, url, u) => { if (reads(res, u)) return; return json(res, 200, social.listFriends(u, url.searchParams)); }));
+    proute("POST", new RegExp(`^/friends/requests/${P}$`), authed(async (req, res, body, url, u) => {
+      if (limited(res, `friend-req-min:${u.id}`, 5, 60_000) || limited(res, `friend-req:${u.id}`, 20, 3_600_000)) return;
+      return send(res, social.sendRequest(u, url.params[0]));
+    }));
+    proute("POST", new RegExp(`^/friends/requests/${P}/accept$`), authed(async (req, res, body, url, u) => send(res, social.acceptRequest(u, url.params[0]))));
+    proute("DELETE", new RegExp(`^/friends/requests/${P}$`), authed(async (req, res, body, url, u) => send(res, social.deleteRequest(u, url.params[0]))));
+    proute("DELETE", new RegExp(`^/friends/${P}$`), authed(async (req, res, body, url, u) => send(res, social.removeFriend(u, url.params[0]))));
+    // ---- presence and lobby invites (OPENLINKD)
+    route("POST", "/users/@me/presence", authed(async (req, res, body, url, u) => {
+      if (limited(res, `presence:${u.id}`, 6, 60_000)) return;
+      return json(res, 200, social.heartbeat(u, body));
+    }));
+    route("POST", "/users/@me/presence/offline", authed(async (req, res, body, url, u) => { social.goOffline(u); return json(res, 204); }));
+    route("POST", "/users/@me/lobby_invites", authed(async (req, res, body, url, u) => {
+      if (limited(res, `lobby-invite:${u.id}`, 10, 60_000)) return;
+      return send(res, social.invite(u, body));
+    }));
+    proute("POST", /^\/users\/@me\/lobby_invites\/(\d{1,12})\/dismiss$/, authed(async (req, res, body, url, u) => send(res, social.dismissInvite(u, url.params[0]))));
+    // Public stats lookup by username (the profile page then loads by publicId).
+    proute("GET", /^\/public\/player\/by-username\/([A-Za-z0-9_]{3,20})$/, async (req, res, body, url) => {
+      if (publicLimited(req, res)) return;
+      const u = db.prepare("SELECT public_id, username FROM users WHERE username_lc=?").get(url.params[0].toLowerCase());
+      return u ? json(res, 200, { publicId: u.public_id, username: u.username }) : json(res, 404, { error: "not_found" });
+    });
+    // ---- clans (stock ClanApi contract plus create and invites)
+    route("GET", "/clans", async (req, res, body, url) => { if (publicLimited(req, res)) return; return json(res, 200, social.browse(url.searchParams)); });
+    route("POST", "/clans", authed(async (req, res, body, url, u) => {
+      if (limited(res, `clan-create:${u.id}`, 5, 86_400_000)) return;
+      return send(res, social.createClan(u, body));
+    }));
+    route("GET", "/public/clan_leaderboard", async (req, res) => { if (publicLimited(req, res)) return; return json(res, 200, social.leaderboard(), { "Cache-Control": "public, max-age=30" }); });
+    route("GET", "/users/@me/clan_invites", authed(async (req, res, body, url, u) => { if (reads(res, u)) return; return json(res, 200, { results: social.myClanInvites(u) }); }));
+    proute("POST", new RegExp(`^/users/@me/clan_invites/${TAG}/(accept|decline)$`), authed(async (req, res, body, url, u) =>
+      send(res, social.answerClanInvite(u, url.params[0], url.params[1] === "accept"))));
+    proute("GET", new RegExp(`^/public/clan/${TAG}/exists$`), async (req, res, body, url) => {
+      if (publicLimited(req, res)) return;
+      return social.clanByTag(url.params[0]) ? json(res, 200, { exists: true }) : json(res, 404, { error: "not_found" });
+    });
+    proute("GET", new RegExp(`^/clans/${TAG}$`), async (req, res, body, url) => { if (publicLimited(req, res)) return; return send(res, social.detail(url.params[0])); });
+    proute("PATCH", new RegExp(`^/clans/${TAG}$`), authed(async (req, res, body, url, u) => {
+      if (limited(res, `clan-edit:${u.id}`, 20, 3_600_000)) return;
+      return send(res, social.updateClan(u, url.params[0], body));
+    }));
+    proute("DELETE", new RegExp(`^/clans/${TAG}$`), authed(async (req, res, body, url, u) => send(res, social.disband(u, url.params[0]))));
+    proute("GET", new RegExp(`^/clans/${TAG}/members$`), async (req, res, body, url) => {
+      if (publicLimited(req, res)) return;
+      return send(res, social.members(await bearerUser(req), url.params[0], url.searchParams));
+    });
+    proute("GET", new RegExp(`^/clans/${TAG}/games$`), async (req, res, body, url) => { if (publicLimited(req, res)) return; return send(res, social.clanGames(url.params[0], url.searchParams)); });
+    proute("POST", new RegExp(`^/clans/${TAG}/join$`), authed(async (req, res, body, url, u) => {
+      if (limited(res, `clan-join:${u.id}`, 10, 3_600_000)) return;
+      return send(res, social.join(u, url.params[0]));
+    }));
+    proute("POST", new RegExp(`^/clans/${TAG}/leave$`), authed(async (req, res, body, url, u) => send(res, social.leave(u, url.params[0]))));
+    proute("POST", new RegExp(`^/clans/${TAG}/(kick|promote|demote|transfer|ban|unban)$`), authed(async (req, res, body, url, u) => {
+      if (limited(res, `clan-mod:${u.id}`, 60, 3_600_000)) return;
+      return send(res, social.memberAction(u, url.params[0], url.params[1], body));
+    }));
+    proute("GET", new RegExp(`^/clans/${TAG}/requests$`), authed(async (req, res, body, url, u) => send(res, social.clanRequests(u, url.params[0], url.searchParams))));
+    proute("POST", new RegExp(`^/clans/${TAG}/requests/(approve|deny)$`), authed(async (req, res, body, url, u) =>
+      send(res, social.decideRequest(u, url.params[0], body, url.params[1] === "approve"))));
+    proute("POST", new RegExp(`^/clans/${TAG}/requests/withdraw$`), authed(async (req, res, body, url, u) => send(res, social.withdraw(u, url.params[0]))));
+    proute("GET", new RegExp(`^/clans/${TAG}/bans$`), authed(async (req, res, body, url, u) => send(res, social.bans(u, url.params[0], url.searchParams))));
+    proute("POST", new RegExp(`^/clans/${TAG}/invites$`), authed(async (req, res, body, url, u) => {
+      if (limited(res, `clan-invite:${u.id}`, 30, 3_600_000)) return;
+      return send(res, social.inviteToClan(u, url.params[0], body));
+    }));
+  }
+
+  registerSocialRoutes();
+
   // Endpoints the stock client calls that have no meaning here: answer quietly.
   for (const p of ["/store/events", "/users/@me/notices", "/users/@me/messages/seen"]) route("POST", p, async (req, res) => json(res, 204));
 
@@ -721,7 +801,7 @@ export async function createApp(cfg, deps = {}) {
       res.setHeader("Access-Control-Allow-Credentials", "true");
       res.setHeader("Vary", "Origin");
       if (req.method === "OPTIONS") {
-        res.writeHead(204, { "Access-Control-Allow-Methods": "GET,POST,OPTIONS", "Access-Control-Allow-Headers": "Content-Type,Authorization" });
+        res.writeHead(204, { "Access-Control-Allow-Methods": "GET,POST,PATCH,DELETE,OPTIONS", "Access-Control-Allow-Headers": "Content-Type,Authorization" });
         return res.end();
       }
     }
@@ -738,7 +818,7 @@ export async function createApp(cfg, deps = {}) {
     const bigBody = isGame || url.pathname === "/archive_singleplayer_game";
     const maxBytes = bigBody ? cfg.gameRecordMaxBodyBytes : 65536;
     let raw = "";
-    if (req.method === "POST") {
+    if (req.method === "POST" || req.method === "PATCH") {
       const chunks = []; let n = 0;
       for await (const chunk of req) { n += chunk.length; if (n > maxBytes) return json(res, 413, { error: "too_large" }); chunks.push(chunk); }
       let buf = Buffer.concat(chunks);

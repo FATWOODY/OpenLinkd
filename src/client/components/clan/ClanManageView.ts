@@ -1,6 +1,7 @@
-import { html, LitElement } from "lit";
+import { html, LitElement, nothing } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 import { invalidateUserMe } from "../../Api";
+import { selfHostedShop } from "../../ApiBase";
 import {
   banClanMember,
   type ClanInfo,
@@ -430,10 +431,15 @@ export class ClanManageView extends LitElement {
           </button>
         </div>
 
-        <clan-fund-card
-          .clanTag=${this.clanTag}
-          .myRole=${this.myRole}
-        ></clan-fund-card>
+        ${
+          // OPENLINKD: no clan treasury on the self-hosted API.
+          selfHostedShop()
+            ? nothing
+            : html`<clan-fund-card
+                .clanTag=${this.clanTag}
+                .myRole=${this.myRole}
+              ></clan-fund-card>`
+        }
 
         <!-- Member Management -->
         <div
