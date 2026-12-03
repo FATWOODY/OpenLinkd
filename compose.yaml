@@ -14,6 +14,10 @@ services:
     container_name: openfront
     restart: unless-stopped
     env_file: .env
+    environment:
+      # Required outside GAME_ENV=dev (ServerEnv.instanceLetter). Same letter
+      # the server already minted game ids with when dev defaulted to "a".
+      INSTANCE_LETTER: a
     ports:
       - "127.0.0.1:5055:80"
     healthcheck:

@@ -9,8 +9,8 @@ import {
   verifyJoin,
 } from "../../src/server/JoinVerify";
 
-// verifyJoin resolves its endpoint from ServerEnv.jwtIssuer(), which throws
-// if DOMAIN is unset.
+// verifyJoin resolves its endpoint from ServerEnv.apiFetchBase(), which
+// falls back to jwtIssuer() and throws if DOMAIN is unset.
 process.env.DOMAIN ??= "localhost";
 
 function jsonResponse(body: unknown, status = 200) {

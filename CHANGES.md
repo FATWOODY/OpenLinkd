@@ -708,3 +708,51 @@ Deployed 10:59 PM CT (d9acf8ccd), redeployed 11:21 PM CT (0c392ada6, guest suffi
   `tests/client/OlPhase4.test.ts`, `tests/server/OlSupporterStyle.test.ts`;
   the effect editor (debug GUI) skips map skins.
 - Backup tag `backup-pre-phase4-20261203`.
+
+## 2026-12-03 Production mode
+
+Michael approved switching the live openlinkd.com server from development
+mode to production mode.
+
+- `.env` `GAME_ENV` changed from `dev` to `prod` (runtime; the Vite client
+  build was already `mode=production`). `INSTANCE_LETTER=a` is now set in
+  `.env` and in `compose.yaml`. In prod, ServerEnv refuses to boot or render
+  the page without a letter; `a` is the letter dev mode already used to mint
+  game ids.
+- What prod changes at runtime (no OpenFront.io API is used; shop-api stays
+  the issuer at `API_PUBLIC_BASE` / `API_INTERNAL_BASE`):
+  - Anonymous persistent-id tokens are rejected. Playing a multiplayer game
+    (private lobby, public lobby, or joining one) requires a signed-in
+    account JWT from the shop API. The shop API does not issue guest JWTs.
+  - First joins require a Turnstile token. The site still uses Cloudflare's
+    always-pass test site key `1x00000000000000000000AA`. shop-api now
+    serves `POST /join_verify` (API-key required). With no `TURNSTILE_SECRET`
+    (current setup) it skips siteverify and approves after accepting the
+    name, so the test key is not rejected and signups are unchanged (the
+    account API never used Turnstile). If a real secret is added later,
+    siteverify is called. The game server already fails open on a
+    join_verify error. `verifyJoin` now calls `apiFetchBase()` (the shop
+    container) instead of the public issuer URL.
+  - Listing a private lobby as public now checks `canCreatePublicLobbies` on
+    the account (dev skipped that check).
+  - Lobby queue and map-boost routes would charge Plutonium; those catalog
+    items are still absent, so the buttons stay hidden.
+  - A second tab with the same account in the same game is evicted (prod
+    duplicate-session rule). The in-game multi-tab warning is enabled.
+  - Public lobby countdown stays 75 s (`LOBBY_WAIT_SECONDS` is already set;
+    without it prod would use 2 min). The 3-clients-per-IP cap on public
+    games was already on (`ENFORCE_IP_CAP=1`).
+- Left unchanged on purpose:
+  - `SUBDOMAIN`, `SITE_HOST`, `GAME_HOST`, and `CDN_BASE` stay unset, so the
+    master does not check in with `/cluster/checkin` or poll `/map_weights`,
+    and clients keep using the server that rendered the page (`/cluster.json`
+    already returns an empty list). Websockets stay same-origin.
+  - JWT issuer/audience, shop and cosmetics URLs, PayPal, CSP (still
+    report-only, already allows Turnstile and PayPal), and nginx / worker
+    routing are unchanged. No Faro/OTEL collector is configured, so those
+    stay off. `/desktop/release.json` still requires a CDN in prod; this
+    site has no Steam desktop CDN, so that desktop endpoint may 500 (the
+    website does not use it).
+- Tests: shop-api `/join_verify` cases in `shop-api/test/api.test.js`.
+- Backup tag `backup-pre-prodmode-20261203`.
+

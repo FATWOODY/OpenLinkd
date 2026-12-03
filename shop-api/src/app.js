@@ -515,6 +515,40 @@ export async function createApp(cfg, deps = {}) {
     return json(res, 200, { tribes: [] });
   });
 
+  // Game-server join gate (Worker.ts verifyJoin). A null/empty token skips
+  // siteverify (reconnects). With no TURNSTILE_SECRET, siteverify is skipped
+  // so the Cloudflare always-pass test site key is not rejected.
+  route("POST", "/join_verify", async (req, res, body) => {
+    if (!hasApiKey(req)) return json(res, 401, { error: "unauthorized" });
+    const username = String(body?.username ?? "").slice(0, 100);
+    const clanTag = body?.clanTag == null || body?.clanTag === "" ? null : String(body.clanTag).slice(0, 8);
+    const token = body?.token == null || body?.token === "" ? null : String(body.token);
+    const approved = () => json(res, 200, { status: "approved", username, clanTag });
+    if (token === null || !cfg.turnstileSecret) return approved();
+    try {
+      const r = await (deps.fetch ?? fetch)("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({
+          secret: cfg.turnstileSecret,
+          response: token,
+          ...(body?.ip ? { remoteip: String(body.ip) } : {}),
+        }).toString(),
+        signal: AbortSignal.timeout(4000),
+      });
+      const verdict = await r.json().catch(() => null);
+      if (!r.ok || !verdict) {
+        return json(res, 200, { status: "error", reason: `siteverify ${r.status}`, username, clanTag });
+      }
+      if (!verdict.success) {
+        return json(res, 200, { status: "rejected", reason: "turnstile", errorCodes: Array.isArray(verdict["error-codes"]) ? verdict["error-codes"] : [] });
+      }
+      return approved();
+    } catch (e) {
+      return json(res, 200, { status: "error", reason: "siteverify unavailable", username, clanTag });
+    }
+  });
+
   // Content-Security-Policy-Report-Only violations (nginx header). Logged,
   // throttled, so the policy can be tightened later without guessing.
   route("POST", "/csp-report", async (req, res, body) => {

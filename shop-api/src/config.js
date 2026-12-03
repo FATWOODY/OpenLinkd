@@ -34,6 +34,10 @@ export function loadConfig(overrides = {}) {
     supporterPriceLabel: env.SUPPORTER_PRICE_LABEL ?? "$4.99/month",
     newsPath: env.NEWS_PATH ?? "./news.json",
     checkinHoldMs: Number(env.CHECKIN_HOLD_MS ?? 15000),
+    // Optional. When unset, /join_verify skips Cloudflare siteverify so the
+    // always-pass test site key keeps working. Do not require a real widget
+    // until a production secret is added.
+    turnstileSecret: env.TURNSTILE_SECRET ?? "",
     // Game records (replays): per-record and total caps on stored (gzipped) size.
     gameRecordMaxBodyBytes: Number(env.GAME_RECORD_MAX_BODY_BYTES ?? 32 * 1024 * 1024),
     gameRecordMaxRawBytes: Number(env.GAME_RECORD_MAX_RAW_BYTES ?? 64 * 1024 * 1024),

@@ -247,6 +247,11 @@ test("stub routes and game records", async () => {
     assert.equal((await t.call("POST", "/matchmaking/checkin", {})).status, 401);
     assert.equal((await t.call("POST", "/matchmaking/checkin", {}, { "x-api-key": "k" })).body.assignment, null);
     assert.deepEqual((await t.call("POST", "/custom_tribes", { players: [] }, { "x-api-key": "k" })).body, { tribes: [] });
+    assert.equal((await t.call("POST", "/join_verify", { username: "Ada", clanTag: "OK" })).status, 401);
+    assert.deepEqual((await t.call("POST", "/join_verify", { username: "Ada", clanTag: "OK", token: "tok" }, { "x-api-key": "k" })).body,
+      { status: "approved", username: "Ada", clanTag: "OK" });
+    assert.deepEqual((await t.call("POST", "/join_verify", { username: "Ada", token: null }, { "x-api-key": "k" })).body,
+      { status: "approved", username: "Ada", clanTag: null });
     assert.equal((await t.call("GET", "/game/abcdEFGH")).status, 404);
     const rec = { info: { gameID: "abcdEFGH" }, turns: [] };
     assert.equal((await t.call("POST", "/game/abcdEFGH", rec)).status, 401);
@@ -258,6 +263,38 @@ test("stub routes and game records", async () => {
     assert.equal(sp.status, 204);
     assert.equal((await t.call("GET", "/game/spGame01")).status, 200);
   } finally { t.srv.close(); }
+
+test("join_verify siteverify uses the secret when configured", async () => {
+  const calls = [];
+  const fetchFn = async (url, opts) => {
+    calls.push({ url, body: String(opts.body) });
+    if (String(opts.body).includes("badtok")) {
+      return { ok: true, status: 200, json: async () => ({ success: false, "error-codes": ["invalid-input-response"] }) };
+    }
+    if (String(opts.body).includes("boom")) throw new Error("network");
+    return { ok: true, status: 200, json: async () => ({ success: true }) };
+  };
+  const cfg = loadConfig({ dbPath: ":memory:", publicBase: "http://shop.test/api-shop", audience: "openlinkd.test",
+    siteOrigin: "http://site.test", cookieSecure: false, apiKey: "k", turnstileSecret: "sec" });
+  const app = await createApp(cfg, { db: openDb(":memory:"), catalog, log: quiet, fetch: fetchFn,
+    mailer: { enabled: false, async send() {} } });
+  const srv = app.server().listen(0);
+  await new Promise((r) => srv.once("listening", r));
+  const call = (token) => fetch(`http://127.0.0.1:${srv.address().port}/join_verify`, {
+    method: "POST", headers: { "Content-Type": "application/json", "x-api-key": "k" },
+    body: JSON.stringify({ username: "Ada", token, ip: "1.2.3.4" }),
+  }).then(async (r) => ({ status: r.status, body: await r.json() }));
+  try {
+    assert.deepEqual((await call("oktok")).body, { status: "approved", username: "Ada", clanTag: null });
+    const rej = await call("badtok");
+    assert.equal(rej.body.status, "rejected");
+    assert.deepEqual(rej.body.errorCodes, ["invalid-input-response"]);
+    assert.equal((await call("boom")).body.status, "error");
+    assert.deepEqual((await call(null)).body, { status: "approved", username: "Ada", clanTag: null });
+    assert.equal(calls.length, 3);
+    assert.ok(calls.every((c) => c.url.includes("challenges.cloudflare.com/turnstile/v0/siteverify")));
+  } finally { srv.close(); }
+});
 });
 
 test("stats: game records attribute to accounts; profile, history, leaderboard, XP, rating", async () => {
