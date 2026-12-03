@@ -447,8 +447,18 @@ export class EffectsGrid extends LitElement {
 
     const nukeTabs = showNukeTabs ? this.renderNukeTypeTabBar() : nothing;
     const unequip = this.renderUnequip();
+    // OPENLINKD: map skins are owner-only, so say so where they're sold.
+    const hint =
+      activeType === "mapSkin"
+        ? html`<p
+            data-map-skin-hint
+            class="px-4 pt-3 text-center text-xs text-white/60"
+          >
+            ${translateText("effects.map_skin_hint")}
+          </p>`
+        : nothing;
     return this.tabbed
-      ? html`${this.renderTabBar()}${nukeTabs}${unequip}${panel}`
-      : html`${nukeTabs}${unequip}${panel}`;
+      ? html`${this.renderTabBar()}${nukeTabs}${hint}${unequip}${panel}`
+      : html`${nukeTabs}${hint}${unequip}${panel}`;
   }
 }

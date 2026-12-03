@@ -57,6 +57,7 @@ import {
   ServerRedirectMessage,
   ServerStartGameMessage,
   ServerTurnMessage,
+  type SupporterLobbyColor,
   WireGameStartInfo,
   WireGameStartInfoSchema,
 } from "@openfront/shared/WireSchemas";
@@ -1889,6 +1890,9 @@ export class GameServer {
       featured: this.listing.isFeatured() ? true : undefined,
       queued: this.listing.isQueued() ? true : undefined,
       boostedBy: this.boostedBy,
+      ...(this.olSupporterColor === undefined
+        ? {}
+        : { supporterColor: this.olSupporterColor }),
     };
   }
 
@@ -2066,6 +2070,18 @@ export class GameServer {
 
   public lobbyAccent(): LobbyAccent | undefined {
     return this.listing.lobbyAccent();
+  }
+
+  // OPENLINKD Supporter perk: the lobby name color. Only the supporter route
+  // sets it, after checking the host's subscription. Cosmetic only.
+  private olSupporterColor: SupporterLobbyColor | undefined;
+
+  public supporterColor(): SupporterLobbyColor | undefined {
+    return this.olSupporterColor;
+  }
+
+  public setSupporterColor(color: SupporterLobbyColor | undefined): void {
+    this.olSupporterColor = color;
   }
 
   // Only create_game calls this.

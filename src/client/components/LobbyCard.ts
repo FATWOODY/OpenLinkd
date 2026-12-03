@@ -4,6 +4,7 @@ import { PublicGameInfo } from "@openfront/shared/WireSchemas";
 import { html, nothing, svg, TemplateResult } from "lit";
 import { responseHasLinkedIdentity } from "../AccountIdentity";
 import { gamePortal } from "../GamePortal";
+import { SUPPORTER_PILL, supporterTextClass } from "../OlSupporterLobbyStyle";
 import { terrainMapFileLoader } from "../TerrainMapFileLoader";
 import { notableLobbySettings } from "../utilities/LobbySettingsSummary";
 import { getMapName, getModifierLabels, translateText } from "../Utils";
@@ -256,6 +257,13 @@ export function lobbyCard({
               : nothing
           }
           ${
+            lobby.supporterColor !== undefined && !lobby.featured
+              ? html`<span data-ol-supporter-badge class=${SUPPORTER_PILL}
+                  >${translateText("public_lobby.supporter")}</span
+                >`
+              : nothing
+          }
+          ${
             lobby.boosted
               ? html`<span
                   class=${BOOSTED_PILL}
@@ -299,7 +307,11 @@ export function lobbyCard({
         ${
           title
             ? html`<p
-                class="text-sm font-bold leading-tight tracking-wider @[20rem]:text-base"
+                class="text-sm font-bold leading-tight tracking-wider @[20rem]:text-base ${
+                  lobby.featured
+                    ? ""
+                    : (supporterTextClass(lobby.supporterColor) ?? "")
+                }"
               >
                 ${title}
               </p>`

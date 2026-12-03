@@ -1189,12 +1189,14 @@
     "veryfast": "Very Fast"
   },
   "effects": {
+    "map_skin_hint": "Map skins recolor the land and sea for you only. Other players keep their own view.",
     "nukeType": {
       "atom": "Atom",
       "hydro": "Hydrogen",
       "mirvWarhead": "MIRV"
     },
     "type": {
+      "mapSkin": "Map Skin",
       "nukeExplosion": "Nuke Explosion",
       "nukeTrail": "Nuke Trail",
       "railroad": "Railroad",
@@ -1739,6 +1741,11 @@
     "starting_in": "Starting in {time}. Click to cancel",
     "subscription_required_body": "You need a Warlord or Sovereign subscription to make your lobby public.",
     "subscription_required_title": "Subscription Required",
+    "supporter_color": "Lobby name color (Supporter perk)",
+    "supporter_color_failed": "Could not save the color. Try again.",
+    "supporter_color_hint": "Your lobby name shows in this color with a Supporter badge in the lobby browser. Cosmetic only.",
+    "supporter_color_none": "No color",
+    "supporter_color_required": "This perk needs an active Supporter subscription.",
     "team_count": "Number of Teams",
     "teams_Duos": "Duos (teams of 2)",
     "teams_Quads": "Quads (teams of 4)",
@@ -2592,6 +2599,7 @@
     "listing_requires_subscription": "A Warlord or Sovereign subscription is required to list a lobby publicly.",
     "listing_whitelist_enabled": "Disable the join whitelist to list your lobby publicly.",
     "no_open_lobbies": "No open lobbies right now",
+    "no_supporter_lobbies": "No Supporter lobbies are open right now.",
     "not_found": "Lobby not found. Please check the ID and try again.",
     "open_lobbies": "Open Lobbies",
     "play": "Play",
@@ -2599,6 +2607,7 @@
     "spectate": "Spectate",
     "spectating": "Spectating! Loading the game...",
     "starting_gold": "Starting Gold",
+    "supporter_filter": "Supporter lobbies",
     "title": "Join Lobby",
     "version_mismatch": "This game was created with a different version. Cannot join."
   },
@@ -2736,6 +2745,7 @@
     "starting_game": "Starting…",
     "starting_in": "Starting in {time}",
     "status": "Status",
+    "supporter": "Supporter",
     "teams": "{num} teams",
     "teams_hvn": "Humans vs Nations",
     "teams_hvn_detailed": "{num} Humans vs {num} Nations",

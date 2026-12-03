@@ -25,7 +25,10 @@ import { customElement, property } from "lit/decorators.js";
 // ---------------------------------------------------------------------------
 
 /** Any effect that previews as a scene (nuke explosions have their own swatches). */
-export type SceneEffect = Exclude<Effect, { effectType: "nukeExplosion" }>;
+export type SceneEffect = Exclude<
+  Effect,
+  { effectType: "nukeExplosion" } | { effectType: "mapSkin" }
+>;
 
 // The preview's stand-in for "you": a default-theme human color
 // (default-theme.json) with the theme's border rule (borderDarken 0.125).

@@ -213,6 +213,21 @@ export const LobbyAccentSchema = z.enum(["gold", "blue", "green", "red"]);
 
 export type LobbyAccent = z.infer<typeof LobbyAccentSchema>;
 
+// OPENLINKD Supporter perk: the color of a supporter-hosted lobby's name in
+// the lobby browser. A closed set (like LobbyAccent) so one lobby can't make
+// the list unreadable. Cosmetic only; the game server sets it after checking
+// the host's subscription (registerSupporterStyleRoute).
+export const SUPPORTER_LOBBY_COLORS = [
+  "gold",
+  "rose",
+  "sky",
+  "emerald",
+  "violet",
+  "orange",
+] as const;
+export const SupporterLobbyColorSchema = z.enum(SUPPORTER_LOBBY_COLORS);
+export type SupporterLobbyColor = z.infer<typeof SupporterLobbyColorSchema>;
+
 export type { LevelBadge } from "./LevelBadgeWire";
 
 export const OL_HEX_COLOR = /^#[0-9a-f]{6}$/;
@@ -295,6 +310,8 @@ export const GameInfoSchema = z.object({
   // Scheduled public lobbies only: the client who paid to boost the lobby to
   // the front of its queue.
   boostedBy: z.string().optional(),
+  // OPENLINKD: set only when the host is a verified Supporter. Last field.
+  supporterColor: SupporterLobbyColorSchema.optional(),
 });
 
 // Browser-facing lobby info. Master/worker-internal fields (the creator hash
@@ -321,6 +338,9 @@ export const PublicGameInfoSchema = z.object({
   custom: z.boolean().optional(),
   // A scheduled lobby a player paid to boost to the front of its queue.
   boosted: z.boolean().optional(),
+  // OPENLINKD: hosted by a verified Supporter, in this name color. Display
+  // only (badge, color, browser filter); no effect on matchmaking. Last field.
+  supporterColor: SupporterLobbyColorSchema.optional(),
 });
 
 export const PublicGamesSchema = z.object({

@@ -46,8 +46,13 @@ import {
 } from "./LobbyEvents";
 import { PublicLobbySocket } from "./LobbySocket";
 import { JoinLobbyEvent } from "./Main";
-import { openReplayViewer } from "./replay/ReplayEntry";
+import {
+  filterSupporterLobbies,
+  SUPPORTER_PILL,
+  supporterTextClass,
+} from "./OlSupporterLobbyStyle";
 import "./components/CopyButton";
+import { openReplayViewer } from "./replay/ReplayEntry";
 import { ensureServerList, redirectToGameVersion } from "./ServerList";
 import "./components/LobbyPlayerView";
 import { terrainMapFileLoader } from "./TerrainMapFileLoader";
@@ -85,6 +90,8 @@ export class JoinLobbyModal extends BaseModal {
   // the pre-join form.
   @state() private hostedLobbies: PublicGameInfo[] = [];
   @state() private hostedLobbiesLoaded = false;
+  // OPENLINKD: show only Supporter-hosted lobbies (display filter only).
+  @state() private supporterOnly = false;
   // Boosting: a player pays plutonium to move the scheduled public lobby
   // they joined to the front of its queue. `scheduledQueue` is that queue
   // (null for any other kind of lobby), and `boosted` is null until the
@@ -584,16 +591,40 @@ export class JoinLobbyModal extends BaseModal {
         ${translateText("private_lobby.no_open_lobbies")}
       </p>`;
     } else {
-      content = html`<div class="flex flex-col gap-2">
-        ${this.hostedLobbies.map((lobby) => this.renderHostedLobbyRow(lobby))}
-      </div>`;
+      const shown = filterSupporterLobbies(
+        this.hostedLobbies,
+        this.supporterOnly,
+      );
+      content =
+        shown.length === 0
+          ? html`<p class="text-sm text-white/50" data-ol-no-supporter-lobbies>
+              ${translateText("private_lobby.no_supporter_lobbies")}
+            </p>`
+          : html`<div class="flex flex-col gap-2">
+              ${shown.map((lobby) => this.renderHostedLobbyRow(lobby))}
+            </div>`;
     }
     return html`
       <div class="pt-2">
-        <div
-          class="text-[10px] font-bold uppercase tracking-widest text-white/40 mb-2"
-        >
-          ${translateText("private_lobby.open_lobbies")}
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <div
+            class="text-[10px] font-bold uppercase tracking-widest text-white/40"
+          >
+            ${translateText("private_lobby.open_lobbies")}
+          </div>
+          <button
+            type="button"
+            data-ol-supporter-filter
+            aria-pressed=${this.supporterOnly ? "true" : "false"}
+            class="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded-full border transition-colors ${
+              this.supporterOnly
+                ? "bg-amber-400 text-black border-amber-400"
+                : "bg-white/5 text-white/60 border-white/15 hover:bg-white/10"
+            }"
+            @click=${() => (this.supporterOnly = !this.supporterOnly)}
+          >
+            ${translateText("private_lobby.supporter_filter")}
+          </button>
         </div>
         ${content}
       </div>
@@ -619,7 +650,7 @@ export class JoinLobbyModal extends BaseModal {
     const featuredLabel = lobby.featured ? lobby.label : undefined;
     const accentClass =
       featuredLabel === undefined
-        ? "text-white"
+        ? (supporterTextClass(lobby.supporterColor) ?? "text-white")
         : {
             gold: "text-amber-300",
             blue: "text-sky-300",
@@ -661,6 +692,13 @@ export class JoinLobbyModal extends BaseModal {
                 ? html`<span
                     class="px-1.5 py-0.5 bg-orange-500 text-white text-[10px] rounded font-bold uppercase tracking-wider shrink-0"
                     >${translateText("public_lobby.custom")}</span
+                  >`
+                : ""
+            }
+            ${
+              lobby.supporterColor !== undefined
+                ? html`<span data-ol-supporter-badge class=${SUPPORTER_PILL}
+                    >${translateText("public_lobby.supporter")}</span
                   >`
                 : ""
             }

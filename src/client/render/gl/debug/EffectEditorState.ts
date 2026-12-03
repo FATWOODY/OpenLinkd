@@ -5,6 +5,7 @@
  */
 
 import {
+  EFFECT_TYPES,
   type EffectAttributesFor,
   type EffectType,
   NUKE_EXPLOSION_TYPES,
@@ -16,6 +17,12 @@ import {
 } from "@openfront/shared/CosmeticSchemas";
 import { MAX_NUKE_EXPLOSION_COLORS } from "../../types";
 
+// Map skins (OPENLINKD) are terrain palettes, not FX; the editor skips them.
+export type EditorEffectType = Exclude<EffectType, "mapSkin">;
+export const EDITOR_EFFECT_TYPES = EFFECT_TYPES.filter(
+  (t): t is EditorEffectType => t !== "mapSkin",
+);
+
 /** Max colors a palette slot can carry — the effect palette holds 8 rows per block. */
 const EFFECT_EDITOR_MAX_COLORS = 8;
 
@@ -24,7 +31,7 @@ const EFFECT_EDITOR_MAX_COLORS = 8;
  * bind MAX_NUKE_EXPLOSION_COLORS vertex attributes (extras are dropped by
  * attributesToExplosionParams), everything else has 8 palette rows.
  */
-export function maxColorsFor(effectType: EffectType): number {
+export function maxColorsFor(effectType: EditorEffectType): number {
   return effectType === "nukeExplosion"
     ? MAX_NUKE_EXPLOSION_COLORS
     : EFFECT_EDITOR_MAX_COLORS;
@@ -37,15 +44,16 @@ export function maxColorsFor(effectType: EffectType): number {
  * renderer builds for nukes only (see SpiralTrails); ship trails would just
  * fall back to their territory color.
  */
-export const EFFECT_EDITOR_TYPES: Record<EffectType, readonly string[]> = {
-  transportShipTrail: ["gradient", "transition"],
-  nukeTrail: ["gradient", "transition", "spiral"],
-  structures: ["gradient", "transition"],
-  warship: ["gradient", "transition"],
-  train: ["gradient", "transition"],
-  railroad: ["gradient", "transition"],
-  nukeExplosion: ["shockwave", "sparkles", "embers"],
-};
+export const EFFECT_EDITOR_TYPES: Record<EditorEffectType, readonly string[]> =
+  {
+    transportShipTrail: ["gradient", "transition"],
+    nukeTrail: ["gradient", "transition", "spiral"],
+    structures: ["gradient", "transition"],
+    warship: ["gradient", "transition"],
+    train: ["gradient", "transition"],
+    railroad: ["gradient", "transition"],
+    nukeExplosion: ["shockwave", "sparkles", "embers"],
+  };
 
 /**
  * One slot's editable state. Every attribute of every `type` lives here so
@@ -75,7 +83,9 @@ export interface EffectSlotState {
   density: number;
 }
 
-export function defaultSlotState(effectType: EffectType): EffectSlotState {
+export function defaultSlotState(
+  effectType: EditorEffectType,
+): EffectSlotState {
   return {
     enabled: false,
     type: EFFECT_EDITOR_TYPES[effectType][0],
@@ -107,7 +117,7 @@ export function defaultSlotState(effectType: EffectType): EffectSlotState {
 
 /** The attribute fields shown for a given slot + type (for show/hide). */
 export function fieldsForType(
-  effectType: EffectType,
+  effectType: EditorEffectType,
   type: string,
 ): ReadonlySet<keyof EffectSlotState> {
   const base: (keyof EffectSlotState)[] = ["colorCount", "colors"];
@@ -123,7 +133,7 @@ export function fieldsForType(
 }
 
 /** Whether the slot is a trail (its attributes allow `spiral`). */
-function isTrailEffectType(effectType: EffectType): boolean {
+function isTrailEffectType(effectType: EditorEffectType): boolean {
   return (TRAIL_EFFECT_TYPES as readonly string[]).includes(effectType);
 }
 
@@ -134,9 +144,9 @@ function isTrailEffectType(effectType: EffectType): boolean {
  * non-positive size) or the type isn't valid for the slot.
  */
 export function slotAttributes(
-  effectType: EffectType,
+  effectType: EditorEffectType,
   s: EffectSlotState,
-): EffectAttributesFor<EffectType> | null {
+): EffectAttributesFor<EditorEffectType> | null {
   const colors = s.colors.slice(
     0,
     Math.min(Math.max(Math.round(s.colorCount), 0), maxColorsFor(effectType)),
@@ -179,12 +189,12 @@ export function slotAttributes(
         : StructuresEffectAttributesSchema;
   const parsed = schema.safeParse(candidate);
   if (!parsed.success) return null;
-  return parsed.data as EffectAttributesFor<EffectType>;
+  return parsed.data as EffectAttributesFor<EditorEffectType>;
 }
 
 /** A catalog-entry fragment for the slot, ready to paste into cosmetics. */
 export function catalogSnippet(
-  effectType: EffectType,
+  effectType: EditorEffectType,
   s: EffectSlotState,
 ): string | null {
   const attributes = slotAttributes(effectType, s);

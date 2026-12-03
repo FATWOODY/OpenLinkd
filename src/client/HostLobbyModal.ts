@@ -19,6 +19,7 @@ import {
   ClientInfo,
   LOBBY_QUEUE_CUTOFF_MS,
   LobbyInfoEvent,
+  type SupporterLobbyColor,
 } from "@openfront/shared/WireSchemas";
 import { html, nothing } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
@@ -57,6 +58,11 @@ import {
   saveLobbyPreset,
 } from "./LobbyPresets";
 import { JoinLobbyEvent } from "./Main";
+import { setSupporterLobbyColor } from "./OlSupporterLobby";
+import {
+  SUPPORTER_LOBBY_COLORS,
+  supporterSwatchClass,
+} from "./OlSupporterLobbyStyle";
 import { terrainMapFileLoader } from "./TerrainMapFileLoader";
 import { UserSettings } from "./UserSettings";
 import {
@@ -130,6 +136,10 @@ export class HostLobbyModal extends BaseModal {
   // only when the host is in a clan.
   @state() private clanOnly: boolean = false;
   @state() private hostClanTag: string = "";
+  // OPENLINKD phase 4: Supporter lobby name color (cosmetic, server-checked).
+  @state() private isSupporter: boolean = false;
+  @state() private supporterColor: SupporterLobbyColor | null = null;
+  @state() private supporterColorError: string = "";
   @state() private nameReveals: string[] = [];
   @state() private whitelistEnabled: boolean = false;
   @state() private allowedPublicIds: string = "";
@@ -880,6 +890,7 @@ export class HostLobbyModal extends BaseModal {
             .nameReveals=${this.nameReveals}
             .anonymizeNames=${this.anonymizeNames}
           ></lobby-player-view>
+          ${this.renderSupporterColor()}
           ${
             this.lobbyId
               ? html`<ol-invite-friends
@@ -1007,6 +1018,8 @@ export class HostLobbyModal extends BaseModal {
         userMe === false ? 0 : (userMe.player.currency?.hard ?? 0);
       this.hostClanTag =
         userMe === false ? "" : (userMe.player.clans?.[0]?.tag ?? "");
+      this.isSupporter =
+        userMe !== false && userMe.player.subscription?.tier === "supporter";
     });
     void fetchCosmetics().then((cosmetics) => {
       this.queuePriceHard = cosmetics?.lobbyQueue?.priceHard ?? null;
@@ -1128,6 +1141,62 @@ export class HostLobbyModal extends BaseModal {
     return this.confirmClose(translateText("host_modal.leave_confirmation"));
   }
 
+  // OPENLINKD Supporter perk: pick the lobby name color shown in the lobby
+  // browser. Only for Supporters; the game server re-checks the subscription.
+  private renderSupporterColor() {
+    if (!this.lobbyId || !this.isSupporter) return nothing;
+    const swatch = (color: SupporterLobbyColor | null) => {
+      const active = this.supporterColor === color;
+      return html`<button
+        type="button"
+        data-ol-supporter-color=${color ?? "none"}
+        title=${color ?? translateText("host_modal.supporter_color_none")}
+        aria-pressed=${active ? "true" : "false"}
+        class="h-7 w-7 rounded-full border-2 ${
+          active ? "border-white" : "border-white/20 hover:border-white/60"
+        } ${color === null ? "bg-white/10" : supporterSwatchClass(color)}"
+        @click=${() => this.pickSupporterColor(color)}
+      >
+        ${color === null ? html`<span class="text-xs text-white/70">✕</span>` : ""}
+      </button>`;
+    };
+    return html`<section
+      data-ol-supporter-color-picker
+      class="mt-6 rounded-xl border border-amber-300/30 bg-amber-300/5 px-3 py-2"
+    >
+      <div
+        class="pb-2 text-[10px] font-bold uppercase tracking-widest text-amber-200/80"
+      >
+        ${translateText("host_modal.supporter_color")}
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        ${swatch(null)} ${SUPPORTER_LOBBY_COLORS.map((c) => swatch(c))}
+      </div>
+      <p class="pt-2 text-xs text-white/50">
+        ${
+          this.supporterColorError ||
+          translateText("host_modal.supporter_color_hint")
+        }
+      </p>
+    </section>`;
+  }
+
+  private async pickSupporterColor(color: SupporterLobbyColor | null) {
+    if (!this.lobbyId) return;
+    const previous = this.supporterColor;
+    this.supporterColor = color;
+    this.supporterColorError = "";
+    const result = await setSupporterLobbyColor(this.lobbyId, color);
+    if (!result.ok) {
+      this.supporterColor = previous;
+      this.supporterColorError = translateText(
+        result.error === "supporter_required"
+          ? "host_modal.supporter_color_required"
+          : "host_modal.supporter_color_failed",
+      );
+    }
+  }
+
   protected onClose(): void {
     console.log("Closing host lobby modal");
     this.stopLobbyUpdates();
@@ -1191,6 +1260,8 @@ export class HostLobbyModal extends BaseModal {
     this.overtimeStartMinutes = undefined;
     this.anonymizeNames = false;
     this.clanOnly = false;
+    this.supporterColor = null;
+    this.supporterColorError = "";
     this.nameReveals = [];
     this.whitelistEnabled = false;
     this.allowedPublicIds = "";

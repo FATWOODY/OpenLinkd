@@ -1,8 +1,8 @@
-import { EFFECT_TYPES } from "@openfront/shared/CosmeticSchemas";
 import { describe, expect, test } from "vitest";
 import {
   catalogSnippet,
   defaultSlotState,
+  EDITOR_EFFECT_TYPES,
   EFFECT_EDITOR_TYPES,
   fieldsForType,
   maxColorsFor,
@@ -11,7 +11,7 @@ import {
 
 describe("slotAttributes", () => {
   test("every slot's default state validates for every type it offers", () => {
-    for (const effectType of EFFECT_TYPES) {
+    for (const effectType of EDITOR_EFFECT_TYPES) {
       for (const type of EFFECT_EDITOR_TYPES[effectType]) {
         const s = { ...defaultSlotState(effectType), type };
         expect(slotAttributes(effectType, s), `${effectType}/${type}`).not.toBe(

@@ -21,6 +21,7 @@ import {
   OlIdentityWire,
   ScheduledPublicGameTypeSchema,
   ServerErrorMessage,
+  SupporterLobbyColorSchema,
 } from "@openfront/shared/WireSchemas";
 import {
   CreateGameInputSchema,
@@ -291,6 +292,63 @@ export function registerListingRoute(opts: {
   );
 }
 
+// OPENLINKD Supporter perk: a supporter host picks the color of their
+// lobby's name in the lobby browser (null clears it). Creator-only, before
+// the game starts, and only with an active Supporter subscription, checked
+// fresh against the API. Cosmetic only: no effect on matchmaking or play.
+export function registerSupporterStyleRoute(opts: {
+  app: express.Express;
+  gm: GameManager;
+  log: typeof log;
+}) {
+  const { app, gm, log } = opts;
+  app.post(
+    "/api/game/:id/supporter_style",
+    async (req: Request<{ id: string }>, res: Response) => {
+      const authHeader = req.headers.authorization;
+      if (!authHeader?.startsWith("Bearer ")) {
+        return res.status(400).json({ error: "Authorization header required" });
+      }
+      const token = authHeader.substring("Bearer ".length);
+      const auth = await verifyClientToken(token);
+      if (auth.type !== "success") {
+        return res.status(401).json({ error: "Invalid token" });
+      }
+      const parsed = z
+        .object({ color: SupporterLobbyColorSchema.nullable() })
+        .safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ error: "Bad color" });
+      }
+      const game = gm.game(req.params.id);
+      if (game === null) {
+        return res.status(404).json({ error: "Game not found" });
+      }
+      if (!game.isCreator(auth.persistentId)) {
+        return res.status(403).json({ error: "not_creator" });
+      }
+      if (game.isPublic() || game.hasStarted()) {
+        return res.status(409).json({ error: "not_allowed" });
+      }
+      const color = parsed.data.color;
+      if (color !== null) {
+        const me = await getUserMe(token);
+        const tier =
+          me.type === "error" ? undefined : me.response.player.subscription?.tier;
+        if (tier !== "supporter") {
+          return res.status(403).json({ error: "supporter_required" });
+        }
+      }
+      if (game.hasStarted()) {
+        return res.status(409).json({ error: "not_allowed" });
+      }
+      game.setSupporterColor(color ?? undefined);
+      log.info("supporter lobby color", { gameID: game.id, color });
+      return res.json({ color });
+    },
+  );
+}
+
 // Worker setup
 export async function startWorker() {
   log.info(`Worker starting...`);
@@ -496,6 +554,7 @@ export async function startWorker() {
   });
 
   registerListingRoute({ app, gm, lobbyService, log });
+  registerSupporterStyleRoute({ app, gm, log });
 
   // The host of a listed lobby pays (plutonium, charged by the API with the
   // host's token) to put it in the public Special queue, right behind the

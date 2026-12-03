@@ -48,3 +48,10 @@ Textures from ambientCG.com, licensed CC0 1.0.
 | skins/gilded_plate.webp | Metal034 | ambientCG (Lennart Demes) | https://ambientcg.com/view?id=Metal034 | CC0 1.0 |
 | skins/overgrowth.webp | Moss002 | ambientCG (Lennart Demes) | https://ambientcg.com/view?id=Moss002 | CC0 1.0 |
 | skins/badlands.webp | Ground054 | ambientCG (Lennart Demes) | https://ambientcg.com/view?id=Ground054 | CC0 1.0 |
+
+## Phase 4 additions (2026-12-03)
+
+Map skins (terrain and ocean color palettes), territory patterns (herringbone, basketweave, triangles, lattice,
+ripples, crescents, sunburst, labyrinth) and nuke explosions (plasma_ring, solar_flare, abyss_ring,
+crimson_embers, frost_shards, toxic_embers) are original OPENLINKD work generated in code by
+`scripts/openlinkd/gen_phase4_cosmetics.py`. No third-party art is used. CC0 1.0.

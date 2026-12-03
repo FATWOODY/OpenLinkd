@@ -30,6 +30,7 @@ import { ClientEnv } from "../client/ClientEnv";
 import { reloadForUpdate, showToast, translateText } from "../client/Utils";
 import { rememberAdmitted } from "./AdmittedLobbies";
 import { MapLayerController } from "./controllers/MapLayerController";
+import { fetchCosmetics } from "./Cosmetics";
 import { isDesktopShell } from "./DesktopShell";
 import { GameHealth } from "./GameHealth";
 import { GameMetrics } from "./GameMetrics";
@@ -56,6 +57,7 @@ import {
 } from "./InputHandler";
 import { rememberLobbyPublicGameType } from "./LobbyPublicGameType";
 import { rememberLobbyRoster } from "./LobbyRosterLevels";
+import { applyMapSkin, mapSkinFor } from "./OlMapSkin";
 import { pagePin } from "./PagePin";
 import { groupTokenOf, loggableStartMessage } from "./PresenceGroup";
 import {
@@ -755,6 +757,14 @@ async function createClientGame(
   inputOverlay.style.touchAction = "none";
   document.body.appendChild(inputOverlay);
 
+  // OPENLINKD map skin: owner-only, read from this client's own validated
+  // cosmetics in the start info (other players' skins are ignored).
+  const ownMapSkin = mapSkinFor(
+    await fetchCosmetics().catch(() => null),
+    lobbyConfig.gameStartInfo.players.find((p) => p.clientID === clientID)
+      ?.cosmetics,
+  );
+
   // Main.ts creates the mixer on page load; fall back for entry points that
   // start a game without it (tests, embedded shells).
   const soundManager = new SoundManager(
@@ -769,6 +779,8 @@ async function createClientGame(
     const resolveRenderSettings = (): RenderSettings => {
       const settings = createRenderSettings();
       applyGraphicsOverrides(settings, userSettings.graphicsOverrides());
+      // OPENLINKD: the local player's own (server-validated) map skin.
+      applyMapSkin(settings, ownMapSkin);
       return settings;
     };
 

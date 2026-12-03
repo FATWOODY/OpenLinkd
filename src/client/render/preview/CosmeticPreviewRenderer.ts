@@ -22,6 +22,7 @@ import {
   MAX_TRAIL_COLORS,
   RAILROAD_EFFECT_BLOCK,
   STRUCTURES_EFFECT_BLOCK,
+  type TerrainColorOverrides,
   TRAIN_EFFECT_BLOCK,
   WARSHIP_EFFECT_BLOCK,
 } from "../gl/utils/ColorUtils";
@@ -84,6 +85,8 @@ export interface CosmeticPreviewConfig {
   effectAttributes?: PaletteEffectAttributes;
   explosionParams?: NukeExplosionRenderParams;
   salvoMode?: boolean;
+  /** OPENLINKD map skin preview: terrain colors baked for this config only. */
+  terrainColors?: TerrainColorOverrides;
 }
 
 /** Simulated tick length — units advance and flicker once per tick, as in a match. */
@@ -148,6 +151,7 @@ export class CosmeticPreviewRenderer {
   private initialized = false;
   private frameTick = 0;
   private lastUnitTick = -1;
+  private terrainTinted = false;
 
   private unitMap = new Map<number, UnitState>();
   private structureMap = new Map<number, UnitState>();
@@ -277,6 +281,11 @@ export class CosmeticPreviewRenderer {
     this.fxPass.clear();
     this.lastUnitTick = -1;
     this.updateEffectTexture(config);
+    // Re-bake only when a map skin is shown or was shown before.
+    if (config.terrainColors !== undefined || this.terrainTinted) {
+      this.terrainPass.setTerrainColors(config.terrainColors);
+      this.terrainTinted = config.terrainColors !== undefined;
+    }
 
     if (resetCamera) this.applyCameraPreset(config.mode);
 

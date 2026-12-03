@@ -56,3 +56,10 @@ Textures from ambientCG.com, licensed CC0 1.0.
 | resources/images/background.webp (menu background: contour lines and link network) | Original generative artwork, brand/gen_theme_bg.py | Original to this fork (CC0) |
 | OpenlinkdLogo / Mark / Favicon / KeyArt / 512 icons (white and gold) | Original, brand/gen_assets.py, lettering drawn from Barlow Condensed ExtraBold | Original to this fork; font is SIL OFL 1.1 |
 | src/client/fonts/Barlow-*.woff, BarlowCondensed-*.woff (Latin subset, self-hosted) | Barlow, Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow) | SIL Open Font License 1.1 (src/client/fonts/OFL.txt) |
+
+## Phase 4 additions (2026-12-03)
+
+Map skins (terrain and ocean color palettes), territory patterns (herringbone, basketweave, triangles, lattice,
+ripples, crescents, sunburst, labyrinth) and nuke explosions (plasma_ring, solar_flare, abyss_ring,
+crimson_embers, frost_shards, toxic_embers) are original OPENLINKD work generated in code by
+`scripts/openlinkd/gen_phase4_cosmetics.py`. No third-party art is used. CC0 1.0.

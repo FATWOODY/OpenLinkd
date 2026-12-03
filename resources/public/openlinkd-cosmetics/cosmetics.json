@@ -731,6 +731,198 @@
      "isArchived": false
     }
    ]
+  },
+  "herringbone": {
+   "name": "herringbone",
+   "affiliateCode": null,
+   "product": null,
+   "artist": "OPENLINKD",
+   "rarity": "common",
+   "priceHard": 100,
+   "priceSoft": 4500,
+   "pattern": "AHE4BweDDsEc4DhwcDjgHMEOgwcHgw7BHOA4cHA44BzBDoM",
+   "colorPalettes": [
+    {
+     "name": "ol_desert",
+     "isArchived": false
+    },
+    {
+     "name": "ol_steel",
+     "isArchived": false
+    },
+    {
+     "name": "ol_ivory",
+     "isArchived": false
+    }
+   ]
+  },
+  "basketweave": {
+   "name": "basketweave",
+   "affiliateCode": null,
+   "product": null,
+   "artist": "OPENLINKD",
+   "rarity": "common",
+   "priceHard": 100,
+   "priceSoft": 4500,
+   "pattern": "AHE4AGb_Zv9mAGYAZv9m_2YAZmYAZv9m_2YAZgBm_2b_ZgA",
+   "colorPalettes": [
+    {
+     "name": "ol_sunset",
+     "isArchived": false
+    },
+    {
+     "name": "ol_mint",
+     "isArchived": false
+    },
+    {
+     "name": "ol_midnight",
+     "isArchived": false
+    }
+   ]
+  },
+  "triangles": {
+   "name": "triangles",
+   "affiliateCode": null,
+   "product": null,
+   "artist": "OPENLINKD",
+   "rarity": "common",
+   "priceHard": 100,
+   "priceSoft": 4500,
+   "pattern": "AHE4AAAAAQABgAOAA8AHwAfgD-AP8B_wH_g_-D_8f_x__v8",
+   "colorPalettes": [
+    {
+     "name": "ol_ember",
+     "isArchived": false
+    },
+    {
+     "name": "ol_ocean",
+     "isArchived": false
+    },
+    {
+     "name": "ol_cyber",
+     "isArchived": false
+    }
+   ]
+  },
+  "lattice": {
+   "name": "lattice",
+   "affiliateCode": null,
+   "product": null,
+   "artist": "OPENLINKD",
+   "rarity": "uncommon",
+   "priceHard": 200,
+   "priceSoft": 9000,
+   "pattern": "ALFYADgAAHwAAO4AAMcBgIMDwAEH4AAOcAAcOAA4HABwDgDgBwDAAwCABwDADgDgHABwOAA4cAAc4AAOwAEHgIMDAMcBAO4AAHwA",
+   "colorPalettes": [
+    {
+     "name": "ol_royal",
+     "isArchived": false
+    },
+    {
+     "name": "ol_glacier",
+     "isArchived": false
+    },
+    {
+     "name": "ol_blood",
+     "isArchived": false
+    }
+   ]
+  },
+  "ripples": {
+   "name": "ripples",
+   "affiliateCode": null,
+   "product": null,
+   "artist": "OPENLINKD",
+   "rarity": "uncommon",
+   "priceHard": 200,
+   "priceSoft": 9000,
+   "pattern": "APF44AAADngAADwcAABwDvg_4Ab-_8ADD-CBgwOAg8EBAAfgAAAOcOAPHDD4Pxg4HHA4GAxgMBgGwDAYBsAwGIbDMBiGwzAYhsMwGAbAMBgGwDAYDGAwOBxwODD4Pxhw4A8c4AAADsEBAAeDA4CDAw_ggQb-_8AO-D_gHAAAcHgAADw",
+   "colorPalettes": [
+    {
+     "name": "ol_ocean",
+     "isArchived": false
+    },
+    {
+     "name": "ol_sakura",
+     "isArchived": false
+    },
+    {
+     "name": "ol_toxic",
+     "isArchived": false
+    }
+   ]
+  },
+  "crescents": {
+   "name": "crescents",
+   "affiliateCode": null,
+   "product": null,
+   "artist": "OPENLINKD",
+   "rarity": "uncommon",
+   "priceHard": 200,
+   "priceSoft": 9000,
+   "pattern": "ALFYAAAAAAAAAAAAAAAAAAAAAAYAgAMAwAEAwAEA4AEA4AEA4AEA4AEA4AEA4AMA4AcAwA8AwP8HgP8DAP4AAAAAAAAAAAAAAAAA",
+   "colorPalettes": [
+    {
+     "name": "ol_midnight",
+     "isArchived": false
+    },
+    {
+     "name": "ol_royal",
+     "isArchived": false
+    },
+    {
+     "name": "ol_ivory",
+     "isArchived": false
+    }
+   ]
+  },
+  "sunburst": {
+   "name": "sunburst",
+   "affiliateCode": null,
+   "product": null,
+   "artist": "OPENLINKD",
+   "rarity": "rare",
+   "priceHard": 400,
+   "priceSoft": 18000,
+   "pattern": "APH5_wf4A3_APwD-D_ADf-AfgPwP8Ac_4B_A-B_wBz_gD-DwP-AHP_AH8OA_4Ac_8Af4wH_ABz_4A_yA_8APH_gB_gD_gA8f_AH_AP6BDx_8gP8A_IMPH3zA_wH4Aw8ffuD_B_AHHw8-8D8P4A8eDx_4Hz_ADx4PH_wHf4AfHg8P_gP_AT8cjwf_AP8DPjyHh38A_w98OMfDHwD-H_g4x-EPAPB_8DDn8QPgwP_gMef4AfgA_8NzY3wA_gD4h2NzPsD_AOAfZzMP8P8AAD9Omwf-_wMA_Ezbgf9_fwDw2eng_wP_D4D3N_wfAP__Ae4f_wAA__8_8P8HAAD____3PwAAAP__________AAAA-N____8AAMD_H_j__wAA_vHvAP__APB_2N8D4P-A_w8uNx8A_Pz_A7dlfgCA___As-X4AQD_H-CZzfEPAP8H-JyNwz8A_wB8jJ2H_wE_AD_OGQ_-Bw-AH88ZHvwfAeAPxzk-8P8A8IfHOXzg_wD8w8N5-ID_AP7B43H4Af-A_-Dh8fAD_MB_8OHx4Af48D_w4fHgD-D4H_jg8cEfwP4P_PDhgT8A_wd88OGDfwD_A37w4QP_AP8Bf_DhA_4B_wA_8OEH_gN_gD_4wQf8Bz_AH_jBD_gPH8Af-MEP-B8P4A_4wR_wPwfwD_jBH-B_A_AP_IEf4P8",
+   "colorPalettes": [
+    {
+     "name": "ol_sunset",
+     "isArchived": false
+    },
+    {
+     "name": "ol_royal",
+     "isArchived": false
+    },
+    {
+     "name": "ol_ember",
+     "isArchived": false
+    }
+   ]
+  },
+  "labyrinth": {
+   "name": "labyrinth",
+   "affiliateCode": null,
+   "product": null,
+   "artist": "OPENLINKD",
+   "rarity": "rare",
+   "priceHard": 400,
+   "priceSoft": 18000,
+   "pattern": "APF4__8B_wABAQAAAQEAAAEBAAABAQAAAQEAAAEBAAABAQD_Af__AAEBAAABAQAAAQEAAAEBAAABAQAAAQEAAAEBAAD__wAAAQEAAAEBAAABAQAAAQEAAAEBAAABAQAAAQEA__8B_wABAQAAAQEAAAEBAAABAQAAAQEAAAEBAAABAQA",
+   "colorPalettes": [
+    {
+     "name": "ol_neon",
+     "isArchived": false
+    },
+    {
+     "name": "ol_verdant",
+     "isArchived": false
+    },
+    {
+     "name": "ol_cyber",
+     "isArchived": false
+    }
+   ]
   }
  },
  "flags": {
@@ -1287,6 +1479,148 @@
      "transitionSpeed": 1,
      "density": 120
     }
+   },
+   "plasma_ring": {
+    "name": "plasma_ring",
+    "affiliateCode": null,
+    "product": null,
+    "artist": "OPENLINKD",
+    "rarity": "common",
+    "priceHard": 75,
+    "priceSoft": 3375,
+    "effectType": "nukeExplosion",
+    "attributes": {
+     "type": "shockwave",
+     "nukeType": "atom",
+     "colors": [
+      "#7b2cff",
+      "#ff2bd6",
+      "#ffffff"
+     ],
+     "size": 210,
+     "speed": 140,
+     "thickness": 4,
+     "transitionSpeed": 1
+    }
+   },
+   "solar_flare": {
+    "name": "solar_flare",
+    "affiliateCode": null,
+    "product": null,
+    "artist": "OPENLINKD",
+    "rarity": "rare",
+    "priceHard": 400,
+    "priceSoft": 18000,
+    "effectType": "nukeExplosion",
+    "attributes": {
+     "type": "sparkles",
+     "nukeType": "atom",
+     "colors": [
+      "#fff3b0",
+      "#ffb347",
+      "#ff7a1a"
+     ],
+     "size": 210,
+     "speed": 140,
+     "thickness": 4,
+     "transitionSpeed": 1,
+     "density": 300
+    }
+   },
+   "abyss_ring": {
+    "name": "abyss_ring",
+    "affiliateCode": null,
+    "product": null,
+    "artist": "OPENLINKD",
+    "rarity": "uncommon",
+    "priceHard": 200,
+    "priceSoft": 9000,
+    "effectType": "nukeExplosion",
+    "attributes": {
+     "type": "shockwave",
+     "nukeType": "hydro",
+     "colors": [
+      "#04364a",
+      "#3fc1c9",
+      "#e8fff4"
+     ],
+     "size": 336,
+     "speed": 140,
+     "thickness": 4,
+     "transitionSpeed": 1
+    }
+   },
+   "crimson_embers": {
+    "name": "crimson_embers",
+    "affiliateCode": null,
+    "product": null,
+    "artist": "OPENLINKD",
+    "rarity": "rare",
+    "priceHard": 400,
+    "priceSoft": 18000,
+    "effectType": "nukeExplosion",
+    "attributes": {
+     "type": "embers",
+     "nukeType": "hydro",
+     "colors": [
+      "#c1121f",
+      "#ff7a1a",
+      "#140404"
+     ],
+     "size": 336,
+     "speed": 140,
+     "thickness": 4,
+     "transitionSpeed": 1,
+     "density": 480
+    }
+   },
+   "frost_shards": {
+    "name": "frost_shards",
+    "affiliateCode": null,
+    "product": null,
+    "artist": "OPENLINKD",
+    "rarity": "uncommon",
+    "priceHard": 200,
+    "priceSoft": 9000,
+    "effectType": "nukeExplosion",
+    "attributes": {
+     "type": "sparkles",
+     "nukeType": "mirvWarhead",
+     "colors": [
+      "#9be7ff",
+      "#ffffff",
+      "#4b6cb7"
+     ],
+     "size": 105,
+     "speed": 140,
+     "thickness": 4,
+     "transitionSpeed": 1,
+     "density": 140
+    }
+   },
+   "toxic_embers": {
+    "name": "toxic_embers",
+    "affiliateCode": null,
+    "product": null,
+    "artist": "OPENLINKD",
+    "rarity": "uncommon",
+    "priceHard": 200,
+    "priceSoft": 9000,
+    "effectType": "nukeExplosion",
+    "attributes": {
+     "type": "embers",
+     "nukeType": "mirvWarhead",
+     "colors": [
+      "#c6ff00",
+      "#39ff14",
+      "#1a1f0a"
+     ],
+     "size": 105,
+     "speed": 140,
+     "thickness": 4,
+     "transitionSpeed": 1,
+     "density": 140
+    }
    }
   },
   "structures": {
@@ -1412,6 +1746,134 @@
      ],
      "colorSize": 6,
      "movementSpeed": 8
+    }
+   }
+  },
+  "mapSkin": {
+   "polar_map": {
+    "name": "polar_map",
+    "affiliateCode": null,
+    "product": null,
+    "artist": "OPENLINKD",
+    "rarity": "uncommon",
+    "priceHard": 200,
+    "priceSoft": 9000,
+    "effectType": "mapSkin",
+    "attributes": {
+     "type": "palette",
+     "oceanColor": "#2f5f7f",
+     "sandColor": "#d6e2e8",
+     "plainsColor": "#eef3f6",
+     "highlandColor": "#c3d0d8",
+     "mountainColor": "#ffffff"
+    }
+   },
+   "dune_sea_map": {
+    "name": "dune_sea_map",
+    "affiliateCode": null,
+    "product": null,
+    "artist": "OPENLINKD",
+    "rarity": "uncommon",
+    "priceHard": 200,
+    "priceSoft": 9000,
+    "effectType": "mapSkin",
+    "attributes": {
+     "type": "palette",
+     "oceanColor": "#2e6c8c",
+     "sandColor": "#ecd39c",
+     "plainsColor": "#dcb878",
+     "highlandColor": "#bf8f58",
+     "mountainColor": "#8c5c3a"
+    }
+   },
+   "tropic_map": {
+    "name": "tropic_map",
+    "affiliateCode": null,
+    "product": null,
+    "artist": "OPENLINKD",
+    "rarity": "uncommon",
+    "priceHard": 200,
+    "priceSoft": 9000,
+    "effectType": "mapSkin",
+    "attributes": {
+     "type": "palette",
+     "oceanColor": "#1d9fb3",
+     "sandColor": "#f2e0a6",
+     "plainsColor": "#5cc26a",
+     "highlandColor": "#3a9a50",
+     "mountainColor": "#d6e6cf"
+    }
+   },
+   "autumn_map": {
+    "name": "autumn_map",
+    "affiliateCode": null,
+    "product": null,
+    "artist": "OPENLINKD",
+    "rarity": "rare",
+    "priceHard": 400,
+    "priceSoft": 18000,
+    "effectType": "mapSkin",
+    "attributes": {
+     "type": "palette",
+     "oceanColor": "#3d6b86",
+     "sandColor": "#d9c38f",
+     "plainsColor": "#c98a3c",
+     "highlandColor": "#a3592b",
+     "mountainColor": "#ece3d2"
+    }
+   },
+   "parchment_map": {
+    "name": "parchment_map",
+    "affiliateCode": null,
+    "product": null,
+    "artist": "OPENLINKD",
+    "rarity": "rare",
+    "priceHard": 400,
+    "priceSoft": 18000,
+    "effectType": "mapSkin",
+    "attributes": {
+     "type": "palette",
+     "oceanColor": "#a7b6a3",
+     "sandColor": "#e8d8ae",
+     "plainsColor": "#dcc794",
+     "highlandColor": "#c6aa78",
+     "mountainColor": "#9a7c55"
+    }
+   },
+   "ashfall_map": {
+    "name": "ashfall_map",
+    "affiliateCode": null,
+    "product": null,
+    "artist": "OPENLINKD",
+    "rarity": "epic",
+    "priceHard": 1000,
+    "priceSoft": 45000,
+    "effectType": "mapSkin",
+    "attributes": {
+     "type": "palette",
+     "oceanColor": "#1c2830",
+     "sandColor": "#5b4b43",
+     "plainsColor": "#433d3a",
+     "highlandColor": "#6e3b28",
+     "mountainColor": "#b0411f"
+    }
+   },
+   "midnight_map": {
+    "name": "midnight_map",
+    "affiliateCode": null,
+    "product": null,
+    "artist": "OPENLINKD",
+    "rarity": "epic",
+    "priceHard": 1000,
+    "priceSoft": 45000,
+    "effectType": "mapSkin",
+    "attributes": {
+     "type": "palette",
+     "oceanColor": "#0b1230",
+     "sandColor": "#2c3160",
+     "plainsColor": "#1f3c5c",
+     "highlandColor": "#3b2c6c",
+     "mountainColor": "#b3abff"
     }
    }
   }

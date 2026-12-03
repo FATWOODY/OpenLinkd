@@ -166,6 +166,9 @@ export const EFFECT_TYPES = [
   "warship",
   "train",
   "railroad",
+  // OPENLINKD: map skins, a terrain and ocean color palette. Client-side and
+  // owner-only (see applyMapSkin); last so the existing slots keep their order.
+  "mapSkin",
 ] as const;
 export const EffectTypeSchema = z.enum(EFFECT_TYPES);
 
@@ -372,6 +375,35 @@ const RailroadEffectSchema = CosmeticSchema.extend({
   url: z.string().optional(),
 });
 
+// OPENLINKD map skin: replaces the terrain colors (ocean, sand, plains,
+// highland, mountain, and optionally the off-map background) for the owner
+// only. Purely visual; terrain data and gameplay are untouched. Colors are
+// "#rrggbb"; the renderer ignores any it can't parse.
+const HEX = z.string().regex(/^#[0-9a-fA-F]{6}$/);
+export const MapSkinAttributesSchema = z.object({
+  type: z.literal("palette"),
+  oceanColor: HEX,
+  sandColor: HEX,
+  plainsColor: HEX,
+  highlandColor: HEX,
+  mountainColor: HEX,
+  backgroundColor: HEX.optional(),
+});
+export type MapSkinAttributes = z.infer<typeof MapSkinAttributesSchema>;
+
+const MapSkinEffectSchema = CosmeticSchema.extend({
+  effectType: z.literal("mapSkin"),
+  attributes: MapSkinAttributesSchema,
+  url: z.string().optional(),
+});
+
+/** Narrows an Effect to a map skin. */
+export function isMapSkinEffect(
+  effect: Effect,
+): effect is Extract<Effect, { effectType: "mapSkin" }> {
+  return effect.effectType === "mapSkin";
+}
+
 // Any catalog effect, discriminated on effectType. Add a member per effectType.
 export const EffectSchema = z.discriminatedUnion("effectType", [
   TransportShipTrailEffectSchema,
@@ -381,6 +413,7 @@ export const EffectSchema = z.discriminatedUnion("effectType", [
   WarshipEffectSchema,
   TrainEffectSchema,
   RailroadEffectSchema,
+  MapSkinEffectSchema,
 ]);
 
 /**
@@ -564,6 +597,7 @@ export const CosmeticsSchema = z.object({
       warship: lenientRecord(WarshipEffectSchema).optional(),
       train: lenientRecord(TrainEffectSchema).optional(),
       railroad: lenientRecord(RailroadEffectSchema).optional(),
+      mapSkin: lenientRecord(MapSkinEffectSchema).optional(),
     })
     .optional(),
   currencyPacks: z.record(z.string(), PackSchema).optional(),

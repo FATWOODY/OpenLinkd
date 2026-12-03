@@ -9,7 +9,6 @@
  */
 
 import {
-  EFFECT_TYPES,
   type EffectAttributesFor,
   type EffectType,
   NUKE_EXPLOSION_TYPES,
@@ -22,6 +21,8 @@ import {
   EFFECT_EDITOR_TYPES,
   type EffectSlotState,
   fieldsForType,
+  EDITOR_EFFECT_TYPES,
+  type EditorEffectType,
   maxColorsFor,
   slotAttributes,
 } from "./EffectEditorState";
@@ -33,7 +34,7 @@ export interface EffectEditorHooks {
   ): void;
 }
 
-const SLOT_LABELS: Record<EffectType, string> = {
+const SLOT_LABELS: Record<EditorEffectType, string> = {
   transportShipTrail: "Transport Ship Trail",
   nukeTrail: "Nuke Trail",
   structures: "Structures",
@@ -72,9 +73,9 @@ export function buildEffectEditor(
   gui: GUI,
   hooks: EffectEditorHooks,
 ): () => void {
-  const slots: { effectType: EffectType; state: EffectSlotState }[] = [];
+  const slots: { effectType: EditorEffectType; state: EffectSlotState }[] = [];
 
-  for (const effectType of EFFECT_TYPES) {
+  for (const effectType of EDITOR_EFFECT_TYPES) {
     const state = defaultSlotState(effectType);
     slots.push({ effectType, state });
     const folder = gui.addFolder(SLOT_LABELS[effectType]);

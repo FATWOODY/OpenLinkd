@@ -2,6 +2,7 @@ import {
   Crown,
   Effect,
   Flag,
+  isMapSkinEffect,
   isNukeExplosionEffect,
   Pack,
   Pattern,
@@ -17,6 +18,7 @@ import { translateText } from "../Utils";
 import "./CapIcon";
 import { cosmeticDisplayName } from "./CosmeticPresentation";
 import "./EffectPreview";
+import "./OlMapSkinSwatch";
 import { observeNear } from "./LazyVisibility";
 import { renderPatternPreview } from "./PatternPreview";
 import "./PlutoniumIcon";
@@ -124,6 +126,12 @@ export class CosmeticPreview extends LitElement {
       const cosmetic = this.resolved.cosmetic as Effect | null;
       if (cosmetic === null) {
         return this.renderDefaultPreview();
+      }
+      if (isMapSkinEffect(cosmetic)) {
+        return html`<ol-map-skin-swatch
+          class="block w-full h-full"
+          .skin=${cosmetic.attributes}
+        ></ol-map-skin-swatch>`;
       }
       if (isNukeExplosionEffect(cosmetic)) {
         if (cosmetic.attributes.type === "sparkles") {

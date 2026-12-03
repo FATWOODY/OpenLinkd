@@ -39,7 +39,9 @@ export function visibleCosmetics(
     visible.effects = Object.fromEntries(
       Object.entries(cosmetics.effects).filter(([slot]) => {
         const effectType = effectTypeForSlot(slot);
-        return effectType === undefined || visibility[effectType] !== false;
+        // Map skins only ever recolor their owner's own view (applyMapSkin).
+        if (effectType === undefined || effectType === "mapSkin") return true;
+        return visibility[effectType] !== false;
       }),
     );
   }

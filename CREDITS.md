@@ -230,3 +230,15 @@ Re-encoded to 160 kbps MP3 and loudness-normalized; otherwise unchanged.
   glyph outlines and plain gradients. No upstream art is used.
 - Upstream's `OpenFront.ttf` wordmark font, `OF`/`OpenFront` logos, `Favicon.svg`, `icon512_*` icons and
   `KeyArt.jpg` were not replaced one for one: OPENLINKD already used its own files above, so they were deleted.
+
+### Store cosmetics added 2026-12-03 (phase 4)
+
+All original OPENLINKD work made in code, with no third-party art, photos, textures or icons. Released under
+[CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
+
+| Item | Source | License |
+| --- | --- | --- |
+| Map skins `polar_map`, `dune_sea_map`, `tropic_map`, `autumn_map`, `parchment_map`, `ashfall_map`, `midnight_map` | Original terrain and ocean color palettes, `scripts/openlinkd/gen_phase4_cosmetics.py` | CC0 1.0 |
+| Map skin card preview (island drawing) | Original SVG shapes, `src/client/components/OlMapSkinSwatch.ts` | CC0 1.0 |
+| Territory patterns `herringbone`, `basketweave`, `triangles`, `lattice`, `ripples`, `crescents`, `sunburst`, `labyrinth` | Original bit patterns from math formulas, `scripts/openlinkd/gen_phase4_cosmetics.py` | CC0 1.0 |
+| Nuke explosions `plasma_ring`, `solar_flare`, `abyss_ring`, `crimson_embers`, `frost_shards`, `toxic_embers` | Original color and size settings for upstream's built-in explosion renderer (no images) | CC0 1.0 |

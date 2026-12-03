@@ -1,5 +1,6 @@
 import {
   Effect,
+  isMapSkinEffect,
   isNukeExplosionEffect,
   NukeExplosionAttributes,
   Pattern,
@@ -10,6 +11,7 @@ import { base64url } from "jose";
 import { html, LitElement, nothing, PropertyValues } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 import { ResolvedCosmetic } from "../../Cosmetics";
+import { hexToRgb } from "../../render/gl/utils/ColorUtils";
 import {
   CosmeticPreviewConfig,
   CosmeticPreviewRenderer,
@@ -330,6 +332,22 @@ export class CosmeticRenderCanvas extends LitElement {
         cosmeticUnitType: UT_CITY,
         structureLevel: 2,
         effectAttributes: effect.attributes,
+      };
+    }
+    if (isMapSkinEffect(effect)) {
+      // OPENLINKD map skin: the preview map with the skin's terrain colors.
+      const a = effect.attributes;
+      const rgb = (h: string | undefined) =>
+        (h === undefined ? null : hexToRgb(h)) ?? undefined;
+      return {
+        mode: "SKIN",
+        terrainColors: {
+          oceanColor: rgb(a.oceanColor),
+          sandColor: rgb(a.sandColor),
+          plainsColor: rgb(a.plainsColor),
+          highlandColor: rgb(a.highlandColor),
+          mountainColor: rgb(a.mountainColor),
+        },
       };
     }
     if (isNukeExplosionEffect(effect)) {
