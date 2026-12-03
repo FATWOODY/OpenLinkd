@@ -18,6 +18,9 @@ services:
       # Required outside GAME_ENV=dev (ServerEnv.instanceLetter). Same letter
       # the server already minted game ids with when dev defaulted to "a".
       INSTANCE_LETTER: a
+      # Guests (no shop-api account) may host and join multiplayer in prod,
+      # using an anonymous persistent-id token. See CHANGES.md.
+      ALLOW_GUEST_MULTIPLAYER: "true"
     ports:
       - "127.0.0.1:5055:80"
     healthcheck:

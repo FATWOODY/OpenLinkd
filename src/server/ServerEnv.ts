@@ -169,6 +169,14 @@ export class ServerEnv {
   static enforceIpCapInDev(): boolean {
     return process.env.ENFORCE_IP_CAP === "1";
   }
+  // OPENLINKD: when true, verifyClientToken accepts an anonymous persistent-id
+  // (a UUID, no shop-api JWT) in every GAME_ENV, including prod. Guests can
+  // host and join lobbies the way they did in dev. Signed-in JWTs are
+  // unchanged; guests have no account claims, so they cannot wear a
+  // registered username, join clan-only lobbies, or earn account rewards.
+  static allowGuestMultiplayer(): boolean {
+    return /^(1|true|yes)$/i.test(process.env.ALLOW_GUEST_MULTIPLAYER ?? "");
+  }
   static workerIndex(gameID: GameID): number {
     return simpleHash(gameID) % ServerEnv.numWorkers();
   }

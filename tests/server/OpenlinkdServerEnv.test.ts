@@ -25,3 +25,18 @@ describe("OPENLINKD ServerEnv api bases", () => {
     expect(ServerEnv.apiFetchBase()).toBe("http://shop:8080");
   });
 });
+
+describe("OPENLINKD ServerEnv.allowGuestMultiplayer", () => {
+  it("is off unless ALLOW_GUEST_MULTIPLAYER is 1, true, or yes", () => {
+    delete process.env.ALLOW_GUEST_MULTIPLAYER;
+    expect(ServerEnv.allowGuestMultiplayer()).toBe(false);
+    process.env.ALLOW_GUEST_MULTIPLAYER = "0";
+    expect(ServerEnv.allowGuestMultiplayer()).toBe(false);
+    process.env.ALLOW_GUEST_MULTIPLAYER = "true";
+    expect(ServerEnv.allowGuestMultiplayer()).toBe(true);
+    process.env.ALLOW_GUEST_MULTIPLAYER = "YES";
+    expect(ServerEnv.allowGuestMultiplayer()).toBe(true);
+    process.env.ALLOW_GUEST_MULTIPLAYER = "1";
+    expect(ServerEnv.allowGuestMultiplayer()).toBe(true);
+  });
+});

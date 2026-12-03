@@ -23,7 +23,7 @@ export async function verifyClientToken(
   token: string,
 ): Promise<TokenVerificationResult> {
   if (PersistentIdSchema.validate(token)) {
-    if (ServerEnv.env() === GameEnv.Dev) {
+    if (ServerEnv.env() === GameEnv.Dev || ServerEnv.allowGuestMultiplayer()) {
       return { type: "success", persistentId: token, claims: null };
     } else {
       return {

@@ -756,3 +756,29 @@ mode to production mode.
 - Tests: shop-api `/join_verify` cases in `shop-api/test/api.test.js`.
 - Backup tag `backup-pre-prodmode-20261203`.
 
+
+## 2026-12-03 Guest multiplayer in production
+
+Michael asked to keep GAME_ENV=prod but let guests host and join private and
+public lobbies again, the way they did in dev.
+
+- New switch `ALLOW_GUEST_MULTIPLAYER` (true / 1 / yes). Set in `.env` and in
+  `compose.yaml`. When it is on, `verifyClientToken` accepts an anonymous
+  persistent-id (a UUID, no shop-api JWT) even in prod. The client already
+  sends a JWT when signed in and a local persistent-id when not
+  (`getPlayToken`).
+- Guests still have `claims: null`, so they do not get `/users/@me`: no
+  account cosmetics, no clan tag, no friends list, no level badge, no Caps,
+  challenges, mastery, or ranked credit. shop-api attributes game records to
+  `users.id` matching the JWT `sub`; a guest UUID does not match an account.
+  `guestSafeUsername` still blocks a guest from wearing a registered
+  username. Clan-only lobbies still fail closed (only the host, admins, or a
+  member of the host's clan). Ranked still requires a signed-in account.
+- Everything else from the prod switch stays: `INSTANCE_LETTER=a`,
+  `join_verify` (test Turnstile site key, siteverify skipped without a
+  secret), duplicate-session eviction, the 3-clients-per-IP cap, 75 s public
+  lobby countdown, and public-listing entitlement checks.
+- Tests: `tests/server/OlGuestMultiplayer.test.ts` and
+  `tests/server/OpenlinkdServerEnv.test.ts`.
+- Backup tag `backup-pre-guestmp-20261203`.
+
