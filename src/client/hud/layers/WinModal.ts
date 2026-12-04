@@ -45,6 +45,7 @@ import {
   momentShareText,
   momentShareUrl,
 } from "../../MomentShare";
+import { type OlRecapCard, recapFrom } from "../../OlRecapCard";
 import { Platform } from "../../Platform";
 import { CLASS_META, classIconSvg } from "../../PlayerClassMeta";
 import { MAX_PRESTIGE, reachedLegendThisGame } from "../../Progression";
@@ -270,6 +271,17 @@ export class WinModal extends LitElement implements Controller {
           )}
           ${this.renderShare()}
           ${
+            // OPENLINKD recap card (OlRecapCard.ts): a shareable PNG.
+            this.game?.myPlayer()?.hasSpawned()
+              ? this.actionButton(
+                  "quiet",
+                  "Recap",
+                  () => this.openRecap(),
+                  "recap",
+                )
+              : null
+          }
+          ${
             this.requeueMode !== null
               ? this.actionButton(
                   "main",
@@ -312,7 +324,14 @@ export class WinModal extends LitElement implements Controller {
       <legend-ceremony
         @legend-ceremony-closed=${this.onLegendCeremonyClosed}
       ></legend-ceremony>
+      <ol-recap-card></ol-recap-card>
     `;
+  }
+
+  private openRecap(): void {
+    const d = recapFrom(this.game, this.isWin);
+    if (!d) return;
+    this.querySelector<OlRecapCard>("ol-recap-card")?.open(d);
   }
 
   // The server's result for this game made the player a Legend: the moment

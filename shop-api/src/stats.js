@@ -17,7 +17,9 @@
 import zlib from "node:zlib";
 import { applyLedger, tx } from "./db.js";
 import { CAPS_RULES, capToday, capsDay, computeGameCaps, levelRewards } from "./caps.js";
+import { createAchievements } from "./achievements.js";
 import { createChallenges } from "./challenges.js";
+import { createEvents } from "./events.js";
 import { createMastery } from "./mastery.js";
 import { createSeasons } from "./seasons.js";
 
@@ -120,6 +122,9 @@ const STATS_COLUMNS = [
   ["rk_index", "INTEGER"], ["rk_expected", "REAL"], ["rk_note", "TEXT"],
   // OPENLINKD phase 2: class played and finishing place (1 = won).
   ["player_class", "TEXT"], ["placement", "INTEGER"],
+  // OPENLINKD winter batch: per-game facts for achievements and events
+  // (see factsOf). NULL when the record was pruned before they were stored.
+  ["elims", "INTEGER"], ["nukes", "INTEGER"], ["land_peak", "INTEGER"], ["land_ddp", "INTEGER"], ["land_ddt", "INTEGER"],
 ];
 /** Class a record player used (absent means Commander). */
 export function classOf(p) {
@@ -130,6 +135,17 @@ export function placementOf(p, result) {
   if (result === "victory") return 1;
   const d = Number(p?.stats?.deathPosition);
   return Number.isInteger(d) && d > 1 ? d : null;
+}
+const num = (v) => { const x = Number(v); return Number.isFinite(x) && x > 0 ? Math.floor(x) : 0; };
+/** Facts from one record player: eliminations (players + nations), nukes launched, land peak and deepest drawdown. */
+export function factsOf(p) {
+  const st = p?.stats ?? {};
+  const conq = Array.isArray(st.conquests) ? st.conquests : [st.conquests];
+  const b = st.bombs ?? {};
+  const launched = (k) => num(Array.isArray(b[k]) ? b[k][0] : 0);
+  const tiles = Array.isArray(st.tiles) ? st.tiles : [];
+  return { elims: num(conq[0]) + num(conq[1]), nukes: launched("abomb") + launched("hbomb") + launched("mirv"),
+    landPeak: num(tiles[0]), ddp: num(tiles[1]), ddt: tiles.length > 2 ? num(tiles[2]) : null };
 }
 function migrate(db) {
   const have = new Set(db.prepare("PRAGMA table_info(game_players)").all().map((c) => c.name));
@@ -144,6 +160,13 @@ export function createStats(db, { now = () => Date.now(), log = console } = {}) 
   const challenges = createChallenges(db, { now, applyLedger });
   const mastery = createMastery(db, { now });
   const seasons = createSeasons(db, { now, unlock: mastery.unlock });
+  const achievements = createAchievements(db, { now, unlock: mastery.unlock });
+  const events = createEvents(db, { now, applyLedger, achievements, addEarned: (u, n) => seasons.addEarned(u, n) });
+  const setFacts = (gameId, userId, p) => {
+    const f = factsOf(p);
+    db.prepare("UPDATE game_players SET elims=?, nukes=?, land_peak=?, land_ddp=?, land_ddt=? WHERE game_id=? AND user_id=?")
+      .run(f.elims, f.nukes, f.landPeak, f.ddp, f.ddt, gameId, userId);
+  };
   const userXp = (userId) => db.prepare("SELECT COALESCE(SUM(xp),0) AS x FROM game_players WHERE user_id=?").get(userId).x;
   const ffaState = (userId) => db.prepare(
     "SELECT rating_after AS r, rated_index AS n FROM game_players WHERE user_id=? AND rating_after IS NOT NULL ORDER BY rated_index DESC LIMIT 1").get(userId);
@@ -244,6 +267,7 @@ export function createStats(db, { now = () => Date.now(), log = console } = {}) 
           xp.eligible ? xp.breakdown.total : 0, xpBefore, JSON.stringify(xp), ratingBefore, ratingAfter, ratedIndex, expected, now());
         db.prepare("UPDATE game_players SET player_class=?, placement=? WHERE game_id=? AND user_id=?")
           .run(classOf(r.p), placementOf(r.p, r.result), gameId, r.userId);
+        setFacts(gameId, r.userId, r.p);
         if (isRanked) {
           const k = rk.get(r.userId) ?? {};
           db.prepare("UPDATE game_players SET ranked=1, rk_season=?, rk_before=?, rk_after=?, rk_index=?, rk_expected=?, rk_note=? WHERE game_id=? AND user_id=?")
@@ -256,6 +280,8 @@ export function createStats(db, { now = () => Date.now(), log = console } = {}) 
         // Season Caps: verified play only (never single-player uploads).
         if (gameType !== "Singleplayer") seasons.addEarned(r.userId, paid.total + done.reduce((a, d) => a + d.reward, 0));
       }
+      // OPENLINKD achievements and the Winter 2026 event: verified public games only.
+      if (gameType === "Public") for (const r of rows) { achievements.scan(r.userId); events.settle(r.userId); }
       db.prepare("INSERT OR IGNORE INTO game_processed(game_id,processed_at,attributed) VALUES (?,?,?)").run(gameId, now(), rows.length);
       return rows.length;
     });
@@ -344,6 +370,34 @@ export function createStats(db, { now = () => Date.now(), log = console } = {}) 
       } catch (e) { log.warn("class backfill failed", game_id, e.message); }
     }
     return n;
+  }
+
+  /** Fill per-game facts on rows stored before those columns existed (records still archived). */
+  function backfillFacts() {
+    const ids = db.prepare(`SELECT DISTINCT gp.game_id FROM game_players gp JOIN game_records g ON g.id=gp.game_id WHERE gp.elims IS NULL`).all();
+    let n = 0;
+    for (const { game_id } of ids) {
+      try {
+        const row = db.prepare("SELECT data FROM game_records WHERE id=?").get(game_id);
+        const rec = JSON.parse(zlib.gunzipSync(Buffer.from(row.data)).toString("utf8"));
+        const players = Array.isArray(rec?.info?.players) ? rec.info.players : [];
+        tx(db, () => {
+          for (const r of db.prepare("SELECT user_id, client_id FROM game_players WHERE game_id=? AND elims IS NULL").all(game_id)) {
+            const p = players.find((x) => String(x?.clientID) === String(r.client_id)) ?? players.find((x) => String(x?.persistentID) === r.user_id) ?? null;
+            setFacts(game_id, r.user_id, p);
+            n++;
+          }
+        });
+      } catch (e) { log.warn("facts backfill failed", game_id, e.message); }
+    }
+    return n;
+  }
+  /** Startup: facts, then achievements from all match history, then the live event. */
+  function backfillAchievements() {
+    const facts = backfillFacts();
+    const awarded = tx(db, () => achievements.backfill());
+    const eventPaid = tx(db, () => events.backfill());
+    return { facts, awarded, eventPaid };
   }
 
   // ---- read side
@@ -512,5 +566,5 @@ export function createStats(db, { now = () => Date.now(), log = console } = {}) 
 
   const config = () => ({ version: 1, maxLevel: MAX_LEVEL, maxPrestige: MAX_PRESTIGE, levels: CURVE, requireStatsAgreed: false, scoresSingleplayer: true });
 
-  return { processRecord, backfill, backfillClasses, challenges, mastery, seasons, capsToday, capsRules: () => CAPS_RULES, rankedState, meRanked, rankedPosition, rankedRules: () => RANKED, rankedBoard, statsTree, profile, games, leaderboard, gameXp, gameRating, config, progress: (userId) => progressFor(userXp(userId)), PAGE, MAX_PAGES };
+  return { processRecord, backfill, backfillClasses, backfillAchievements, achievements, events, challenges, mastery, seasons, capsToday, capsRules: () => CAPS_RULES, rankedState, meRanked, rankedPosition, rankedRules: () => RANKED, rankedBoard, statsTree, profile, games, leaderboard, gameXp, gameRating, config, progress: (userId) => progressFor(userXp(userId)), PAGE, MAX_PAGES };
 }

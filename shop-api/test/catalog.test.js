@@ -44,5 +44,9 @@ test("every priced cosmetic has a price in both currencies, real palettes and an
       assert.ok(fs.existsSync(path.join(root, i.url)), `${k}/${name}: ${i.url} ships`);
     }
   }
-  for (const g of Object.values(catalog.effects)) for (const [name, e] of Object.entries(g)) assert.ok(e.priceHard > 0, `effect ${name} priced`);
+  // Event rewards (an "event" key, see scripts/openlinkd/gen_winter_cosmetics.py) are never sold.
+  for (const g of Object.values(catalog.effects)) for (const [name, e] of Object.entries(g)) {
+    if (e.event) assert.ok(e.priceHard === undefined && e.priceSoft === undefined, `event effect ${name} is not for sale`);
+    else assert.ok(e.priceHard > 0, `effect ${name} priced`);
+  }
 });

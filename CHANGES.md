@@ -782,3 +782,41 @@ public lobbies again, the way they did in dev.
   `tests/server/OpenlinkdServerEnv.test.ts`.
 - Backup tag `backup-pre-guestmp-20261203`.
 
+
+## 2026-12-04 Winter event, recap card, achievements (feature batch phase 1)
+
+- Winter 2026 event (`shop-api/src/events.js`): Dec 1 00:00 to Dec 31
+  11:59:59 PM CT. Four challenges, counted from the server's verified results
+  of public games (Ranked included, 60 s or longer) that started in the
+  window, so games from Dec 1 count: play 10 games (500 Caps and the Holly
+  Burst nuke explosion), play 120 minutes (500), eliminate 15 players or
+  nations (750), win a game (1000). Each pays once (ledger `ev:winter2026:*`).
+  Finishing all four grants the exclusive Winter 2026 badge and title. Nothing
+  is paid or granted after the window. The Snowfall map skin is a free claim
+  for any signed-in account in December (`POST /users/@me/event/claim`).
+  Neither item is sold (`"event": "winter2026"`, no price;
+  `scripts/openlinkd/gen_winter_cosmetics.py`), so both stay exclusive.
+  `GET /public/event`, `GET /users/@me/event`. Menu banner with a countdown
+  and an expandable event panel; "Winter 2026" tab in the account modal.
+- Achievements (`shop-api/src/achievements.js`): 15 permanent badges from
+  verified public games only: First Victory, Regular (10 games), Veteran (100),
+  Warlord of Ten (10 wins), Clean Hands (win without launching a nuke),
+  Comeback (win after losing 75% of your land), Last One Standing (win with 5+
+  people), Hunter (10 eliminations), Executioner (100), a win badge per class,
+  and the Winter 2026 event badge. Each unlocks a name title (Mastery tab).
+  Per-game facts are stored on `game_players` (`elims`, `nukes`, `land_peak`,
+  `land_ddp`, `land_ddt`) and backfilled from archived records at startup,
+  then badges are backfilled from all match history.
+  `GET /users/@me/achievements`, `GET /public/player/<id>/achievements`, and
+  `/users/@me` `achievements.player` is filled. New "Achievements" tab.
+  Cut: "win from the smallest start" (records have no start size); replaced
+  by Comeback and Last One Standing.
+- Recap card (`src/client/OlRecapCard.ts`): "Recap" on the end-of-game card
+  draws a 1200x630 PNG in the browser (place, class, eliminations, land held,
+  map, length, OPENLINKD branding, openlinkd.com and the game link) with
+  Download, Copy image, Copy link and Share. The public link is the existing
+  `/game/<id>` page; no server-side image.
+- Guests earn nothing (no account), private and single-player games do not
+  count. Cosmetic and Caps rewards only, no gameplay effect.
+- Tests: `shop-api/test/winter.test.js`, `tests/OpenlinkdWinter.test.ts`.
+- Backup tag `backup-pre-winter-20261204`.

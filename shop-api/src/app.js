@@ -35,6 +35,8 @@ export async function createApp(cfg, deps = {}) {
     if (b.records) log.info("stats backfill", JSON.stringify(b));
     const c = stats.backfillClasses();
     if (c) log.info("class backfill", c);
+    const a = stats.backfillAchievements();
+    if (a.facts || a.awarded || a.eventPaid) log.info("achievements backfill", JSON.stringify(a));
   } catch (e) { log.error("stats backfill", e.stack ?? e); }
   // OPENLINKD seasons: award finished seasons' top 10 at startup and hourly
   // (idempotent; GET /public/season also settles first).
@@ -194,7 +196,7 @@ export async function createApp(cfg, deps = {}) {
         usernameClaimExpiresAt: null,
         nextUsernameChangeAt: null,
         flares,
-        achievements: { singleplayerMap: [], player: [] },
+        achievements: { singleplayerMap: [], player: stats.achievements.meRows(u.id) },
         progress: stats.progress(u.id),
         currency: { soft: u.soft, hard: u.hard },
         caps: stats.capsToday(u.id),
@@ -625,6 +627,29 @@ export async function createApp(cfg, deps = {}) {
   route("GET", "/users/@me/challenges", authed(async (req, res, body, url, u) => {
     if (limited(res, `chal:${u.id}`, 120, 60_000)) return;
     return json(res, 200, stats.challenges.current(u.id));
+  }));
+  // OPENLINKD achievements (achievements.js) and the Winter 2026 event (events.js).
+  route("GET", "/users/@me/achievements", authed(async (req, res, body, url, u) => {
+    if (limited(res, `ach:${u.id}`, 120, 60_000)) return;
+    return json(res, 200, stats.achievements.list(u.id));
+  }));
+  proute("GET", /^\/public\/player\/([A-Za-z0-9_-]{1,40})\/achievements$/, async (req, res, body, url) => {
+    if (publicLimited(req, res)) return;
+    const u = userByPublicId(url.params[0]);
+    return u ? json(res, 200, stats.achievements.list(u.id)) : json(res, 404, { error: "not_found" });
+  });
+  route("GET", "/public/event", async (req, res) => {
+    if (publicLimited(req, res)) return;
+    return json(res, 200, stats.events.current(null), { "Cache-Control": "public, max-age=60" });
+  });
+  route("GET", "/users/@me/event", authed(async (req, res, body, url, u) => {
+    if (limited(res, `ev:${u.id}`, 120, 60_000)) return;
+    return json(res, 200, stats.events.current(u.id));
+  }));
+  route("POST", "/users/@me/event/claim", authed(async (req, res, body, url, u) => {
+    if (limited(res, `evc:${u.id}`, 10, 60_000)) return;
+    const r = stats.events.claimFree(u.id);
+    return json(res, r.status, r.body);
   }));
   // OPENLINKD phase 2: seasons, class mastery, name cosmetics, stats summary.
   route("GET", "/public/season", async (req, res) => {

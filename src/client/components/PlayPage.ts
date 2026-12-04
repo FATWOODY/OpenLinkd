@@ -9,6 +9,7 @@ import "./ClassPicker";
 import "./WeeklyRuleBanner";
 import "./ChallengesPanel";
 import "./OlProgressPanels";
+import "./OlWinterPanels";
 import "./HomeShoutbox";
 
 @customElement("play-page")
@@ -119,6 +120,8 @@ export class PlayPage extends LitElement {
           </div>
         </div>
 
+        <!-- OPENLINKD Winter 2026 event (December 2026 only), with a countdown. -->
+        <ol-winter-banner class="block"></ol-winter-banner>
         <!-- OPENLINKD weekly rule for public FFA lobbies, with a countdown. -->
         <weekly-rule-banner class="block"></weekly-rule-banner>
         <!-- OPENLINKD season name, countdown and a link to the board. -->

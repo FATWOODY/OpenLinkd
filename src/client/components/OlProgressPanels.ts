@@ -183,7 +183,9 @@ export class OlMasteryPanel extends LitElement {
     const need =
       i.source === "season"
         ? `Season ${i.season} top 10`
-        : `Mastery ${i.level}`;
+        : i.source === "mastery"
+          ? `Mastery ${i.level}`
+          : "an achievement";
     return html`<button
       class="ol-ident-item rounded-lg border px-2 py-1 text-[11px] font-semibold text-left transition
         ${
@@ -225,6 +227,10 @@ export class OlMasteryPanel extends LitElement {
     const titleItem = d.items.find((i) => i.id === sel.title);
     const borderItem = d.items.find((i) => i.id === sel.border);
     const seasonItems = d.items.filter((i) => i.source === "season");
+    // OPENLINKD winter batch: titles from achievements and events (only unlocked ones are listed).
+    const badgeItems = d.items.filter(
+      (i) => i.source === "achievement" || i.source === "event",
+    );
     return html`<div class="ol-mastery flex flex-col gap-4">
       <p class="text-[12px] text-white/60 leading-snug">
         Each class earns mastery XP from the XP of verified public and private
@@ -290,6 +296,23 @@ export class OlMasteryPanel extends LitElement {
               >
               <div class="grid grid-cols-2 sm:grid-cols-5 gap-1.5">
                 ${seasonItems.map((i) =>
+                  this.renderItem(i, sel.title === i.id || sel.border === i.id),
+                )}
+              </div>
+            </section>`
+          : nothing
+      }
+      ${
+        badgeItems.length
+          ? html`<section
+              class="rounded-xl border border-sky-300/30 px-3 py-2 flex flex-col gap-2"
+              data-badge-titles
+            >
+              <span class="text-sm font-bold text-sky-200"
+                >Achievement and event titles</span
+              >
+              <div class="grid grid-cols-2 sm:grid-cols-5 gap-1.5">
+                ${badgeItems.map((i) =>
                   this.renderItem(i, sel.title === i.id || sel.border === i.id),
                 )}
               </div>

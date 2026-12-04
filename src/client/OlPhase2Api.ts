@@ -40,7 +40,8 @@ export interface StatsSummary {
 export interface IdentityItem {
   id: string;
   kind: "title" | "border";
-  source: "mastery" | "season";
+  source: "mastery" | "season" | "achievement" | "event";
+  achievement?: string;
   playerClass?: string;
   level?: number;
   season?: number;

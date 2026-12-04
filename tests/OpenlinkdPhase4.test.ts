@@ -60,9 +60,16 @@ const BOOMS: [string, string][] = [
 
 describe("OPENLINKD phase 4 catalog", () => {
   it("parses every new item (none dropped by the lenient effect records)", () => {
-    expect(Object.keys(catalog.effects?.mapSkin ?? {}).sort()).toEqual(
-      [...SKINS].sort(),
+    // Event skins (an "event" key, e.g. Winter 2026's snowfall_map) are
+    // checked in OpenlinkdWinter.test.ts.
+    const eventSkins = Object.keys(raw.effects.mapSkin).filter(
+      (n) => raw.effects.mapSkin[n].event,
     );
+    expect(
+      Object.keys(catalog.effects?.mapSkin ?? {})
+        .filter((n) => !eventSkins.includes(n))
+        .sort(),
+    ).toEqual([...SKINS].sort());
     for (const n of PATTERNS) {
       const p = catalog.patterns[n];
       expect(p, n).toBeDefined();

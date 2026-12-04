@@ -5,6 +5,8 @@
 // No gameplay power. Season top-10 cosmetics (seasons.js) are stored as
 // unlocks in identity_unlocks. A player shows at most one title and one
 // border (user_identity), validated against what they have unlocked.
+import { achievementInfo } from "./achievements.js";
+
 export const MASTERY_RULES = Object.freeze({
   revision: 1,
   gameTypes: ["Public", "Private"],
@@ -25,6 +27,12 @@ const LEVEL_REWARDS = { 1: ["title", 0], 2: ["border", "class"], 3: ["title", 1]
 
 /** Catalog entry for an item id, or null. */
 export function itemInfo(id) {
+  // Achievement titles (achievements.js): title:ach:<achievement id>.
+  const am = /^title:ach:([a-z0-9_]{2,32})$/.exec(String(id ?? ""));
+  if (am) {
+    const a = achievementInfo(am[1]);
+    return a ? { id, kind: "title", source: a.event ? "event" : "achievement", achievement: a.id, label: a.name, color: a.color } : null;
+  }
   const m = /^(title|border):([a-z]+):(\d+)$/.exec(String(id ?? ""));
   if (!m) return null;
   const [, kind, group, nStr] = m; const n = Number(nStr);

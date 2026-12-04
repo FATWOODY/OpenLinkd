@@ -87,7 +87,8 @@ test("mastery levels unlock titles/borders; selection is validated; userMe shown
   w.game({ cls: "tycoon", win: true });
   w.db.prepare("UPDATE game_players SET xp=1600 WHERE user_id='u1'").run();
   const id = w.stats.mastery.identity("u1");
-  const unlocked = id.items.filter((i) => i.unlocked).map((i) => i.id).sort();
+  // Achievement titles (achievements.js) unlock alongside; this checks mastery ones.
+  const unlocked = id.items.filter((i) => i.unlocked && i.source === "mastery").map((i) => i.id).sort();
   assert.deepEqual(unlocked, ["border:tycoon:2", "title:tycoon:1"]);
   const r = w.stats.mastery.select("u1", { title: "title:tycoon:1", border: "border:tycoon:2" });
   assert.equal(r.selected.title, "title:tycoon:1");
@@ -123,7 +124,7 @@ test("season Caps: verified play only, balances untouched; top 10 awarded once a
   const winners = w.db.prepare("SELECT user_id FROM identity_unlocks WHERE item='border:season:1' ORDER BY user_id").all().map((r) => r.user_id);
   assert.equal(winners.length, 10);
   assert.ok(!winners.includes("u1") && !winners.includes("u2"));
-  assert.equal(w.db.prepare("SELECT COUNT(*) AS n FROM identity_unlocks").get().n, 20);
+  assert.equal(w.db.prepare("SELECT COUNT(*) AS n FROM identity_unlocks WHERE item LIKE '%:season:%'").get().n, 20);
   assert.deepEqual(w.db.prepare("SELECT id, soft FROM users ORDER BY id").all().map((r) => ({ ...r })), bal);
   const s2 = w.stats.seasons.current("u12");
   assert.equal(s2.season, 2); assert.deepEqual(s2.top, []); assert.equal(s2.me.rank, null);

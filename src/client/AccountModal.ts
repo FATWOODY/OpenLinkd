@@ -44,27 +44,28 @@ import "./components/CurrencyDisplay";
 import "./components/Difficulties";
 import { ffaSummaryFromMe } from "./components/ffaRating/FfaRatingSummary";
 import "./components/FriendsList";
-import type { PrestigeFlow } from "./components/PrestigeFlow";
+import { WINTER_2026_ENDS_AT } from "./components/OlWinterPanels";
 import "./components/ProfileCard";
 import "./components/ProfileProgression";
 import "./components/RewardsPanel";
+import type { PrestigeFlow } from "./components/PrestigeFlow";
 import type { RewardsChangedDetail } from "./components/RewardsPanel";
 import { googleLinkButton } from "./components/ui/GoogleLinkButton";
 import { modalHeader } from "./components/ui/ModalHeader";
 import { desktopLinkGate, isSteamShell } from "./DesktopShell";
-import { gamePortal, type PortalUser } from "./GamePortal";
 import "./GameStatsModal";
+import { gamePortal, type PortalUser } from "./GamePortal";
 import { showInGameAlert } from "./InGameModal";
 import { consumeLinkResult } from "./LinkResult";
-import { consumeLoginResult, LoginResult } from "./LoginResult";
 import "./PlayerProfileModal";
+import { consumeLoginResult, LoginResult } from "./LoginResult";
 import { loadPlayerProgress } from "./PlayerProgress";
+import "./components/OlProgressPanels";
 import {
   PROVISIONAL_PROGRESS_CHANGED,
   provisionalProgress,
   scoredGames,
 } from "./ProvisionalProgress";
-import "./components/OlProgressPanels";
 import { steamSDK } from "./SteamSDK";
 import { playerProfileUrl } from "./utilities/PlayerProfileUrl";
 import { currentPagePath, translateText } from "./Utils";
@@ -289,6 +290,11 @@ export class AccountModal extends BaseModal {
         // OPENLINKD phase 2: class mastery (titles, borders) and seasons.
         { key: "mastery", label: "Mastery" },
         { key: "season", label: "Season" },
+        // OPENLINKD winter batch: permanent badges and the December event.
+        { key: "achievements", label: "Achievements" },
+        ...(Date.now() < WINTER_2026_ENDS_AT
+          ? [{ key: "winter", label: "Winter 2026" }]
+          : []),
       ],
     };
   }
@@ -344,6 +350,12 @@ export class AccountModal extends BaseModal {
         ></ol-mastery-panel>`;
       case "season":
         return html`<ol-season-board class="block"></ol-season-board>`;
+      case "achievements":
+        return html`<ol-achievements-panel
+          class="block"
+        ></ol-achievements-panel>`;
+      case "winter":
+        return html`<ol-winter-event class="block"></ol-winter-event>`;
       default:
         return this.renderAccountTab();
     }
@@ -1170,7 +1182,8 @@ export class AccountModal extends BaseModal {
     const tab = (mode: "login" | "register", label: string) =>
       html`<button
         class="flex-1 py-2 rounded-lg text-sm font-bold ${
-          this.authMode === mode || (mode === "login" && this.authMode === "forgot")
+          this.authMode === mode ||
+          (mode === "login" && this.authMode === "forgot")
             ? "bg-white/15 text-white"
             : "text-white/50 hover:text-white"
         }"

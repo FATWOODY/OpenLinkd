@@ -1621,6 +1621,30 @@
      "transitionSpeed": 1,
      "density": 140
     }
+   },
+   "holly_burst": {
+    "name": "holly_burst",
+    "affiliateCode": null,
+    "product": null,
+    "artist": "OPENLINKD",
+    "rarity": "epic",
+    "event": "winter2026",
+    "effectType": "nukeExplosion",
+    "attributes": {
+     "type": "sparkles",
+     "nukeType": "atom",
+     "colors": [
+      "#e63946",
+      "#2a9d8f",
+      "#ffd166",
+      "#ffffff"
+     ],
+     "size": 210,
+     "speed": 140,
+     "thickness": 4,
+     "transitionSpeed": 2,
+     "density": 360
+    }
    }
   },
   "structures": {
@@ -1874,6 +1898,23 @@
      "plainsColor": "#1f3c5c",
      "highlandColor": "#3b2c6c",
      "mountainColor": "#b3abff"
+    }
+   },
+   "snowfall_map": {
+    "name": "snowfall_map",
+    "affiliateCode": null,
+    "product": null,
+    "artist": "OPENLINKD",
+    "rarity": "epic",
+    "event": "winter2026",
+    "effectType": "mapSkin",
+    "attributes": {
+     "type": "palette",
+     "oceanColor": "#1d4466",
+     "sandColor": "#cfe3ee",
+     "plainsColor": "#f4f8fb",
+     "highlandColor": "#b9d3e6",
+     "mountainColor": "#ffffff"
     }
    }
   }
