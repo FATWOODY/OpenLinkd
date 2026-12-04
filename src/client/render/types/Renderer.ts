@@ -33,6 +33,12 @@ export interface PlayerStatic {
   verified?: boolean;
   /** OPENLINKD class icon left of the name: 0/absent none, 1 tycoon .. 4 aviator. */
   classIcon?: number;
+  /** OPENLINKD title under the name (mastery, achievement, season or champion), or undefined. */
+  title?: string;
+  /** Hex color of the title (e.g. "#f59e0b"). */
+  titleColor?: string;
+  /** The real display name the title belongs to: hidden while another (anonymized) name shows. */
+  titleName?: string;
   /** Hex color (e.g. "#ff0000"). Populated from territoryColor (live) or palette (replay). */
   color?: string;
 }

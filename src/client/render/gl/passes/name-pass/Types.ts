@@ -68,6 +68,10 @@ export interface PlayerSlot {
   crownLayerIdx: number;
   emojiAtlasIdx: number;
   nameHalfWidth: number;
+  /** OPENLINKD: written length of the title line (0 = none or not written yet). */
+  titleLen: number;
+  /** The title text last written, to rewrite it when it changes. */
+  titleText: string;
 
   // Status flags (individual booleans, written as 1.0/0.0 to GPU)
   crown: boolean;
@@ -98,5 +102,5 @@ export const CHAR_RANGE = 384;
 /** Max characters per text line (name or troop count). */
 export const MAX_CHARS = 32;
 
-/** Lines per player: 0 = name, 1 = troop count. */
-export const LINES_PER_PLAYER = 2;
+/** Lines per player: 0 = name, 1 = troop count, 2 = OPENLINKD title. */
+export const LINES_PER_PLAYER = 3;

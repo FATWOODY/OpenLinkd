@@ -86,6 +86,7 @@ import {
 import { ListingState } from "./ListingState";
 import { BOOST_HOLD_MS } from "./LobbyBoost";
 import { friendsLookup, NameVisibility } from "./NameVisibility";
+import { withOlTitle } from "./OlIdentity";
 import { poolTargetFor } from "./PoolRouting";
 import { Roster } from "./Roster";
 import { ServerEnv } from "./ServerEnv";
@@ -1200,7 +1201,9 @@ export class GameServer {
         username: c.username,
         clanTag: this.startClanTag(c),
         clientID: c.clientID,
-        cosmetics: c.cosmetics,
+        // OPENLINKD phase 3: the picked title rides with the cosmetics so it
+        // draws under the name on the map (server-stamped, display-only).
+        cosmetics: withOlTitle(c.cosmetics, c.olIdentity),
         isLobbyCreator: this.lobbyCreatorID === c.clientID,
         friends: friendsFor(c),
         teamIndex: this.matchmakingTeamIndex(c),

@@ -34,7 +34,6 @@ import {
 import "./components/ToggleInputCard";
 import { modalHeader } from "./components/ui/ModalHeader";
 import { getPlayerCosmetics, prewarmCosmetics } from "./Cosmetics";
-import { joinPlayerClass } from "./PlayerClassChoice";
 import { gamePortal } from "./GamePortal";
 import { GameStartingModal } from "./GameStartingModal";
 import { showInGameAlert } from "./InGameModal";
@@ -45,6 +44,7 @@ import {
   saveLobbyPreset,
 } from "./LobbyPresets";
 import { JoinLobbyEvent } from "./Main";
+import { joinPlayerClass } from "./PlayerClassChoice";
 import { fallbackPlayerName, ResolvedPlayerName } from "./PlayerName";
 import { downloadSavedGame } from "./SavedGamesApi";
 import { lastUserMeResponse } from "./UserMeBroadcast";
@@ -1231,9 +1231,12 @@ export class SinglePlayerModal extends BaseModal {
         // without touching the network at all.
         return {
           resolvedName,
-          cosmetics: await getPlayerCosmetics({
-            verified: resolvedName.verified,
-          }),
+          cosmetics: withOwnOlTitle(
+            await getPlayerCosmetics({
+              verified: resolvedName.verified,
+            }),
+            resolvedName.verified === true,
+          ),
         };
       })(),
       START_PREPARE_DEADLINE_MS,
@@ -1539,4 +1542,26 @@ export class SinglePlayerModal extends BaseModal {
       // Leave existing values unchanged so the UI stays consistent
     }
   }
+}
+
+/**
+ * OPENLINKD phase 3: in single player there is no game server to stamp the
+ * title, so the player's own picked title (their /users/@me) is drawn under
+ * their name, only when they play under their account name.
+ */
+function withOwnOlTitle(
+  cosmetics: PlayerCosmetics,
+  verified: boolean,
+): PlayerCosmetics {
+  const me = verified ? lastUserMeResponse()?.response : false;
+  const id = me ? me.player.identity : null;
+  if (!id?.title) return cosmetics;
+  const color =
+    id.titleColor && /^#[0-9a-f]{6}$/.test(id.titleColor)
+      ? id.titleColor
+      : undefined;
+  return {
+    ...cosmetics,
+    olTitle: { label: id.title.slice(0, 24), ...(color ? { color } : {}) },
+  };
 }

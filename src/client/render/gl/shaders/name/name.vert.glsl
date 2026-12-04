@@ -35,8 +35,13 @@ out vec2 vUV;
 out vec4 vPlayerColor;  // player territory color (rgb) + alpha
 out float vNameShade;     // name fill grayscale shade (0.0 = black)
 flat out float vHighlight; // 1.0 when this player is hovered (white glow)
+flat out vec4 vFillOverride; // OPENLINKD title line: rgb fill, a = 1 to use it
+
+// OPENLINKD title line (lineIdx 2) size relative to the name.
+const float TITLE_SCALE = 0.5;
 
 void main() {
+  vFillOverride = vec4(0.0);
   // 1. Decode instance ID → playerIdx, lineIdx, charPos
   int slotsPerPlayer = LINES * MAX_CHARS_PER_LINE;
   int playerIdx = gl_InstanceID / slotsPerPlayer;
@@ -63,7 +68,9 @@ void main() {
   }
 
   // String length for this line
-  int len = (lineIdx == 0) ? int(pd3.x) : int(pd3.y);
+  // OPENLINKD: column 9 = titleLen, title r, g, b.
+  vec4 pd9 = texelFetch(uPlayerData, ivec2(9, playerIdx), 0);
+  int len = (lineIdx == 0) ? int(pd3.x) : (lineIdx == 1) ? int(pd3.y) : int(pd9.x);
   if (charPos >= len) {
     gl_Position = vec4(0.0);
     vUV = vec2(0.0);
@@ -108,6 +115,8 @@ void main() {
   // Troop count is smaller
   if (lineIdx == 1) {
     worldScale *= uTroopSizeMultiplier;
+  } else if (lineIdx == 2) {
+    worldScale *= TITLE_SCALE;
   }
 
   // Zoom-based culling: compute screen-space size and skip if too small.
@@ -123,7 +132,9 @@ void main() {
     worldScale *= boost;
     screenSize = uCullThreshold;
   }
-  if (screenSize < uCullThreshold && !isHighlighted) {
+  // The smaller title line drops out first when zooming out.
+  bool titleTooSmall = lineIdx == 2 && screenSize * TITLE_SCALE < uCullThreshold * 0.8;
+  if ((screenSize < uCullThreshold && !isHighlighted) || titleTooSmall) {
     gl_Position = vec4(0.0);
     vUV = vec2(0.0);
     vPlayerColor = vec4(0.0);
@@ -160,7 +171,10 @@ void main() {
   // 8. Compute world-space quad position
   float baselineY = -uBase * 0.5; // center vertically
   // Use name-line scale for offset so troops sit below the name, not overlapping
-  float lineOffsetY = (lineIdx == 1) ? uBase * nameWorldScale * 1.1 : 0.0;
+  // OPENLINKD: the title sits just under the troop count.
+  float lineOffsetY = (lineIdx == 1) ? uBase * nameWorldScale * 1.1
+    : (lineIdx == 2) ? uBase * nameWorldScale * (1.15 + 0.5 * uTroopSizeMultiplier + 0.5 * TITLE_SCALE)
+    : 0.0;
 
   vec2 glyphOrigin = vec2(
     cursorX + m0.y,  // + xoffset
@@ -185,4 +199,5 @@ void main() {
   vPlayerColor = vec4(pd2.rgb, pd2.a * hoverAlpha); // player territory color + alpha
   vNameShade = pd3.z;         // name fill grayscale shade (0.0 = black)
   vHighlight = isHighlighted ? 1.0 : 0.0;
+  if (lineIdx == 2) vFillOverride = vec4(pd9.yzw, 1.0);
 }

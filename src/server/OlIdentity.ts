@@ -2,7 +2,11 @@
 // game server's own /users/@me lookup (player.identity), never from the
 // join message. Anything that would not pass ClientInfo's wire schema is
 // dropped rather than failing the roster.
-import { OL_HEX_COLOR, OlIdentityWire } from "@openfront/shared/WireSchemas";
+import {
+  OL_HEX_COLOR,
+  OlIdentityWire,
+  PlayerCosmetics,
+} from "@openfront/shared/WireSchemas";
 
 export function olIdentityForPlayer(player: {
   identity?: {
@@ -23,4 +27,23 @@ export function olIdentityForPlayer(player: {
   }
   if (id.border && OL_HEX_COLOR.test(id.border)) out.border = id.border;
   return out.title || out.border ? out : undefined;
+}
+
+/**
+ * OPENLINKD phase 3: the player's cosmetics plus their roster title for the
+ * in-game name label. No title (guest, none picked, lookup failed): the
+ * cosmetics pass through unchanged.
+ */
+export function withOlTitle(
+  cosmetics: PlayerCosmetics | undefined,
+  identity: OlIdentityWire | undefined,
+): PlayerCosmetics | undefined {
+  if (!identity?.title) return cosmetics;
+  return {
+    ...cosmetics,
+    olTitle: {
+      label: identity.title,
+      ...(identity.color ? { color: identity.color } : {}),
+    },
+  };
 }

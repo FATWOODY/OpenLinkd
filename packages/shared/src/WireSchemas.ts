@@ -518,6 +518,16 @@ export const PlayerCosmeticsSchema = z.object({
   effects: z.record(z.string(), PlayerEffectSchema).optional(),
   // Plays under the verified account username — renders the blue check.
   verified: z.boolean().optional(),
+  // OPENLINKD phase 3: the title the player picked (shop-api mastery.js),
+  // drawn under their name on the map. Stamped by the game server from its
+  // own /users/@me lookup (ClientInfo.olIdentity), never from the client.
+  // Display-only. Appended last so the encoding of earlier fields is unchanged.
+  olTitle: z
+    .object({
+      label: z.string().max(24),
+      color: z.string().regex(OL_HEX_COLOR).optional(),
+    })
+    .optional(),
 });
 
 // A player as the server sends and records it: what the engine reads

@@ -252,10 +252,15 @@ export function createSocial(db, { now = () => Date.now() } = {}) {
     run("UPDATE clans SET name=?, name_lc=?, description=?, is_open=? WHERE id=?", next.name, next.name.toLowerCase(), next.description, next.is_open, c.id);
     return R(200, info(clanByTag(c.tag)));
   }
+  // OPENLINKD: clanwars.js forfeits open wars and pays the treasury to the
+  // leader ending the clan, in the same transaction as the delete.
+  let clanEndHook = null;
+  const setClanEndHook = (fn) => { clanEndHook = fn; };
+  const endClan = (c, user) => tx(db, () => { clanEndHook?.(c, user); run("DELETE FROM clans WHERE id=?", c.id); });
   function disband(user, tag) {
     const c = clanByTag(tag); if (!c) return R(404, { error: "not_found" });
     if (roleIn(c.id, user.id) !== "leader") return R(403, { error: "forbidden" });
-    run("DELETE FROM clans WHERE id=?", c.id);
+    endClan(c, user);
     return R(204);
   }
   function members(viewer, tag, q) {
@@ -296,7 +301,7 @@ export function createSocial(db, { now = () => Date.now() } = {}) {
     const role = roleIn(c.id, user.id); if (!role) return R(404, { error: "not_member" });
     if (role === "leader") {
       if (memberCount(c.id) > 1) return R(409, { code: "transfer_first", message: "Transfer leadership before leaving." });
-      run("DELETE FROM clans WHERE id=?", c.id); // the last member leaving ends the clan
+      endClan(c, user); // the last member leaving ends the clan
       return R(204);
     }
     run("DELETE FROM clan_members WHERE clan_id=? AND user_id=?", c.id, user.id);
@@ -445,6 +450,6 @@ export function createSocial(db, { now = () => Date.now() } = {}) {
     findUser, presenceOf, heartbeat, goOffline, invite, dismissInvite, pendingInvites, unread,
     friendIds, listFriends, requests, sendRequest, acceptRequest, deleteRequest, removeFriend,
     createClan, browse, detail, updateClan, disband, members, join, leave, memberAction, clanRequests, decideRequest, withdraw, bans,
-    inviteToClan, myClanInvites, answerClanInvite, clanGames, leaderboard, meClans, reservedTags, clanByTag, membership,
+    inviteToClan, myClanInvites, answerClanInvite, clanGames, leaderboard, meClans, reservedTags, clanByTag, membership, setClanEndHook,
   };
 }

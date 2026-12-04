@@ -15,6 +15,7 @@ in vec2 vUV;
 in vec4 vPlayerColor;   // player territory color (rgb) + alpha
 in float vNameShade;      // name fill grayscale shade (0.0 = black)
 flat in float vHighlight; // 1.0 when this player is hovered (white glow)
+flat in vec4 vFillOverride; // OPENLINKD title line: rgb fill, a = 1 to use it
 out vec4 fragColor;
 
 float median(float r, float g, float b) {
@@ -34,6 +35,7 @@ void main() {
   // (black for human, grayer for nation/bot). Applies in day and night.
   vec3 defaultFill = vec3(vNameShade);
   vec3 fillColor = mix(defaultFill, vPlayerColor.rgb, uFillUsePlayerColor);
+  fillColor = mix(fillColor, vFillOverride.rgb, vFillOverride.a);
 
   vec3 msd = texture(uAtlas, vUV).rgb;
   float sd = median(msd.r, msd.g, msd.b);

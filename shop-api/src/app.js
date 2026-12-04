@@ -13,6 +13,7 @@ import { RateLimiter } from "./ratelimit.js";
 import { loadCatalog, ownedFlares, purchasePack, purchaseSingle, quote } from "./shop.js";
 import { createStats } from "./stats.js";
 import { createSocial } from "./social.js";
+import { createClanWars } from "./clanwars.js";
 import { CHAT, createChat, validRoom } from "./chat.js";
 
 const SUPPORTER_FLARES = ["pattern:supporter_sigil:ol_royal", "pattern:supporter_sigil:ol_neon"];
@@ -30,6 +31,8 @@ export async function createApp(cfg, deps = {}) {
   const stats = createStats(db, { now, log });
   const chat = createChat(db, { now });
   const social = createSocial(db, { now });
+  // OPENLINKD clan treasury and clan wars (clanwars.js).
+  const clanWars = createClanWars(db, { now, applyLedger, achievements: stats.achievements, social });
   try {
     const b = stats.backfill();
     if (b.records) log.info("stats backfill", JSON.stringify(b));
@@ -51,6 +54,7 @@ export async function createApp(cfg, deps = {}) {
   const settleWeekly = () => {
     try { const t = stats.tournaments.settle(); if (t.length) log.info("tournaments settled", JSON.stringify(t)); } catch (e) { log.error("tournament settle", e.stack ?? e); }
     try { const n = stats.bounties.expire(); if (n) log.info("bounties refunded", n); } catch (e) { log.error("bounty expire", e.stack ?? e); }
+    try { const w = clanWars.expire(); if (w.length) log.info("clan wars closed", JSON.stringify(w)); } catch (e) { log.error("clan wars", e.stack ?? e); }
   };
   settleWeekly();
   const weeklyTimer = setInterval(settleWeekly, 300_000);
@@ -885,6 +889,40 @@ export async function createApp(cfg, deps = {}) {
   }
 
   registerSocialRoutes();
+  // OPENLINKD clan treasury and clan wars (clanwars.js).
+  {
+    const TAG = "([A-Za-z0-9]{2,5})";
+    const send = (res, r) => json(res, r.status, r.body);
+    route("GET", "/public/clan_wars", async (req, res) => {
+      if (publicLimited(req, res)) return;
+      return json(res, 200, clanWars.board(), { "Cache-Control": "public, max-age=30" });
+    });
+    proute("GET", new RegExp(`^/clans/${TAG}/treasury$`), async (req, res, body, url) => {
+      if (publicLimited(req, res)) return;
+      return send(res, clanWars.treasury(await bearerUser(req), url.params[0]));
+    });
+    proute("POST", new RegExp(`^/clans/${TAG}/treasury/donate$`), authed(async (req, res, body, url, u) => {
+      if (limited(res, `cdon:${u.id}`, 20, 60_000)) return;
+      return send(res, clanWars.donate(u, url.params[0], body));
+    }));
+    proute("POST", new RegExp(`^/clans/${TAG}/treasury/grant$`), authed(async (req, res, body, url, u) => {
+      if (limited(res, `cgrant:${u.id}`, 20, 60_000)) return;
+      return send(res, clanWars.grant(u, url.params[0], body));
+    }));
+    proute("GET", new RegExp(`^/clans/${TAG}/wars$`), async (req, res, body, url) => {
+      if (publicLimited(req, res)) return;
+      return send(res, clanWars.wars(await bearerUser(req), url.params[0]));
+    });
+    proute("POST", new RegExp(`^/clans/${TAG}/wars$`), authed(async (req, res, body, url, u) => {
+      if (limited(res, `cwar:${u.id}`, 10, 60_000)) return;
+      return send(res, clanWars.challenge(u, url.params[0], body));
+    }));
+    proute("POST", new RegExp(`^/clans/${TAG}/wars/(\\d{1,9})/(accept|decline|cancel)$`), authed(async (req, res, body, url, u) => {
+      if (limited(res, `cwar:${u.id}`, 10, 60_000)) return;
+      return send(res, clanWars.answer(u, url.params[0], url.params[1], url.params[2]));
+    }));
+  }
+
 
   // Endpoints the stock client calls that have no meaning here: answer quietly.
   for (const p of ["/store/events", "/users/@me/notices", "/users/@me/messages/seen"]) route("POST", p, async (req, res) => json(res, 204));

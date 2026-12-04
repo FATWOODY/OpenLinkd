@@ -38,6 +38,8 @@ export const ACHIEVEMENTS = Object.freeze([
   })),
   // Awarded by tournaments.js (win a Saturday Showdown), never by the scan.
   { id: "tourney_champion", name: "Tournament Champion", desc: "Win a Saturday Showdown tournament", tier: "gold", icon: "crown", manual: true },
+  // Awarded by clanwars.js (score for the winning side of a clan war), never by the scan.
+  { id: "clan_war_victor", name: "War Victor", desc: "Score for your clan in a clan war it wins", tier: "silver", icon: "flag", manual: true },
   // Awarded by events.js (finish every Winter 2026 challenge), never by the scan.
   { id: "winter_2026", name: "Winter 2026", desc: "Finish every Winter 2026 event challenge (December 2026 only)", tier: "event", icon: "snowflake",
     event: "winter2026" },

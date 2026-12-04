@@ -6,7 +6,7 @@ import {
   encodeServerMessage,
 } from "@openfront/shared/ZbinWire";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { olIdentityForPlayer } from "../../src/server/OlIdentity";
+import { olIdentityForPlayer, withOlTitle } from "../../src/server/OlIdentity";
 import { makeClient, makeGame } from "../util/GameServerHarness";
 
 // OPENLINKD phase 2: the mastery/season title and name border ride the lobby
@@ -95,5 +95,27 @@ describe("lobby roster identity", () => {
     expect(byId(other.clients, "ace00001")).not.toHaveProperty("olIdentity");
     const self = lobby(true).gameInfo("ace00001");
     expect(byId(self.clients, "ace00001").olIdentity).toEqual(ID);
+  });
+});
+
+// OPENLINKD phase 3: the same server-stamped title rides the start message's
+// cosmetics so the map draws it under the name.
+describe("withOlTitle", () => {
+  it("adds the title (and its color) to the cosmetics", () => {
+    expect(
+      withOlTitle({ flag: "flag:mars" }, { title: "Mogul", color: "#f5b82e" }),
+    ).toEqual({
+      flag: "flag:mars",
+      olTitle: { label: "Mogul", color: "#f5b82e" },
+    });
+    expect(withOlTitle(undefined, { title: "Ace" })).toEqual({
+      olTitle: { label: "Ace" },
+    });
+  });
+  it("passes the cosmetics through when there is no title", () => {
+    const c = { flag: "flag:mars" };
+    expect(withOlTitle(c, undefined)).toBe(c);
+    expect(withOlTitle(c, { border: "#fbbf24" })).toBe(c);
+    expect(withOlTitle(undefined, undefined)).toBeUndefined();
   });
 });

@@ -856,3 +856,43 @@ public lobbies again, the way they did in dev.
   targets are not marked in-game yet.
 - Tests: `shop-api/test/weekly.test.js`.
 - Backup tag `backup-pre-weekly-20261204`.
+
+## 2026-12-04 Clan treasury, clan wars, titles on in-game name labels (feature batch phase 3)
+
+- Clan treasury (`shop-api/src/clanwars.js`): each clan has a Caps
+  treasury. Members donate from their own balance (10 to 5,000 per
+  donation, 20,000 per player per day). Only the leader spends it: war
+  stakes, or grants to members who have been in the clan 3+ days (10 to
+  5,000 each, 20,000 out per day). Members see the treasury log; everyone
+  sees the balance. When a clan ends (disband, or the last member leaves),
+  open wars are forfeited and the balance goes to the leader who ended it,
+  in the same transaction. `GET /clans/<tag>/treasury`,
+  `POST /clans/<tag>/treasury/donate|grant`. Treasury tab on the clan page.
+- Clan wars: a leader or officer challenges another clan for 24, 48 or 72
+  hours, with an optional stake of up to 10,000 Caps from the treasury
+  (escrowed) that the other clan matches when its leader or officer
+  accepts (24 hours to answer; decline or no answer refunds). Rosters are
+  frozen at the start. Scoring uses verified public games (60 s or longer,
+  started during the war) where both rosters played: 1 point per enemy
+  roster member you finished ahead of, +3 for the win, first 10 such games
+  per player. Final 1 hour after the end: the winner's treasury gets both
+  stakes, a tie refunds both, and the winning roster's scorers get the
+  "War Victor" badge and title. Both clans need 2+ members, one pending or
+  active war per clan, 7 days before the same two clans meet again. No Caps
+  are created: stakes only move between the two treasuries. Private,
+  single-player and guest games never count. `GET /public/clan_wars`,
+  `GET|POST /clans/<tag>/wars`, `POST /clans/<tag>/wars/<id>/accept|decline|cancel`.
+  Wars tab on the clan page and a Wars list tab in Clans.
+- Titles on in-game name labels: the title a player picked (mastery,
+  achievement, season, Reigning Champion, War Victor) is drawn in its color
+  under the troop count on the map. The game server stamps it into the
+  start message's cosmetics from its own /users/@me lookup (new optional
+  `olTitle`, appended last in `PlayerCosmeticsSchema`); never on anonymized
+  names, and it follows the cosmetics visibility settings. Single player
+  shows your own title when you play under your account name. Name pass:
+  a third text line and a tenth player-data column.
+- Cut: no Caps-for-perks shop for the treasury (only stakes and grants),
+  and wars count placement only (no head-to-head kill tracking).
+- Tests: `shop-api/test/clanwars.test.js`, `tests/server/OlIdentity.test.ts`,
+  `tests/zbin/wire.test.ts`.
+- Backup tag `backup-pre-clanwars-20261204`.

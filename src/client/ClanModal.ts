@@ -4,6 +4,7 @@ import { getUserMe, invalidateUserMe } from "./Api";
 import { selfHostedShop } from "./ApiBase";
 import { type ClanInfo, type ClanMember } from "./ClanApi";
 import { BaseModal } from "./components/BaseModal";
+import "./components/OlClanWarPanels";
 import "./components/clan/ClanBansView";
 import "./components/clan/ClanBrowseView";
 import type { BrowseState } from "./components/clan/ClanBrowseView";
@@ -47,7 +48,8 @@ type View =
 // "members" / "game-history" / "donations"); which set is live depends on `view`.
 // "map" is first in the tab bar but not the landing tab (see the constructor).
 // OPENLINKD: "ranking" (the clan leaderboard) replaces the map there.
-const LIST_TABS = ["map", "my-clans", "browse", "ranking"] as const;
+// OPENLINKD phase 3: "wars" lists running clan wars and recent results.
+const LIST_TABS = ["map", "my-clans", "browse", "ranking", "wars"] as const;
 type ListTab = (typeof LIST_TABS)[number];
 
 // Detail tabs a player profile can be opened from and returned to. Overview
@@ -162,6 +164,7 @@ export class ClanModal extends BaseModal {
               { key: "my-clans", label: translateText("clan_modal.my_clans") },
               { key: "browse", label: translateText("clan_modal.browse") },
               { key: "ranking", label: "Leaderboard" },
+              { key: "wars", label: "Wars" },
             ]
           : [
               { key: "map", label: translateText("clan_modal.tab_map_alpha") },
@@ -182,9 +185,13 @@ export class ClanModal extends BaseModal {
                 key: "game-history",
                 label: translateText("clan_modal.tab_game_history"),
               },
-              // OPENLINKD: no clan treasury on the self-hosted API.
+              // OPENLINKD: the self-hosted API has its own Caps treasury
+              // and clan wars (shop-api clanwars.js) instead of donations.
               ...(selfHostedShop()
-                ? []
+                ? [
+                    { key: "treasury", label: "Treasury" },
+                    { key: "clan-wars", label: "Wars" },
+                  ]
                 : [
                     {
                       key: "donations",
@@ -524,6 +531,17 @@ export class ClanModal extends BaseModal {
         ></clan-bans-view>`;
       }
       // Default: detail view — dispatched by the active detail tab
+      // OPENLINKD phase 3: treasury and wars (OlClanWarPanels.ts).
+      if (this.activeTab === "treasury") {
+        return html`<ol-clan-treasury
+          .clanTag=${this.selectedClanTag}
+        ></ol-clan-treasury>`;
+      }
+      if (this.activeTab === "clan-wars") {
+        return html`<ol-clan-wars
+          .clanTag=${this.selectedClanTag}
+        ></ol-clan-wars>`;
+      }
       if (this.activeTab === "donations") {
         return html`<clan-donations-view
           .clanTag=${this.selectedClanTag}
@@ -670,6 +688,9 @@ export class ClanModal extends BaseModal {
         @clan-select=${(e: CustomEvent<{ tag: string }>) =>
           this.openDetail(e.detail.tag)}
       ></ol-clan-board>`;
+    }
+    if (this.activeTab === "wars") {
+      return html`<ol-clan-war-board></ol-clan-war-board>`;
     }
     if (this.activeTab === "map") {
       // Mounted only while open: the page polls its API while framed.

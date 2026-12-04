@@ -286,7 +286,10 @@ export class NamePass {
       if (p === undefined) continue;
       p.displayName = name;
       const slot = this.slots.get(id);
-      if (slot !== undefined) slot.nameLen = 0;
+      if (slot !== undefined) {
+        slot.nameLen = 0;
+        slot.titleText = "\u0000"; // re-check the title too
+      }
     }
   }
 
@@ -301,6 +304,9 @@ export class NamePass {
       if (known === undefined) continue;
       known.flag = p.flag;
       known.crown = p.crown;
+      known.title = p.title;
+      known.titleColor = p.titleColor;
+      known.titleName = p.titleName;
       const slot = this.slots.get(p.id);
       if (slot === undefined) continue;
       if (slot.flagUrl !== p.flag) {
@@ -398,6 +404,8 @@ export class NamePass {
             crownLayerIdx: -1,
             emojiAtlasIdx: -1,
             nameHalfWidth: 0,
+            titleLen: 0,
+            titleText: "",
             crown: false,
             traitor: false,
             disconnected: false,
@@ -476,6 +484,15 @@ export class NamePass {
           slot.index * LINES_PER_PLAYER,
           name,
         );
+        dirty = true;
+      }
+
+      // OPENLINKD: title line under the troops (rewritten when it changes).
+      const title = this.titleFor(slot);
+      if (title !== slot.titleText) {
+        slot.titleText = title;
+        slot.titleLen = Math.min(title.length, MAX_CHARS);
+        this.uploadStringRow(slot.index * LINES_PER_PLAYER + 2, title);
         dirty = true;
       }
 
@@ -626,6 +643,12 @@ export class NamePass {
   // Texture sub-update helpers
   // -------------------------------------------------------------------------
 
+  /** OPENLINKD: the title shown under this player's name, or "". */
+  private titleFor(slot: PlayerSlot): string {
+    const s = slot.static;
+    return s.title && s.displayName === s.titleName ? s.title : "";
+  }
+
   /** Lay out a string into CPU buffers (flushed to GPU in draw). Returns halfWidth. */
   private uploadStringRow(row: number, text: string): number {
     const halfWidth = layoutString(
@@ -736,6 +759,13 @@ export class NamePass {
     // OPENLINKD class icon left of the name: 0 none (Commander), 1-4.
     d[off + 35] = slot.static.classIcon ?? 0;
 
+    // Column 9 (OPENLINKD): titleLen, title color r, g, b.
+    const tc = hexToRgb01(slot.static.titleColor);
+    d[off + 36] = slot.titleLen;
+    d[off + 37] = tc[0];
+    d[off + 38] = tc[1];
+    d[off + 39] = tc[2];
+
     this.playerDataDirty = true;
   }
 
@@ -816,7 +846,11 @@ export class NamePass {
         right += lineH * 0.51;
         top = Math.min(top, wy - lineH * 0.775);
       }
-      const bottom = wy + lineH * (1.1 + 0.5 * ns.troopSizeMultiplier);
+      // OPENLINKD: the title line (half size) sits under the troops.
+      const bottom =
+        wy +
+        lineH *
+          (1.1 + 0.5 * ns.troopSizeMultiplier + (slot.titleLen > 0 ? 0.6 : 0));
 
       if (mx >= left && mx <= right && my >= top && my <= bottom) {
         return slot.static.smallID;
@@ -921,4 +955,12 @@ export class NamePass {
     gl.deleteTexture(this.playerDataTex);
     gl.deleteVertexArray(this.vao);
   }
+}
+
+/** "#rrggbb" to [r,g,b] in 0..1; a soft gold when missing or malformed. */
+function hexToRgb01(hex: string | undefined): [number, number, number] {
+  const m = /^#([0-9a-f]{6})$/i.exec(hex ?? "");
+  if (!m) return [0.96, 0.72, 0.18];
+  const n = parseInt(m[1], 16);
+  return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
 }

@@ -598,6 +598,9 @@ export class WebGLFrameBuilder {
       verified: p.cosmetics.verified === true,
       classIcon: classIconIndex(playerClassOf(p)),
       color: p.territoryColor().toHex(),
+      // OPENLINKD: the picked title, drawn only beside the real name (an
+      // anonymized name never shows one; see NamePass.titleFor).
+      ...olTitleOf(p),
     };
   }
 
@@ -638,4 +641,19 @@ export class WebGLFrameBuilder {
     }
     if (dirty) this.view.updateEffectPalette(this.effectPalette);
   }
+}
+
+/** OPENLINKD: title + color for the name label from the server-stamped cosmetics. */
+function olTitleOf(p: PlayerView): {
+  title?: string;
+  titleColor?: string;
+  titleName?: string;
+} {
+  const t = p.cosmetics.olTitle;
+  if (!t?.label) return {};
+  return {
+    title: t.label,
+    titleColor: t.color,
+    titleName: p.static.displayName,
+  };
 }

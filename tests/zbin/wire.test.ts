@@ -149,7 +149,15 @@ const SERVER_MESSAGES: ServerMessage[] = [
           friends: [P1],
           cosmetics: { flag: "flag:mars", verified: true },
         },
-        { clientID: P3, username: "charlie", clanTag: null },
+        {
+          clientID: P3,
+          username: "charlie",
+          clanTag: null,
+          // OPENLINKD phase 3: the title drawn under the name in game.
+          cosmetics: {
+            olTitle: { label: "Reigning Champion", color: "#f59e0b" },
+          },
+        },
       ],
       tribes: [{ name: "Wolves" }],
     },
