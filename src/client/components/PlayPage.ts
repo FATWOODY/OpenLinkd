@@ -10,6 +10,7 @@ import "./WeeklyRuleBanner";
 import "./ChallengesPanel";
 import "./OlProgressPanels";
 import "./OlWinterPanels";
+import "./OlWeeklyPanels";
 import "./HomeShoutbox";
 
 @customElement("play-page")
@@ -126,6 +127,8 @@ export class PlayPage extends LitElement {
         <weekly-rule-banner class="block"></weekly-rule-banner>
         <!-- OPENLINKD season name, countdown and a link to the board. -->
         <season-strip class="block"></season-strip>
+        <!-- OPENLINKD Saturday Showdown countdown and the bounty board. -->
+        <tournament-strip class="block"></tournament-strip>
         <challenge-toaster></challenge-toaster>
 
         <!-- OPENLINKD classes: picked here, sent with every join. -->

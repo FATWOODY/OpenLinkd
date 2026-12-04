@@ -820,3 +820,39 @@ public lobbies again, the way they did in dev.
   count. Cosmetic and Caps rewards only, no gameplay effect.
 - Tests: `shop-api/test/winter.test.js`, `tests/OpenlinkdWinter.test.ts`.
 - Backup tag `backup-pre-winter-20261204`.
+
+## 2026-12-04 Weekly tournament and bounties (feature batch phase 2)
+
+- Saturday Showdown (`shop-api/src/tournaments.js`): every Saturday, 8:00 to
+  10:00 PM CT, first one Dec 5. Signed-in accounts with a verified email sign
+  up any time before 10 PM (withdraw until 8 PM). Rounds are the existing
+  Ranked FFA lobbies (trusted-only, standard settings): every rated ranked
+  game a signed-up player starts in the window, after signing up, scores
+  2 points per signed-in player finished ahead of, +5 for the win, +1 per
+  elimination (max 3). Best 3 games count; ties go to more wins, then to
+  whoever got there first. Results are final at 11 PM CT (5-minute settle
+  timer, also on read). With 2+ scorers the system pays a Caps pool of
+  min(15000, 3000 + 1000 per scorer), split 50/30/20 (ledger
+  `tourney:<date>:<place>:<user>`). The winner gets the "Reigning Champion"
+  title for 7 days after the results and the permanent "Tournament
+  Champion" badge. Fewer than 2 scorers: no contest, no prize.
+  `GET /public/tournament`, `GET /users/@me/tournament`,
+  `POST /users/@me/tournament/signup|withdraw`. Tournament tab in the
+  Leaderboard, and a menu strip with the countdown.
+- Bounties (`shop-api/src/bounties.js`): stake 100 to 5,000 Caps on one of
+  the Most Wanted (top 10 by verified public wins in the last 30 days, plus
+  the Reigning Champion). Caps are escrowed at once (ledger
+  `bounty:stake:<id>`). Whoever eliminates the target in a public game of 60
+  s or longer that started after the bounty was placed, with a signed-in
+  account, collects (from the record's `killedBy`). Not allowed: a bounty on
+  yourself, on a friend or clanmate; collecting your own bounty; collecting
+  from a target or staker who is your friend or clanmate. Guest, private and
+  single-player kills never pay. 3 active per staker, 1 per target per
+  staker, verified email required. Unclaimed after 7 days, or target account
+  gone: full refund (`bounty:refund:<id>`). `GET /public/bounties`,
+  `GET|POST /users/@me/bounties`. Bounties tab in the Leaderboard.
+- Cut: a separate tournament lobby type or bracket. Rounds reuse Ranked FFA,
+  so non-entrants can be in the same games (they just don't score). Bounty
+  targets are not marked in-game yet.
+- Tests: `shop-api/test/weekly.test.js`.
+- Backup tag `backup-pre-weekly-20261204`.

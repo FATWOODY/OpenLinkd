@@ -33,6 +33,9 @@ export function itemInfo(id) {
     const a = achievementInfo(am[1]);
     return a ? { id, kind: "title", source: a.event ? "event" : "achievement", achievement: a.id, label: a.name, color: a.color } : null;
   }
+  // The weekly tournament winner's title (tournaments.js), held for a week.
+  const cm = /^title:champion:(\d{8})$/.exec(String(id ?? ""));
+  if (cm) return { id, kind: "title", source: "tournament", tournament: cm[1], label: "Reigning Champion", color: "#f59e0b" };
   const m = /^(title|border):([a-z]+):(\d+)$/.exec(String(id ?? ""));
   if (!m) return null;
   const [, kind, group, nStr] = m; const n = Number(nStr);
@@ -76,8 +79,11 @@ export function createMastery(db, { now = () => Date.now() } = {}) {
       return { playerClass: c, name: CLASS[c].name, color: CLASS[c].color, games: Number(r.games), wins: Number(r.wins), xp: Number(r.xp), mastery: masteryLevel(Number(r.xp)) };
     });
   }
+  // Extra unlock sources added later (e.g. the reigning tournament champion).
+  const sources = [];
   const unlockedSet = (userId, classes = byClass(userId)) => {
     const ids = [];
+    for (const f of sources) ids.push(...f(userId));
     for (const c of classes) for (let l = 1; l <= c.mastery.level; l++) ids.push(`${LEVEL_REWARDS[l][0]}:${c.playerClass}:${l}`);
     for (const r of db.prepare("SELECT item FROM identity_unlocks WHERE user_id=? ORDER BY created_at").all(userId)) ids.push(r.item);
     return [...new Set(ids)].filter((id) => itemInfo(id));
@@ -140,5 +146,5 @@ export function createMastery(db, { now = () => Date.now() } = {}) {
       classes: classes.map((c) => ({ ...c, winRate: c.games ? c.wins / c.games : null })),
     };
   }
-  return { byClass, identity, select, shown, unlock, summary, itemInfo };
+  return { byClass, identity, select, shown, unlock, summary, itemInfo, addUnlockSource: (f) => sources.push(f) };
 }

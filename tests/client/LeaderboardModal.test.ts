@@ -770,6 +770,8 @@ describe("LeaderboardModal", () => {
         ["players", "Players"],
         ["playersFfa", "FFA Elo"],
         ["season", "Season"],
+        ["tournament", "Tournament"],
+        ["bounties", "Bounties"],
       ]);
     });
   });

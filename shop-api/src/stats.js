@@ -19,7 +19,9 @@ import { applyLedger, tx } from "./db.js";
 import { CAPS_RULES, capToday, capsDay, computeGameCaps, levelRewards } from "./caps.js";
 import { createAchievements } from "./achievements.js";
 import { createChallenges } from "./challenges.js";
+import { createBounties } from "./bounties.js";
 import { createEvents } from "./events.js";
+import { createTournaments } from "./tournaments.js";
 import { createMastery } from "./mastery.js";
 import { createSeasons } from "./seasons.js";
 
@@ -162,6 +164,9 @@ export function createStats(db, { now = () => Date.now(), log = console } = {}) 
   const seasons = createSeasons(db, { now, unlock: mastery.unlock });
   const achievements = createAchievements(db, { now, unlock: mastery.unlock });
   const events = createEvents(db, { now, applyLedger, achievements, addEarned: (u, n) => seasons.addEarned(u, n) });
+  const tournaments = createTournaments(db, { now, applyLedger, achievements });
+  mastery.addUnlockSource(tournaments.championTitle);
+  const bounties = createBounties(db, { now, applyLedger, reigning: tournaments.reigning });
   const setFacts = (gameId, userId, p) => {
     const f = factsOf(p);
     db.prepare("UPDATE game_players SET elims=?, nukes=?, land_peak=?, land_ddp=?, land_ddt=? WHERE game_id=? AND user_id=?")
@@ -282,6 +287,11 @@ export function createStats(db, { now = () => Date.now(), log = console } = {}) 
       }
       // OPENLINKD achievements and the Winter 2026 event: verified public games only.
       if (gameType === "Public") for (const r of rows) { achievements.scan(r.userId); events.settle(r.userId); }
+      // OPENLINKD bounties: paid from the target's killedBy in this verified public record.
+      if (gameType === "Public") {
+        const accounts = new Map(rows.filter((r) => r.p.clientID !== undefined).map((r) => [String(r.p.clientID), r.userId]));
+        bounties.recordGame({ gameId, gameType, start, durationSec, players, accounts });
+      }
       db.prepare("INSERT OR IGNORE INTO game_processed(game_id,processed_at,attributed) VALUES (?,?,?)").run(gameId, now(), rows.length);
       return rows.length;
     });
@@ -566,5 +576,5 @@ export function createStats(db, { now = () => Date.now(), log = console } = {}) 
 
   const config = () => ({ version: 1, maxLevel: MAX_LEVEL, maxPrestige: MAX_PRESTIGE, levels: CURVE, requireStatsAgreed: false, scoresSingleplayer: true });
 
-  return { processRecord, backfill, backfillClasses, backfillAchievements, achievements, events, challenges, mastery, seasons, capsToday, capsRules: () => CAPS_RULES, rankedState, meRanked, rankedPosition, rankedRules: () => RANKED, rankedBoard, statsTree, profile, games, leaderboard, gameXp, gameRating, config, progress: (userId) => progressFor(userXp(userId)), PAGE, MAX_PAGES };
+  return { processRecord, backfill, backfillClasses, backfillAchievements, achievements, events, tournaments, bounties, challenges, mastery, seasons, capsToday, capsRules: () => CAPS_RULES, rankedState, meRanked, rankedPosition, rankedRules: () => RANKED, rankedBoard, statsTree, profile, games, leaderboard, gameXp, gameRating, config, progress: (userId) => progressFor(userXp(userId)), PAGE, MAX_PAGES };
 }

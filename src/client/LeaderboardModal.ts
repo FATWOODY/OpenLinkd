@@ -13,6 +13,10 @@ import "./components/leaderboard/LeaderboardTribeTable";
 import type { LeaderboardTribeTable } from "./components/leaderboard/LeaderboardTribeTable";
 import "./components/OlProgressPanels";
 import type { OlSeasonBoard } from "./components/OlProgressPanels";
+import type {
+  OlBountyBoard,
+  OlTournamentBoard,
+} from "./components/OlWeeklyPanels";
 import { modalHeader } from "./components/ui/ModalHeader";
 import { translateText } from "./Utils";
 
@@ -51,6 +55,10 @@ export class LeaderboardModal extends BaseModal {
   private tribeTable?: LeaderboardTribeTable;
   @query("ol-season-board")
   private seasonBoard?: OlSeasonBoard;
+  @query("ol-tournament-board")
+  private tournamentBoard?: OlTournamentBoard;
+  @query("ol-bounty-board")
+  private bountyBoard?: OlBountyBoard;
 
   private loadToken = 0;
   private lastRankedType: PlayerLadder = RankedType.OneVOne;
@@ -72,6 +80,9 @@ export class LeaderboardModal extends BaseModal {
         },
         // OPENLINKD seasons: Caps earned this season (shop-api seasons.js).
         { key: "season", label: "Season" },
+        // OPENLINKD phase 2: Saturday Showdown and bounties.
+        { key: "tournament", label: "Tournament" },
+        { key: "bounties", label: "Bounties" },
       ],
     };
   }
@@ -84,6 +95,8 @@ export class LeaderboardModal extends BaseModal {
     if (this.rankedTypeFor(tab) !== null) return this.playerList;
     if (tab === "clans") return this.clanTable;
     if (tab === "season") return this.seasonBoard;
+    if (tab === "tournament") return this.tournamentBoard;
+    if (tab === "bounties") return this.bountyBoard;
     return this.tribeTable;
   }
 
@@ -198,6 +211,12 @@ export class LeaderboardModal extends BaseModal {
         <ol-season-board
           class=${this.activeTab === "season" ? "block h-full" : "hidden"}
         ></ol-season-board>
+        <ol-tournament-board
+          class=${this.activeTab === "tournament" ? "block h-full overflow-y-auto" : "hidden"}
+        ></ol-tournament-board>
+        <ol-bounty-board
+          class=${this.activeTab === "bounties" ? "block h-full overflow-y-auto" : "hidden"}
+        ></ol-bounty-board>
       </div>
     `;
   }

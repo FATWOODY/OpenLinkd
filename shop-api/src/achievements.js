@@ -36,6 +36,8 @@ export const ACHIEVEMENTS = Object.freeze([
     id: `win_${c}`, name: `${name} Victor`, desc: `Win a public game as ${name}`, tier: "silver", icon: "star", playerClass: c,
     test: (t, g) => g.won && g.cls === c,
   })),
+  // Awarded by tournaments.js (win a Saturday Showdown), never by the scan.
+  { id: "tourney_champion", name: "Tournament Champion", desc: "Win a Saturday Showdown tournament", tier: "gold", icon: "crown", manual: true },
   // Awarded by events.js (finish every Winter 2026 challenge), never by the scan.
   { id: "winter_2026", name: "Winter 2026", desc: "Finish every Winter 2026 event challenge (December 2026 only)", tier: "event", icon: "snowflake",
     event: "winter2026" },

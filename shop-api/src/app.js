@@ -46,6 +46,15 @@ export async function createApp(cfg, deps = {}) {
   settleSeasons();
   const seasonTimer = setInterval(settleSeasons, 3_600_000);
   seasonTimer.unref?.();
+  // OPENLINKD weekly tournament results (final Saturday 11 PM CT) and bounty
+  // expiry refunds: every 5 minutes (idempotent; the GET routes settle too).
+  const settleWeekly = () => {
+    try { const t = stats.tournaments.settle(); if (t.length) log.info("tournaments settled", JSON.stringify(t)); } catch (e) { log.error("tournament settle", e.stack ?? e); }
+    try { const n = stats.bounties.expire(); if (n) log.info("bounties refunded", n); } catch (e) { log.error("bounty expire", e.stack ?? e); }
+  };
+  settleWeekly();
+  const weeklyTimer = setInterval(settleWeekly, 300_000);
+  weeklyTimer.unref?.();
 
   // ------------------------------------------------------------------ helpers
   const json = (res, status, body, headers = {}) => {
@@ -638,6 +647,36 @@ export async function createApp(cfg, deps = {}) {
     const u = userByPublicId(url.params[0]);
     return u ? json(res, 200, stats.achievements.list(u.id)) : json(res, 404, { error: "not_found" });
   });
+  // OPENLINKD weekly tournament (tournaments.js) and bounties (bounties.js).
+  route("GET", "/public/tournament", async (req, res) => {
+    if (publicLimited(req, res)) return;
+    return json(res, 200, stats.tournaments.current(null), { "Cache-Control": "public, max-age=30" });
+  });
+  route("GET", "/users/@me/tournament", authed(async (req, res, body, url, u) => {
+    if (limited(res, `tour:${u.id}`, 120, 60_000)) return;
+    return json(res, 200, stats.tournaments.current(u.id));
+  }));
+  route("POST", "/users/@me/tournament/signup", authed(async (req, res, body, url, u) => {
+    if (limited(res, `tourw:${u.id}`, 20, 60_000)) return;
+    const r = stats.tournaments.signup(u); return json(res, r.status, r.body);
+  }));
+  route("POST", "/users/@me/tournament/withdraw", authed(async (req, res, body, url, u) => {
+    if (limited(res, `tourw:${u.id}`, 20, 60_000)) return;
+    const r = stats.tournaments.withdraw(u.id); return json(res, r.status, r.body);
+  }));
+  route("GET", "/public/bounties", async (req, res) => {
+    if (publicLimited(req, res)) return;
+    return json(res, 200, stats.bounties.board(null), { "Cache-Control": "public, max-age=30" });
+  });
+  route("GET", "/users/@me/bounties", authed(async (req, res, body, url, u) => {
+    if (limited(res, `bnty:${u.id}`, 120, 60_000)) return;
+    return json(res, 200, stats.bounties.board(u.id));
+  }));
+  route("POST", "/users/@me/bounties", authed(async (req, res, body, url, u) => {
+    if (limited(res, `bntyw:${u.id}`, 10, 60_000)) return;
+    const r = stats.bounties.place(u, { targetPublicId: body?.targetPublicId, amount: body?.amount });
+    return json(res, r.status, r.body);
+  }));
   route("GET", "/public/event", async (req, res) => {
     if (publicLimited(req, res)) return;
     return json(res, 200, stats.events.current(null), { "Cache-Control": "public, max-age=60" });

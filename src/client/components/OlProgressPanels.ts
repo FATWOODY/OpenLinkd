@@ -229,7 +229,10 @@ export class OlMasteryPanel extends LitElement {
     const seasonItems = d.items.filter((i) => i.source === "season");
     // OPENLINKD winter batch: titles from achievements and events (only unlocked ones are listed).
     const badgeItems = d.items.filter(
-      (i) => i.source === "achievement" || i.source === "event",
+      (i) =>
+        i.source === "achievement" ||
+        i.source === "event" ||
+        i.source === "tournament",
     );
     return html`<div class="ol-mastery flex flex-col gap-4">
       <p class="text-[12px] text-white/60 leading-snug">
