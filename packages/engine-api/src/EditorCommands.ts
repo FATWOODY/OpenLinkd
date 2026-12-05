@@ -42,6 +42,12 @@ export const SetNationCommandSchema = z.object({
   gold: Amount.optional(),
   /** A human may be assigned this nation when the scenario is played. */
   playable: z.boolean().optional(),
+  /**
+   * OPENLINKD: the nation's side in a Team game, an index into the game's
+   * teams. Ignored outside Team mode, so an FFA editing engine can take the
+   * same commands as the Team engine an export replays them into.
+   */
+  team: z.number().int().min(0).max(6).optional(),
 });
 
 /** Gives the tiles to a nation, or to nobody when `owner` is null. */

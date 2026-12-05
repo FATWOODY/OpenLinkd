@@ -195,7 +195,10 @@ export class DocumentEditor {
         ];
       }
       case "set_nation": {
-        const { type, id, ...given } = SetNationCommandSchema.parse(edit);
+        // A nation's side (`team`) is set only by an export, never by an edit.
+        const { type, id, ...all } = SetNationCommandSchema.parse(edit);
+        const given: Omit<typeof all, "team"> = { ...all };
+        delete (given as { team?: number }).team;
         const nation = doc.nations[nationIndex(doc, id)];
         const keys = (Object.keys(given) as (keyof typeof given)[]).filter(
           (k) => given[k] !== undefined,

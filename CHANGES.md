@@ -933,3 +933,49 @@ public lobbies again, the way they did in dev.
   `tests/client/scenario/HistoricalScenarios.test.ts`; lobby service mocks
   gained `liveGames`.
 - Backup tag `backup-pre-scenarios-20261204`.
+
+## 2026-12-04 Team war scenarios in multiplayer lobbies
+
+- Four historical team scenarios, built in the browser on stock maps with the
+  phase 4 pipeline (no new map data or art):
+  - World War I: Entente vs Central Powers (`olteam1914`, Europe, 1914 borders).
+  - World War II: Allies vs Axis (`olteam1939`, Europe, 1939 borders, sides as
+    of 1941).
+  - Middle East: The Gulf War (`olgulf1991`, stock Middle East map). Iraq with
+    Kuwait, plus Yemen, Sudan and Jordan as a what-if bloc, against Saudi
+    Arabia, the US-led coalition, Egypt, Syria, Turkey and the Gulf States.
+    The map's anchors are its 1920s states, so a few tile seeds place the 1991
+    ones and keep Iran and Israel neutral.
+  - The Vietnam War (`olviet1965`, stock Southeast Asia map, with a fitted
+    projection for city seeds). North Vietnam, Viet Cong, Pathet Lao and
+    China against South Vietnam, US forces, Thailand, the Philippines and
+    Royal Laos.
+  Neutral states are free land. Borders are approximate, as in phase 4.
+- Teams: the export now takes a config overlay and extra commands, and
+  `set_nation` takes an optional `team` (side index, ignored outside Team
+  mode, never set by editor edits). A team scenario's snapshot is a Team game
+  with two teams (side 0 Red, side 1 Blue); AI nations are allied with their
+  side.
+- Lobby: the host picks a team war in a private lobby (new Team war panel).
+  The host's browser builds the bundle once for its hash and sends
+  `gameConfig.olScenario` {id, hash, AI difficulty, playable nations and
+  sides}. The server caps the lobby at the playable nations, keeps it FFA in
+  the lobby, and reuses `team_pick` as a nation pick (one player per nation,
+  dropped when the scenario changes). At the start, picks stand, everyone else
+  gets a free nation on the side with fewer humans, and the start info carries
+  the scenario assignments. Each browser then builds the same bundle, checks
+  its hash against the host's, and plays from the snapshot. Unpicked nations
+  are AI. Works for guests and signed-in players.
+- Team war games earn no XP, Caps or rating (players start as whole powers)
+  and are not listed as replays (no snapshot in the record). Ranked untouched.
+- The single player scenario picker lists the four team wars too (normal
+  single player rewards, as with the other scenarios).
+- Fix: single player scenarios no longer open on "Game paused". The resume
+  pause meant for saved games also hit fresh scenario starts.
+- Cut: team wars are not in the public lobby rotation (each build would need
+  its bundles and hashes built on the server); no World map versions.
+- Tests: `tests/OlTeamScenarioExport.test.ts` (Team snapshot, sides,
+  same hash twice), `tests/server/OlTeamWarLobby.test.ts`, team checks in
+  `tests/client/scenario/HistoricalScenarios.test.ts`, shop-api caps and
+  replays tests.
+- Backup tag `backup-pre-warmaps-20261204`.

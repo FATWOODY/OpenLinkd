@@ -758,6 +758,10 @@ export class PlayerImpl implements Player {
     this._playable = playable;
   }
 
+  setTeam(team: Team | null): void {
+    this._team = team;
+  }
+
   isAlive(): boolean {
     return this._tiles.size > 0;
   }

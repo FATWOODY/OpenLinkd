@@ -68,6 +68,7 @@ import { normaliseMapKey } from "./Utils";
 import "./components/ChatBox";
 import "./components/OlSocialPanels";
 import "./components/TeamPicker";
+import "./components/OlTeamWarPanel";
 import { findVersionedShell } from "./VersionedReplay";
 
 @customElement("join-lobby-modal")
@@ -380,6 +381,18 @@ export class JoinLobbyModal extends BaseModal {
                 `
               : html`
                   ${this.gameConfig ? this.renderGameConfig() : html``}
+                  ${
+                    this.gameConfig?.olScenario
+                      ? html`<ol-team-war-panel
+                          class="block mt-4"
+                          .pick=${this.gameConfig.olScenario}
+                          .clients=${this.players}
+                          .currentClientID=${this.currentClientID}
+                          .onPick=${(i: number | null) =>
+                            this.eventBus?.emit(new SendTeamPickEvent(i))}
+                        ></ol-team-war-panel>`
+                      : ""
+                  }
                   ${
                     this.gameConfig?.gameMode === GameMode.Team &&
                     this.gameConfig?.rankedType === undefined

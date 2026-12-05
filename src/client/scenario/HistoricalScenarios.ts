@@ -8,6 +8,7 @@
  * nearest (over land) to the anchors it held that year.
  */
 
+import type { EditorCommand } from "@openfront/engine-api/EditorCommands";
 import type { Difficulty } from "@openfront/engine-api/game/GameTypes";
 import { GameMapType } from "@openfront/engine-api/game/Maps.gen";
 import { isOwnable, type ScenarioDocument } from "./ScenarioDocument";
@@ -24,6 +25,8 @@ export interface HistoricalNation {
   playable: boolean;
   /** Stock map country names (manifest nations) this power held. */
   holds: string[];
+  /** OPENLINKD team wars: the nation's side, an index into `sides`. */
+  side?: number;
 }
 
 export interface HistoricalScenario {
@@ -36,6 +39,17 @@ export interface HistoricalScenario {
   nations: HistoricalNation[];
   /** Cities (CITY) each nation held, which seed its land with the countries. */
   at: Record<string, readonly string[]>;
+  /**
+   * OPENLINKD team wars: the sides, in team order (the first is the game's
+   * Red team, the second Blue). Every nation has a side; the land of states
+   * that stayed out of the war is left free.
+   */
+  sides?: readonly string[];
+  /**
+   * Extra land seeds in map tiles, by nation key, for maps without a fitted
+   * projection. Seeds under `free` hold land for nobody (neutrals).
+   */
+  tiles?: Record<string, readonly (readonly [number, number])[]>;
 }
 
 /** Troops and gold each nation starts with, by its weight that year. */
@@ -116,6 +130,32 @@ const CITY: Record<string, readonly [number, number]> = {
   Rome: [12.5, 41.9],
   Naples: [14.3, 40.8],
   Palermo: [13.4, 38.1],
+  // Southeast Asia (the Vietnam War).
+  Hanoi: [105.85, 21.03],
+  Haiphong: [106.68, 20.86],
+  Vinh: [105.68, 18.67],
+  "Dong Hoi": [106.6, 17.47],
+  "Dien Bien Phu": [103.02, 21.39],
+  "Lang Son": [106.76, 21.85],
+  Hue: [107.59, 16.46],
+  "Da Nang": [108.2, 16.05],
+  "Chu Lai": [108.7, 15.4],
+  "Qui Nhon": [109.2, 13.77],
+  "Nha Trang": [109.19, 12.24],
+  "Cam Ranh": [109.16, 11.9],
+  Saigon: [106.7, 10.78],
+  "Can Tho": [105.78, 10.03],
+  "Kon Tum": [108.0, 14.35],
+  "Tay Ninh": [106.1, 11.3],
+  "Ca Mau": [105.15, 9.18],
+  "Sam Neua": [104.05, 20.42],
+  "Plain of Jars": [103.18, 19.45],
+  Vientiane: [102.6, 17.97],
+  Nanning: [108.37, 22.82],
+  Bangkok: [100.5, 13.75],
+  "Chiang Mai": [98.98, 18.79],
+  Manila: [120.98, 14.6],
+  "Clark Field": [120.56, 15.19],
 };
 
 /**
@@ -126,6 +166,14 @@ const PROJECTION: Partial<
   Record<GameMapType, { ax: number; bx: number; ay: number; by: number }>
 > = {
   [GameMapType.Europe]: { ax: 40.078, bx: 1004.8, ay: -1414.33, by: 2340.11 },
+  // Fitted to the small island and city anchors (Singapore, Hong Kong,
+  // Guam, Brunei, Palau, Timor-Leste), within about 35 tiles.
+  [GameMapType.SoutheastAsia]: {
+    ax: 46.131,
+    bx: -4260.01,
+    ay: -2624.99,
+    by: 1172.02,
+  },
 };
 
 export function project(
@@ -508,6 +556,269 @@ export const HISTORICAL_SCENARIOS: readonly HistoricalScenario[] = [
   },
 ];
 
+/**
+ * OPENLINKD team wars: a single player scenario's nations on two sides, the
+ * neutrals left out (their land stays free). `playable` lists the nations
+ * humans may take; the rest are played by the AI for their side.
+ */
+function teamWar(
+  base: HistoricalScenario,
+  o: {
+    id: string;
+    title: string;
+    blurb: string;
+    sides: readonly string[];
+    side: Record<string, number>;
+    playable: readonly string[];
+  },
+): HistoricalScenario {
+  const nations = base.nations
+    .filter((h) => o.side[h.key] !== undefined)
+    .map((h) => ({
+      ...h,
+      side: o.side[h.key],
+      playable: o.playable.includes(h.key),
+    }));
+  const keys = new Set(nations.map((h) => h.key));
+  return {
+    ...base,
+    id: o.id,
+    title: o.title,
+    blurb: o.blurb,
+    sides: o.sides,
+    nations,
+    at: Object.fromEntries(
+      Object.entries(base.at).filter(([k]) => keys.has(k)),
+    ),
+  };
+}
+
+const byYear = (year: number) =>
+  HISTORICAL_SCENARIOS.find((s) => s.year === year)!;
+
+const t = (
+  key: string,
+  name: string,
+  flag: string | null,
+  power: Power,
+  playable: boolean,
+  side: number,
+  holds: string[],
+): HistoricalNation => ({ key, name, flag, power, playable, holds, side });
+
+/**
+ * OPENLINKD team wars: multiplayer (and single player) scenarios where every
+ * nation fights for a side. Humans pick a nation; the rest are AI, allied
+ * with their side.
+ */
+export const TEAM_SCENARIOS: readonly HistoricalScenario[] = [
+  teamWar(byYear(1914), {
+    id: "olteam1914",
+    title: "World War I: Entente vs Central Powers",
+    blurb:
+      "1914 borders, with each power on the side it ended up fighting for. Neutral states are free land.",
+    sides: ["Entente", "Central Powers"],
+    side: {
+      rus: 0,
+      fra: 0,
+      gbr: 0,
+      ita: 0,
+      srb: 0,
+      rom: 0,
+      gre: 0,
+      bel: 0,
+      por: 0,
+      ger: 1,
+      aus: 1,
+      ott: 1,
+      bul: 1,
+    },
+    playable: [
+      "rus",
+      "fra",
+      "gbr",
+      "ita",
+      "srb",
+      "rom",
+      "ger",
+      "aus",
+      "ott",
+      "bul",
+    ],
+  }),
+  teamWar(byYear(1939), {
+    id: "olteam1939",
+    title: "World War II: Allies vs Axis",
+    blurb:
+      "1939 borders, with the sides as they stood in 1941. Neutral states are free land.",
+    sides: ["Allies", "Axis"],
+    side: {
+      gbr: 0,
+      fra: 0,
+      sov: 0,
+      pol: 0,
+      yug: 0,
+      gre: 0,
+      nor: 0,
+      ned: 0,
+      bel: 0,
+      bal: 0,
+      ger: 1,
+      ita: 1,
+      hun: 1,
+      rom: 1,
+      bul: 1,
+      fin: 1,
+      svk: 1,
+    },
+    playable: [
+      "gbr",
+      "fra",
+      "sov",
+      "pol",
+      "yug",
+      "ger",
+      "ita",
+      "hun",
+      "rom",
+      "fin",
+    ],
+  }),
+  {
+    id: "olgulf1991",
+    year: 1991,
+    title: "Middle East: The Gulf War",
+    blurb:
+      "January 1991. Iraq holds Kuwait; the US-led coalition gathers in Arabia. Iraq's side adds the states that backed it, as a what-if. Iran and the rest are free land.",
+    map: GameMapType.MiddleEast,
+    sides: ["Iraq and backers", "Coalition"],
+    at: {},
+    // The stock map's anchors are its 1920s states; these place the 1991
+    // ones (and keep Iran and Israel out of the war).
+    tiles: {
+      irq: [
+        [960, 555],
+        [1155, 735],
+      ],
+      sau: [
+        [1035, 1176],
+        [900, 1515],
+        [615, 1410],
+        [1200, 1500],
+      ],
+      usa: [[1308, 1047]],
+      syr: [[450, 510]],
+      free: [
+        [1100, 250],
+        [1065, 120],
+        [1410, 330],
+        [1035, 450],
+        [1200, 675],
+        [1500, 540],
+        [1590, 780],
+        [355, 630],
+      ],
+    },
+    nations: [
+      t("irq", "Iraq", "iq", "major", true, 0, [
+        "Kingdom of Iraq",
+        "Emirate of Kuwait",
+      ]),
+      t("yem", "Yemen", "ye", "middle", true, 0, [
+        "Kingdom of Yemen",
+        "Aden Protectorate",
+      ]),
+      t("sud", "Sudan", "sd", "middle", true, 0, ["Anglo-Egyptian Sudan"]),
+      t("jor", "Jordan", "jo", "minor", true, 0, ["Palestine Mandate"]),
+      t("sau", "Saudi Arabia", "sa", "major", true, 1, [
+        "Sultanate of Nejd",
+        "Kingdom of Hejaz",
+        "Rashidi Emirate",
+        "Emirate of Asir",
+      ]),
+      t("usa", "US-led Coalition", "us", "major", true, 1, [
+        "Qatar",
+        "Trucial States",
+      ]),
+      t("egy", "Egypt", "eg", "middle", true, 1, ["Kingdom of Egypt"]),
+      t("syr", "Syria", "sy", "middle", true, 1, ["Kingdom of Syria"]),
+      t("tur", "Turkey", "tr", "middle", false, 1, ["Ottoman Empire"]),
+      t("gcc", "Gulf States", "om", "minor", false, 1, [
+        "Sultanate of Muscat",
+        "Imamate of Oman",
+      ]),
+    ],
+  },
+  {
+    id: "olviet1965",
+    year: 1965,
+    title: "The Vietnam War",
+    blurb:
+      "1965. North Vietnam, the Viet Cong, the Pathet Lao and China against South Vietnam, US forces, Thailand and the Philippines. Cambodia and the rest are free land.",
+    map: GameMapType.SoutheastAsia,
+    sides: ["North Vietnam and allies", "South Vietnam and allies"],
+    at: {
+      nvn: [
+        "Hanoi",
+        "Haiphong",
+        "Vinh",
+        "Dong Hoi",
+        "Dien Bien Phu",
+        "Lang Son",
+      ],
+      vcg: ["Tay Ninh", "Ca Mau", "Kon Tum"],
+      lao: ["Sam Neua", "Plain of Jars"],
+      chn: ["Nanning"],
+      svn: ["Saigon", "Hue", "Can Tho", "Nha Trang", "Qui Nhon"],
+      usa: ["Da Nang", "Chu Lai", "Cam Ranh"],
+      tha: ["Bangkok", "Chiang Mai"],
+      phi: ["Manila", "Clark Field"],
+      rla: ["Vientiane"],
+    },
+    // Fitted cities miss by up to 35 tiles; these hold southern China for
+    // China and the Laotian panhandle for the royal government.
+    tiles: {
+      chn: [
+        [600, 20],
+        [480, 40],
+      ],
+      rla: [
+        [540, 390],
+        [600, 470],
+      ],
+    },
+    nations: [
+      t("nvn", "North Vietnam", "vn", "major", true, 0, []),
+      t("vcg", "Viet Cong", "Communist flag", "middle", true, 0, []),
+      t("lao", "Pathet Lao", "la", "minor", true, 0, ["Laos"]),
+      t("chn", "China", "cn", "major", true, 0, ["China"]),
+      t("svn", "South Vietnam", "South Vietnam", "major", true, 1, ["Vietnam"]),
+      t("usa", "US Forces", "us", "major", true, 1, []),
+      t("tha", "Thailand", "th", "middle", true, 1, ["Thailand"]),
+      t("phi", "Philippines", "ph", "middle", true, 1, ["Philippines"]),
+      t("rla", "Royal Laos", null, "minor", false, 1, []),
+    ],
+  },
+];
+
+/** Any scenario by id, single player or team. */
+export function scenarioById(id: string): HistoricalScenario | undefined {
+  return [...HISTORICAL_SCENARIOS, ...TEAM_SCENARIOS].find((s) => s.id === id);
+}
+
+/**
+ * The commands that put a team scenario's nations on their sides (sent
+ * after the document, into the Team engine the export starts).
+ */
+export function teamCommands(s: HistoricalScenario): EditorCommand[] {
+  if (s.sides === undefined) return [];
+  return s.nations.map((h) => ({
+    type: "set_nation" as const,
+    id: nationId(s, h.key),
+    team: h.side ?? 0,
+  }));
+}
+
 /** The engine id of a scenario nation: letters and digits, 9 or 10 long. */
 export function nationId(s: HistoricalScenario, key: string): string {
   return `h${s.year}${key}`.replace(/[^A-Za-z0-9]/g, "").slice(0, 10);
@@ -617,6 +928,14 @@ export function populateScenario(
       return xy === null ? [] : [{ x: xy[0], y: xy[1], owner: i + 1 }];
     }),
   );
+  const tileSeeds = Object.entries(s.tiles ?? {}).flatMap(([key, xys]) => {
+    const owner =
+      key === "free" ? 0 : s.nations.findIndex((h) => h.key === key) + 1;
+    if (key !== "free" && owner === 0) {
+      throw new Error(`${s.id}: tile seeds for unknown nation ${key}`);
+    }
+    return xys.map(([x, y]) => ({ x, y, owner }));
+  });
   const countryAnchors = countries.flatMap((c) =>
     c.coordinates === undefined
       ? []
@@ -632,6 +951,7 @@ export function populateScenario(
   // city's holder that year wins.
   doc.owners = growTerritory(doc.terrain, doc.width, doc.height, [
     ...seeds,
+    ...tileSeeds,
     ...countryAnchors,
   ]);
   doc.structures = [];

@@ -76,6 +76,7 @@ export function applyEditorCommand(
       if (command.troops !== undefined) n.setTroops(command.troops);
       if (command.gold !== undefined) n.setGold(BigInt(command.gold));
       if (command.playable !== undefined) n.setPlayable(command.playable);
+      if (command.team !== undefined) game.setNationTeam(n, command.team);
       return;
     }
     case "set_owner": {

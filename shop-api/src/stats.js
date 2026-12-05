@@ -208,6 +208,9 @@ export function createStats(db, { now = () => Date.now(), log = console } = {}) 
     if (!gameId) return 0;
     if (db.prepare("SELECT 1 FROM game_processed WHERE game_id=?").get(gameId)) return 0;
     const cfg = info.config ?? {};
+    // OPENLINKD team wars: a scenario game starts players as whole powers, so
+    // it earns nothing (as with single player scenarios) and is not rated.
+    if (cfg.olScenario || info.scenario) return 0;
     // A single-player upload comes from the browser: never trust its gameType.
     const gameType = singleplayerUserId ? "Singleplayer" : String(cfg.gameType ?? "Public");
     const players = Array.isArray(info.players) ? info.players : [];

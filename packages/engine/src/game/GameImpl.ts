@@ -1,5 +1,4 @@
 import { GameMap, TileRef } from "@openfront/engine-api/game/GameMap";
-import { classModifiers } from "@openfront/engine-api/game/PlayerClasses";
 import {
   Cell,
   ColoredTeams,
@@ -29,6 +28,7 @@ import {
   GameUpdate,
   GameUpdateType,
 } from "@openfront/engine-api/game/GameUpdates";
+import { classModifiers } from "@openfront/engine-api/game/PlayerClasses";
 import {
   ReadonlyTileSet,
   UnitPredicate,
@@ -1005,6 +1005,19 @@ export class GameImpl implements Game {
     this._nations = this._nations.map((n) =>
       n.playerInfo.id === info.id ? new Nation(n.spawnCell, info) : n,
     );
+  }
+
+  /**
+   * OPENLINKD scenario editor: puts a nation on a side of a Team game, by
+   * index into the game's teams. A no-op outside Team mode.
+   */
+  setNationTeam(nation: Player, teamIndex: number): void {
+    if (this._config.gameConfig().gameMode !== GameMode.Team) return;
+    const team = this.playerTeams[teamIndex];
+    if (team === undefined) {
+      throw new Error(`no team ${teamIndex}`);
+    }
+    nation.setTeam(team);
   }
 
   private maybeAssignTeam(player: PlayerInfo): Team | null {

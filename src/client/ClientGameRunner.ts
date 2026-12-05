@@ -706,6 +706,20 @@ async function createClientGame(
   if (lobbyConfig.gameStartInfo === undefined) {
     throw new Error("missing gameStartInfo");
   }
+  // OPENLINKD team wars: a lobby scenario is built here, in every browser,
+  // and played from its snapshot on the scenario's own map.
+  if (
+    lobbyConfig.gameStartInfo.scenario !== undefined &&
+    lobbyConfig.snapshot === undefined &&
+    lobbyConfig.gameRecord === undefined
+  ) {
+    const { prepareLobbyScenario } =
+      await import("./scenario/HistoricalScenarioStart");
+    const prepared = await prepareLobbyScenario(lobbyConfig.gameStartInfo);
+    lobbyConfig.snapshot = prepared.snapshot;
+    lobbyConfig.gameStartInfo = prepared.gameStartInfo;
+    terrainLoad = null;
+  }
   const config = new Config(
     lobbyConfig.gameStartInfo.config,
     lobbyConfig.gameRecord !== undefined,

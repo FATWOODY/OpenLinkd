@@ -159,7 +159,12 @@ export class LocalServer {
     } satisfies ServerStartGameMessage);
     // A resumed game opens paused, so the player can get their bearings. The
     // pause turn is also the tick that brings the view up to the save.
-    if (this.lobbyConfig.snapshot !== undefined) {
+    // OPENLINKD: a scenario start is a new game, not a resume, so it runs
+    // (it used to open on "Game paused" with nothing saying why).
+    if (
+      this.lobbyConfig.snapshot !== undefined &&
+      this.lobbyConfig.gameStartInfo.scenario === undefined
+    ) {
       this.onMessage({
         type: "intent",
         intent: { type: "toggle_pause", paused: true },

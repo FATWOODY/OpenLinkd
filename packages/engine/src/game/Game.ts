@@ -33,6 +33,7 @@ import {
   PlayerUpdate,
   UnitUpdate,
 } from "@openfront/engine-api/game/GameUpdates";
+import type { PlayerClass } from "@openfront/engine-api/game/PlayerClasses";
 import {
   GameLike,
   PlayerLike,
@@ -45,7 +46,6 @@ import {
   ClientID,
   GameID,
 } from "@openfront/engine-api/Schemas";
-import type { PlayerClass } from "@openfront/engine-api/game/PlayerClasses";
 import { MotionPlanRecord } from "@openfront/engine-lib/game/MotionPlans";
 import type { EngineConfig } from "../configuration/EngineConfig";
 import { AbstractGraph } from "../pathfinding/algorithms/AbstractGraph";
@@ -335,6 +335,8 @@ export interface Player extends PlayerLike {
   /** A scenario nation a human may be assigned (docs/ScenarioEditor.md). */
   playable(): boolean;
   setPlayable(playable: boolean): void;
+  /** OPENLINKD scenario editor only (GameImpl.setNationTeam). */
+  setTeam(team: Team | null): void;
 
   // State & Properties
   isAlive(): boolean;
@@ -663,6 +665,7 @@ export interface Game extends GameLike {
   removeNation(nation: Player): void;
   restoreNation(info: PlayerInfo): void;
   setNationInfo(nation: Player, info: PlayerInfo): void;
+  setNationTeam(nation: Player, teamIndex: number): void;
   /**
    * Writes the authored terrain of the tiles and repairs the terrain around
    * them, except what waits for endTerrainEdit() (WaterManager.editTerrain).

@@ -8,7 +8,7 @@
 
 import type { EditorCommand } from "@openfront/engine-api/EditorCommands";
 import type { MapFiles } from "@openfront/engine-api/game/MapFiles";
-import type { GameStartInfo } from "@openfront/engine-api/Schemas";
+import type { GameConfig, GameStartInfo } from "@openfront/engine-api/Schemas";
 import { WorkerClient } from "../WorkerClient";
 import { editorStartInfo } from "./EditorEngine";
 import {
@@ -39,6 +39,8 @@ export async function exportScenario(
     gitCommit,
     startEngine = startWorkerEngine,
     renderThumbnail = renderScenarioThumbnail,
+    config,
+    extraCommands = [],
   }: {
     scenario: ScenarioBundleHeader["scenario"];
     gitCommit: string;
@@ -47,6 +49,13 @@ export async function exportScenario(
       files: MapFiles,
     ) => Promise<ExportEngine>;
     renderThumbnail?: (files: MapFiles) => Promise<Uint8Array>;
+    /**
+     * OPENLINKD: settings a document can't hold (the game type, Team mode),
+     * laid over the document's for the snapshot.
+     */
+    config?: Partial<GameConfig>;
+    /** OPENLINKD: sent after the document, before finalising (team sides). */
+    extraCommands?: EditorCommand[];
   },
 ): Promise<Uint8Array> {
   // In one step, so the copy holds exactly the edits the files do.
@@ -54,13 +63,19 @@ export async function exportScenario(
   const files = await editing({ type: "export_terrain" });
   if (files === undefined) throw new Error("export_terrain wrote no files");
 
-  const engine = await startEngine(exportStartInfo(copy), copyFiles(files));
+  const base = exportStartInfo(copy);
+  const start =
+    config === undefined
+      ? base
+      : { ...base, config: { ...base.config, ...config } };
+  const engine = await startEngine(start, copyFiles(files));
   let snapshot: Uint8Array;
   try {
     const applied: Promise<unknown>[] = [];
     replayDocument(copy, (c) => applied.push(engine.command(c)), {
       terrain: false,
     });
+    for (const c of extraCommands) applied.push(engine.command(c));
     applied.push(engine.command({ type: "finalize" }));
     await Promise.all(applied);
     snapshot = await engine.snapshot(gitCommit);

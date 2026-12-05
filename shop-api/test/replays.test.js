@@ -71,3 +71,7 @@ test("index, list newest first, prune with records, backfill once", () => {
   createReplays(db2).backfill();
   assert.equal(r2.list().replays[0].gitCommit, "a".repeat(40));
 });
+
+test("team war scenario games are not listed (no snapshot to replay)", () => {
+  assert.equal(replayRow(rec("AAAAAAAB", {}, { olScenario: { id: "olteam1914" } })), null);
+});

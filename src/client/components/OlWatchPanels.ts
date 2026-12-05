@@ -17,6 +17,7 @@ import {
 import { fallbackPlayerName } from "../PlayerName";
 import {
   HISTORICAL_SCENARIOS,
+  TEAM_SCENARIOS,
   type HistoricalScenario,
 } from "../scenario/HistoricalScenarios";
 import type { UsernameInput } from "../UsernameInput";
@@ -320,7 +321,9 @@ export class OlScenarioPicker extends LitElement {
           <span class="text-lg font-bold uppercase tracking-widest"
             >Historical scenarios</span
           >
-          <span class="text-xs text-white/50">Single player · Europe map</span>
+          <span class="text-xs text-white/50"
+            >Single player. Team wars also play in a private lobby.</span
+          >
           <button
             class="ml-auto rounded px-2 text-xl text-white/60 hover:text-white"
             aria-label="Close"
@@ -331,8 +334,8 @@ export class OlScenarioPicker extends LitElement {
           </button>
         </div>
         <div class="flex flex-col gap-4 overflow-y-auto p-4">
-          <div class="grid gap-2 sm:grid-cols-3">
-            ${HISTORICAL_SCENARIOS.map(
+          <div class="grid gap-2 sm:grid-cols-4">
+            ${[...HISTORICAL_SCENARIOS, ...TEAM_SCENARIOS].map(
               (x) =>
                 html`<button
                   class="rounded-xl border px-3 py-2 text-left ${
@@ -345,7 +348,14 @@ export class OlScenarioPicker extends LitElement {
                   @click=${() => this.pick(x)}
                 >
                   <div class="text-2xl font-black text-amber-200">
-                    ${x.year}
+                    ${x.year}${
+                      x.sides
+                        ? html`<span
+                            class="ml-1 align-middle text-[10px] font-bold uppercase tracking-wider text-sky-300"
+                            >Team war</span
+                          >`
+                        : nothing
+                    }
                   </div>
                   <div class="text-sm font-semibold">${x.title}</div>
                 </button>`,
@@ -370,6 +380,7 @@ export class OlScenarioPicker extends LitElement {
                           : "border-white/10 bg-white/5 hover:bg-white/10"
                       }"
                       data-nation=${n.key}
+                      title=${s.sides?.[n.side ?? 0] ?? ""}
                       ?disabled=${this.busy}
                       @click=${() => (this.nation = n.key)}
                     >

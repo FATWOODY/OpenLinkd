@@ -113,3 +113,15 @@ test("caps: private games 0.5x, ranked 1.25x; Caps buy a cosmetic end to end", (
   assert.equal(w.soft("u2"), 0);
   assert.equal(purchaseSingle(w.db, catalog, "u2", { cosmeticType: it.type, cosmeticName: items[1].name, currencyType: "soft" }).status, 400);
 });
+
+test("team war scenario games earn nothing and are not recorded", () => {
+  const db = openDb(":memory:");
+  const stats = createStats(db, { now: () => Date.parse("2026-12-04T16:00:00Z"), log: quiet });
+  db.prepare(`INSERT INTO users(id,public_id,username,username_lc,discriminator,email,email_lc,email_verified_at,pw_hash,created_at)
+    VALUES (?,?,?,?,?,?,?,?,?,?)`).run("u1", "pu1", "Alpha", "alpha", "0001", "a@x.test", "a@x.test", 1, "x", 1);
+  const n = stats.processRecord({ info: { gameID: "gWar00001", start: 0, duration: 900,
+    config: { gameType: "Private", gameMode: "Free For All", gameMap: "Europe", olScenario: { id: "olteam1914" } },
+    players: [{ clientID: "c1", username: "Alpha", persistentID: "u1" }], winner: ["player", "c1"] } });
+  assert.equal(n, 0);
+  assert.equal(db.prepare("SELECT soft FROM users WHERE id='u1'").get().soft, 0);
+});

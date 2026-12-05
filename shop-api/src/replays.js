@@ -25,6 +25,8 @@ export function replayRow(rec) {
   const cfg = info.config ?? {};
   if (cfg.gameType !== "Public") return null;
   if (cfg.anonymizeNames || cfg.trusted || cfg.clanOnly) return null;
+  // A scenario game replays only from its snapshot, which no record keeps.
+  if (cfg.olScenario || info.scenario) return null;
   if (Array.isArray(cfg.allowedPublicIds) && cfg.allowedPublicIds.length > 0) return null;
   const players = Array.isArray(info.players) ? info.players : [];
   if (players.length === 0) return null;

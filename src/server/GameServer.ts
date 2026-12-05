@@ -19,6 +19,7 @@ import {
   GameConfigPatch,
   GameID,
   Intent,
+  ScenarioStart,
   StampedIntent,
   TeamCountConfig,
   Tribe,
@@ -389,7 +390,9 @@ export class GameServer {
   }
 
   public updateGameConfig(gameConfig: GameConfigPatch): void {
+    const scenarioBefore = this.gameConfig.olScenario?.id;
     applyGameConfigPatch(this.gameConfig, gameConfig);
+    this.applyOlScenarioRules(scenarioBefore);
     // OPENLINKD: a clan-only lobby is for the host's clan, read from the
     // host's account (their connected client) when the option is turned on.
     if (gameConfig.clanOnly === true) {
@@ -1183,6 +1186,9 @@ export class GameServer {
 
     this.pruneTeamPicks();
     this.convertClanOverflowToSpectators();
+    // After the prunes and before the players list: it may seat a player
+    // without a nation as a spectator.
+    const scenario = this.olScenarioStart();
 
     const friendsFor = friendsLookup(this.clients.active());
 
@@ -1206,10 +1212,13 @@ export class GameServer {
         cosmetics: withOlTitle(c.cosmetics, c.olIdentity),
         isLobbyCreator: this.lobbyCreatorID === c.clientID,
         friends: friendsFor(c),
-        teamIndex: this.matchmakingTeamIndex(c),
+        // A team war's picks are nations, carried by `scenario` instead.
+        teamIndex:
+          scenario === undefined ? this.matchmakingTeamIndex(c) : undefined,
         ...this.startPlayerClass(c),
       })),
       tribes: this.tribes,
+      ...(scenario === undefined ? {} : { scenario }),
     });
     if (!result.success) {
       const error = z.prettifyError(result.error);
@@ -1445,10 +1454,82 @@ export class GameServer {
     this.broadcastLobbyInfo();
   }
 
-  // OPENLINKD (OPE-16): team color picks (clientID -> team index).
+  // OPENLINKD (OPE-16): team color picks (clientID -> team index). In a team
+  // war lobby (gameConfig.olScenario) the index is into the scenario's
+  // playable nations instead, one player each.
   private teamPicks = new Map<string, number>();
 
+  // OPENLINKD team wars: a scenario lobby seats one player per playable
+  // nation, plays as FFA in the lobby (the sides come from the scenario's
+  // own Team snapshot), and drops the picks when the scenario changes.
+  private applyOlScenarioRules(scenarioBefore: string | undefined): void {
+    const sc = this.gameConfig.olScenario ?? undefined;
+    if (sc?.id !== scenarioBefore) this.teamPicks.clear();
+    if (sc === undefined) return;
+    this.gameConfig.gameMode = GameMode.FFA;
+    this.gameConfig.maxPlayers = Math.min(
+      this.gameConfig.maxPlayers ?? Infinity,
+      sc.nations.length,
+    );
+    for (const [id, i] of [...this.teamPicks]) {
+      if (i >= sc.nations.length) this.teamPicks.delete(id);
+    }
+  }
+
+  private teamPickCapFor(players: number, teams: number): number {
+    return this.gameConfig.olScenario ? 1 : teamPickCap(players, teams);
+  }
+
+  /**
+   * OPENLINKD team wars: each player's nation at the start. Picks stand;
+   * everyone else gets a free nation on the side with the fewest humans.
+   * A player with no nation left watches instead (the lobby cap makes that
+   * rare).
+   */
+  private olScenarioStart(): ScenarioStart | undefined {
+    const sc = this.gameConfig.olScenario ?? undefined;
+    if (sc === undefined) return undefined;
+    const players = this.clients.players();
+    const holder = new Map<number, string>();
+    for (const c of players) {
+      const i = this.teamPicks.get(c.clientID);
+      if (i !== undefined && i < sc.nations.length && !holder.has(i)) {
+        holder.set(i, c.clientID);
+      }
+    }
+    const seated = new Set(holder.values());
+    const sides = Math.max(...sc.nations.map((n) => n.side)) + 1;
+    for (const c of players) {
+      if (seated.has(c.clientID)) continue;
+      const humans = new Array<number>(sides).fill(0);
+      for (const i of holder.keys()) humans[sc.nations[i].side]++;
+      let best = -1;
+      sc.nations.forEach((n, i) => {
+        if (holder.has(i)) return;
+        if (best === -1 || humans[n.side] < humans[sc.nations[best].side]) {
+          best = i;
+        }
+      });
+      if (best === -1) {
+        c.spectator = true;
+        continue;
+      }
+      holder.set(best, c.clientID);
+      seated.add(c.clientID);
+    }
+    return {
+      id: sc.id,
+      version: 1,
+      hash: sc.hash,
+      assignments: [...holder.entries()]
+        .sort((a, b) => a[0] - b[0])
+        .map(([i, clientID]) => ({ clientID, nationID: sc.nations[i].id })),
+    };
+  }
+
   private teamPickTeams(): number | null {
+    const sc = this.gameConfig.olScenario;
+    if (sc) return sc.nations.length;
     if (
       this.gameConfig.gameMode !== GameMode.Team ||
       this.matchmakingTeams !== undefined ||
@@ -1477,7 +1558,7 @@ export class GameServer {
       if (!Number.isInteger(teamIndex) || teamIndex < 0 || teamIndex >= teams) {
         return;
       }
-      const cap = teamPickCap(this.playerCount(), teams);
+      const cap = this.teamPickCapFor(this.playerCount(), teams);
       let taken = 0;
       for (const [id, t] of this.teamPicks) {
         if (t === teamIndex && id !== client.clientID) taken++;
@@ -1498,7 +1579,7 @@ export class GameServer {
       return;
     }
     const playing = new Set(this.clients.players().map((c) => c.clientID));
-    const cap = teamPickCap(playing.size, teams);
+    const cap = this.teamPickCapFor(playing.size, teams);
     const counts = new Map<number, number>();
     for (const [id, t] of [...this.teamPicks]) {
       const n = counts.get(t) ?? 0;

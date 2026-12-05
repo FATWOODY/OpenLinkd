@@ -1,13 +1,15 @@
-import type { PlayerClass } from "@openfront/engine-api/game/PlayerClasses";
 import {
   Difficulty,
   GameMapSize,
   GameMapType,
   GameMode,
+  GameType,
   UnitType,
 } from "@openfront/engine-api/game/GameTypes";
+import type { PlayerClass } from "@openfront/engine-api/game/PlayerClasses";
 import {
   GameConfigPatch,
+  OlScenarioPick,
   isValidGameID,
   MAX_BOTS,
   TeamCountConfig,
@@ -51,6 +53,7 @@ import { inviteFriendsButton } from "./components/ui/InviteFriendsButton";
 import { modalHeader } from "./components/ui/ModalHeader";
 import { fetchCosmetics, InsufficientCurrency } from "./Cosmetics";
 import { gamePortal } from "./GamePortal";
+import { SendClassPickEvent, SendTeamPickEvent } from "./LobbyEvents";
 import {
   deleteLobbyPreset,
   LobbyPreset,
@@ -63,8 +66,14 @@ import {
   SUPPORTER_LOBBY_COLORS,
   supporterSwatchClass,
 } from "./OlSupporterLobbyStyle";
+import { nationId, scenarioById } from "./scenario/HistoricalScenarios";
 import { terrainMapFileLoader } from "./TerrainMapFileLoader";
+import "./components/ChatBox";
+import "./components/TeamPicker";
+import "./components/OlTeamWarPanel";
 import { UserSettings } from "./UserSettings";
+import "./components/LobbyClassPick";
+import "./components/OlSocialPanels";
 import {
   getBotsForCompactMap,
   getNationsForCompactMap,
@@ -77,11 +86,6 @@ import {
   sliderToNationsConfig,
   toOptionalNumber,
 } from "./utilities/GameConfigHelpers";
-import "./components/ChatBox";
-import "./components/TeamPicker";
-import "./components/LobbyClassPick";
-import "./components/OlSocialPanels";
-import { SendClassPickEvent, SendTeamPickEvent } from "./LobbyEvents";
 
 @customElement("host-lobby-modal")
 export class HostLobbyModal extends BaseModal {
@@ -147,6 +151,11 @@ export class HostLobbyModal extends BaseModal {
   @state() private lobbyId = "";
   @state() private lobbyUrlSuffix = "";
   @state() private clients: ClientInfo[] = [];
+  // OPENLINKD team wars: the scenario this lobby plays, once its hash is built.
+  @state() private olWar: OlScenarioPick | null = null;
+  @state() private olWarBuilding = false;
+  @state() private olWarError = "";
+  private olWarBuild = 0;
   @state() private useRandomMap: boolean = false;
   @state() private disabledUnits: UnitType[] = [];
   @state() private hostCheatsEnabled: boolean = false;
@@ -852,6 +861,19 @@ export class HostLobbyModal extends BaseModal {
             @unit-toggle-changed=${this.handleConfigUnitToggleChanged}
           ></game-config-settings>
 
+          <ol-team-war-panel
+            class="block mt-8"
+            .pick=${this.olWar}
+            .clients=${this.clients}
+            .currentClientID=${this.lobbyCreatorClientID}
+            .host=${true}
+            .building=${this.olWarBuilding}
+            .error=${this.olWarError}
+            .locked=${this.publiclyListed}
+            .onScenario=${(id: string | null) => void this.selectOlWar(id)}
+            .onPick=${(i: number | null) =>
+              this.eventBus?.emit(new SendTeamPickEvent(i))}
+          ></ol-team-war-panel>
           ${
             this.gameMode === GameMode.Team
               ? html`<team-picker
@@ -932,6 +954,7 @@ export class HostLobbyModal extends BaseModal {
             .uppercase=${secondsRemaining === null}
             ?disable=${
               this.queued ||
+              this.olWarBuilding ||
               (this.lobbyStartAt === null && this.seatedPlayerCount() < 2)
             }
             @click=${this.toggleGameStartTimer}
@@ -1281,9 +1304,14 @@ export class HostLobbyModal extends BaseModal {
     this.showQueueConfirm = false;
     this.insufficientInfo = null;
     this.autoStartAt = null;
+    this.olWar = null;
+    this.olWarBuilding = false;
+    this.olWarError = "";
+    this.olWarBuild++;
   }
 
   private async handleSelectRandomMap() {
+    this.clearOlWarUnless(null);
     this.useRandomMap = true;
     this.selectedMap = getRandomMapType();
     await this.loadNationCount();
@@ -1295,6 +1323,7 @@ export class HostLobbyModal extends BaseModal {
   };
 
   private async handleMapSelection(value: GameMapType) {
+    this.clearOlWarUnless(value);
     this.selectedMap = value;
     this.useRandomMap = false;
     await this.loadNationCount();
@@ -1308,6 +1337,72 @@ export class HostLobbyModal extends BaseModal {
 
   private async handleDifficultySelection(value: Difficulty) {
     this.selectedDifficulty = value;
+    // The AI's difficulty is in the scenario's snapshot, so it is rebuilt.
+    if (this.olWar !== null) {
+      void this.selectOlWar(this.olWar.id);
+      return;
+    }
+    void this.putGameConfig();
+  }
+
+  // OPENLINKD team wars: another map or game mode ends the scenario.
+  private clearOlWarUnless(map: GameMapType | null) {
+    if (this.olWar === null && !this.olWarBuilding) return;
+    const s = this.olWar ? scenarioById(this.olWar.id) : undefined;
+    if (map !== null && s?.map === map) return;
+    this.olWarBuild++;
+    this.olWar = null;
+    this.olWarBuilding = false;
+  }
+
+  /**
+   * OPENLINKD team wars: plays `id` (or turns it off). The bundle is built
+   * here once for its hash, which every player's browser checks its own
+   * build against when the game starts.
+   */
+  private async selectOlWar(id: string | null) {
+    const build = ++this.olWarBuild;
+    this.olWarError = "";
+    if (id === null) {
+      this.olWar = null;
+      this.olWarBuilding = false;
+      void this.putGameConfig();
+      return;
+    }
+    const s = scenarioById(id);
+    if (s === undefined || s.sides === undefined) return;
+    this.olWarBuilding = true;
+    this.selectedMap = s.map;
+    this.useRandomMap = false;
+    if (this.gameMode !== GameMode.FFA) {
+      this.gameMode = GameMode.FFA;
+      this.donateGold = false;
+      this.donateTroops = false;
+    }
+    const difficulty = this.selectedDifficulty;
+    try {
+      const { buildHistoricalBundle, historicalBundleHash } =
+        await import("./scenario/HistoricalScenarioStart");
+      const hash = await historicalBundleHash(
+        await buildHistoricalBundle(s, difficulty, GameType.Private),
+      );
+      if (build !== this.olWarBuild) return;
+      this.olWar = {
+        id: s.id,
+        hash,
+        difficulty,
+        nations: s.nations
+          .filter((h) => h.playable)
+          .map((h) => ({ id: nationId(s, h.key), side: h.side ?? 0 })),
+      };
+    } catch (e) {
+      if (build !== this.olWarBuild) return;
+      console.error("team war build failed:", e);
+      this.olWar = null;
+      this.olWarError = "Couldn't build this scenario. Try again.";
+    }
+    this.olWarBuilding = false;
+    await this.loadNationCount();
     void this.putGameConfig();
   }
 
@@ -1797,6 +1892,7 @@ export class HostLobbyModal extends BaseModal {
   };
 
   private async handleGameModeSelection(value: GameMode) {
+    if (value !== GameMode.FFA) this.clearOlWarUnless(null);
     this.gameMode = value;
     if (this.gameMode === GameMode.Team) {
       this.donateGold = true;
@@ -2158,6 +2254,7 @@ export class HostLobbyModal extends BaseModal {
                       : null,
                 }
               : undefined,
+            olScenario: this.olWar,
           } satisfies GameConfigPatch,
         },
         bubbles: true,

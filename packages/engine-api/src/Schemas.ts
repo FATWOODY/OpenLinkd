@@ -266,6 +266,23 @@ export type PoolConfig = z.infer<typeof PoolConfigSchema>;
 
 export const MAX_BOTS = 1000;
 
+/**
+ * OPENLINKD team wars: the historical scenario a private lobby plays, as its
+ * host picked it. Every browser builds the bundle itself from `id` and
+ * `difficulty` and checks it against `hash` at the start. `nations` are the
+ * playable nations (and their sides) players pick from in the lobby.
+ */
+export const OlScenarioPickSchema = z.object({
+  id: z.string().regex(/^[a-z0-9]{8,10}$/),
+  hash: z.string().regex(/^[0-9a-f]{64}$/),
+  difficulty: z.enum(Difficulty),
+  nations: z
+    .array(z.object({ id: ID, side: zb.uint({ max: 6 }) }))
+    .min(2)
+    .max(32),
+});
+export type OlScenarioPick = z.infer<typeof OlScenarioPickSchema>;
+
 export const GameConfigSchema = z.compile(
   z.object({
     // Custom goes last, so the stock maps keep their zbin enum indices.
@@ -359,6 +376,9 @@ export const GameConfigSchema = z.compile(
     // Stripped from gameStartInfo and from the advertised lobby config: sibling
     // ids are private lobby ids, which are join secrets.
     pool: PoolConfigSchema.optional(),
+    // OPENLINKD team wars (OlScenarioPickSchema). Last, so the fields above
+    // keep their places.
+    olScenario: OlScenarioPickSchema.nullable().optional(),
   }),
 );
 
