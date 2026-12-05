@@ -1235,7 +1235,6 @@ export class SinglePlayerModal extends BaseModal {
             await getPlayerCosmetics({
               verified: resolvedName.verified,
             }),
-            resolvedName.verified === true,
           ),
         };
       })(),
@@ -1546,14 +1545,12 @@ export class SinglePlayerModal extends BaseModal {
 
 /**
  * OPENLINKD phase 3: in single player there is no game server to stamp the
- * title, so the player's own picked title (their /users/@me) is drawn under
- * their name, only when they play under their account name.
+ * title, so a signed-in player's own picked title (their /users/@me) is
+ * drawn under their name. Only they see this game, so any name they picked
+ * is fine.
  */
-function withOwnOlTitle(
-  cosmetics: PlayerCosmetics,
-  verified: boolean,
-): PlayerCosmetics {
-  const me = verified ? lastUserMeResponse()?.response : false;
+function withOwnOlTitle(cosmetics: PlayerCosmetics): PlayerCosmetics {
+  const me = lastUserMeResponse()?.response;
   const id = me ? me.player.identity : null;
   if (!id?.title) return cosmetics;
   const color =

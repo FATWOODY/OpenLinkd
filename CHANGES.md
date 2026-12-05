@@ -889,7 +889,7 @@ public lobbies again, the way they did in dev.
   start message's cosmetics from its own /users/@me lookup (new optional
   `olTitle`, appended last in `PlayerCosmeticsSchema`); never on anonymized
   names, and it follows the cosmetics visibility settings. Single player
-  shows your own title when you play under your account name. Name pass:
+  shows your own title whenever you are signed in (only you see that game). Name pass:
   a third text line and a tenth player-data column.
 - Cut: no Caps-for-perks shop for the treasury (only stakes and grants),
   and wars count placement only (no head-to-head kill tracking).
