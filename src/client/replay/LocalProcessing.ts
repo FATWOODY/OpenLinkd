@@ -125,7 +125,9 @@ export function processInBrowser(
       engine.postMessage(connect, [channel.port1]);
       const request: ProcessorRequest = {
         record,
-        cdnBase: getCdnBase(),
+        // OPENLINKD: no CDN here, so the base is "" and asset URLs are
+        // relative, which a blob worker can't resolve. Give it the origin.
+        cdnBase: getCdnBase() || (globalThis.location?.origin ?? ""),
         engine: channel.port2,
       };
       w.postMessage(request, [channel.port2]);

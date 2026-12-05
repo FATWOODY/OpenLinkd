@@ -136,6 +136,8 @@ export class GameManager {
       if (c.anonymizeNames || c.trusted || c.clanOnly) continue;
       if ((c.allowedPublicIds?.length ?? 0) > 0) continue;
       if (g.gameInfo().publicGameType === undefined) continue;
+      // Everyone left: nothing to watch while it waits to be reaped.
+      if (g.numPlayers() === 0) continue;
       out.push({
         gameID: g.id,
         map: String(c.gameMap),

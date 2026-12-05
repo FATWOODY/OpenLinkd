@@ -902,7 +902,7 @@ public lobbies again, the way they did in dev.
 - Spectating: workers now report their running public games (id, map, mode,
   players, start time) with the lobby list; the master serves them at
   `GET /api/live_games`. Matchmaking, hidden-name, trusted-only, clan-only and
-  allowlist games are never listed. A new Watch tab (Leaderboard) lists them
+  allowlist games are never listed, nor games everyone has left. A new Watch tab (Leaderboard) lists them
   with a Spectate button that opens the game's existing `?spectate` link, so
   the server seats the visitor as a spectator, not a player.
 - Replays: shop-api `replays.js` keeps a `replay_index` row for each archived
@@ -921,6 +921,9 @@ public lobbies again, the way they did in dev.
   borders are approximate. Pick a power and AI difficulty from the new
   "Historical scenarios" button on Play. Flags are ones already in
   `resources/flags`. Usual single player rewards only.
+- Replay viewer fix: its processing worker got a relative asset base (no CDN
+  here) and could not fetch the map, so every new-viewer replay failed with
+  "Processing this game failed". It now gets the page origin.
 - Main menu: a Watch strip under the tournament strip (live count, replays,
   historical scenarios).
 - Cut: no curated per-tile historical borders (approximate fill instead), no
