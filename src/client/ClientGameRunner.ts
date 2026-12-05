@@ -1273,7 +1273,11 @@ export class ClientGameRunner {
           this.userSettings.goToPlayer()
         ) {
           hasGoneToPlayer = true;
-          this.eventBus.emit(new GoToPlayerEvent(this.gameView.myPlayer()!, 8));
+          // A scenario nation is a whole country: zoom out to see it.
+          const zoom = this.lobby.gameStartInfo?.scenario === undefined ? 8 : 2;
+          this.eventBus.emit(
+            new GoToPlayerEvent(this.gameView.myPlayer()!, zoom),
+          );
         }
 
         // Track when we receive the turn to calculate delay

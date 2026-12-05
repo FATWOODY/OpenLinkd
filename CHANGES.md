@@ -973,8 +973,8 @@ public lobbies again, the way they did in dev.
 - Fix: single player scenarios no longer open on "Game paused". The resume
   pause meant for saved games also hit fresh scenario starts.
 - Fix: a scenario start (single player or team war) now moves the camera to
-  your nation. It used to try before the first name placement, find nothing,
-  and never try again.
+  your nation, zoomed out to fit a whole country. It used to try before the
+  first name placement, find nothing, and never try again.
 - Cut: team wars are not in the public lobby rotation (each build would need
   its bundles and hashes built on the server); no World map versions.
 - Tests: `tests/OlTeamScenarioExport.test.ts` (Team snapshot, sides,
