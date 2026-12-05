@@ -14,6 +14,7 @@ import { loadCatalog, ownedFlares, purchasePack, purchaseSingle, quote } from ".
 import { createStats } from "./stats.js";
 import { createSocial } from "./social.js";
 import { createClanWars } from "./clanwars.js";
+import { createReplays } from "./replays.js";
 import { CHAT, createChat, validRoom } from "./chat.js";
 
 const SUPPORTER_FLARES = ["pattern:supporter_sigil:ol_royal", "pattern:supporter_sigil:ol_neon"];
@@ -33,6 +34,9 @@ export async function createApp(cfg, deps = {}) {
   const social = createSocial(db, { now });
   // OPENLINKD clan treasury and clan wars (clanwars.js).
   const clanWars = createClanWars(db, { now, applyLedger, achievements: stats.achievements, social });
+  // OPENLINKD phase 4: public recent replays list (replays.js).
+  const replays = createReplays(db, { now });
+  try { const n = replays.backfill(); if (n) log.info("replay index backfilled", n); } catch (e) { log.error("replay backfill", e.stack ?? e); }
   try {
     const b = stats.backfill();
     if (b.records) log.info("stats backfill", JSON.stringify(b));
@@ -610,6 +614,9 @@ export async function createApp(cfg, deps = {}) {
     if (db.prepare("SELECT 1 FROM game_records WHERE id=?").get(id)) return json(res, 409, { error: "exists" });
     const r = storeGame(id, "multiplayer", null, raw);
     attribute(parsed, null);
+    if (r === "ok") {
+      try { replays.index(parsed); replays.prune(); } catch (e) { log.error("replay index", id, e.stack ?? e); }
+    }
     return r === "ok" ? json(res, 204) : json(res, 413, { error: r });
   };
   route("POST", "/archive_singleplayer_game", authed(async (req, res, body, url, u, raw) => {
@@ -631,6 +638,10 @@ export async function createApp(cfg, deps = {}) {
   const proute = (m, re, fn) => proutes.push({ m, re, fn });
   const userByPublicId = (pid) => db.prepare("SELECT * FROM users WHERE public_id=?").get(String(pid));
   const publicLimited = (req, res) => limited(res, `pub:${clientIp(req)}`, 240, 60_000);
+  route("GET", "/public/replays", async (req, res) => {
+    if (publicLimited(req, res)) return;
+    return json(res, 200, replays.list(), { "Cache-Control": "public, max-age=30" });
+  });
   route("GET", "/public/caps/rules", async (req, res) => json(res, 200, stats.capsRules(), { "Cache-Control": "public, max-age=300" }));
   // OPENLINKD daily and weekly challenges (see challenges.js).
   route("GET", "/public/challenges", async (req, res) => {

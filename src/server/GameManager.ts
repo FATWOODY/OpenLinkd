@@ -16,6 +16,7 @@ import WebSocket from "ws";
 import { Client } from "./Client";
 import { GamePhase, GameServer, JoinResult } from "./GameServer";
 import { Gatekeeper, noopGatekeeper } from "./Gatekeeper";
+import type { LiveGame } from "./IPCBridgeSchema";
 import { ClientAuth, clientAuth } from "./JoinVerify";
 
 export interface ClientSegmentCount {
@@ -120,6 +121,31 @@ export class GameManager {
     );
     this.games.set(id, game);
     return game;
+  }
+
+  // OPENLINKD phase 4: running public games anyone may watch. Only listed
+  // public games (matchmaking has no publicGameType and stays private), and
+  // none whose host hid names or limited who may join.
+  liveGames(): LiveGame[] {
+    const out: LiveGame[] = [];
+    for (const g of this.games.values()) {
+      if (!g.isPublic() || !g.hasStarted() || g.hasEnded()) continue;
+      const startedAt = g.startedAt();
+      if (startedAt === null) continue;
+      const c = g.gameConfig;
+      if (c.anonymizeNames || c.trusted || c.clanOnly) continue;
+      if ((c.allowedPublicIds?.length ?? 0) > 0) continue;
+      if (g.gameInfo().publicGameType === undefined) continue;
+      out.push({
+        gameID: g.id,
+        map: String(c.gameMap),
+        mode: String(c.gameMode),
+        teams: c.playerTeams,
+        players: g.numPlayers(),
+        startedAt,
+      });
+    }
+    return out;
   }
 
   activeGames(): number {

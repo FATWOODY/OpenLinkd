@@ -1868,6 +1868,12 @@ export class GameServer {
     return this.ended;
   }
 
+  // OPENLINKD phase 4: when the game left the lobby (null before), for the
+  // spectate list.
+  startedAt(): number | null {
+    return this._startTime;
+  }
+
   isPaused(): boolean {
     return this.paused;
   }

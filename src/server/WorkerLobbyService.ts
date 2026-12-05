@@ -238,6 +238,7 @@ export class WorkerLobbyService {
       type: "lobbyList",
       lobbies: [...publicLobbies, ...hostedLobbies],
       liveGames: this.gm.activeGames(),
+      live: this.gm.liveGames(),
     } satisfies WorkerLobbyList);
   }
 

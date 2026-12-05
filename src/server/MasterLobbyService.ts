@@ -11,6 +11,8 @@ import {
   MasterCreateGame,
   MasterLobbiesBroadcast,
   MasterUpdateGame,
+  type LiveGame,
+  LiveGameSchema,
   WorkerMessageSchema,
 } from "./IPCBridgeSchema";
 import {
@@ -43,6 +45,8 @@ export class MasterLobbyService {
   private readonly workerLobbies = new Map<number, InternalGameInfo[]>();
   // Worker id => games it last reported running (lobbies included).
   private readonly workerLiveGames = new Map<number, number>();
+  // OPENLINKD phase 4: each worker's watchable games, from its last report.
+  private readonly workerLiveList = new Map<number, LiveGame[]>();
   private readonly readyWorkers = new Set<number>();
   // gameID => consecutive broadcast cycles a hosted lobby has lost the
   // per-creator dedup or overflowed the cluster-wide cap. Losing once can be
@@ -110,6 +114,13 @@ export class MasterLobbyService {
         case "lobbyList":
           this.workerLobbies.set(workerId, this.validLobbies(msg.lobbies));
           this.workerLiveGames.set(workerId, msg.liveGames ?? 0);
+          this.workerLiveList.set(
+            workerId,
+            (msg.live ?? []).flatMap((g) => {
+              const r = LiveGameSchema.safeParse(g);
+              return r.success ? [r.data] : [];
+            }),
+          );
           // The client coalesces: at most one report a second, plus a
           // heartbeat. Every change is offered so a numClients-only change
           // still reaches the site roster within a second.
@@ -141,6 +152,7 @@ export class MasterLobbyService {
     this.workers.delete(workerId);
     this.workerLobbies.delete(workerId);
     this.workerLiveGames.delete(workerId);
+    this.workerLiveList.delete(workerId);
     this.readyWorkers.delete(workerId);
   }
 
@@ -150,6 +162,13 @@ export class MasterLobbyService {
     let total = 0;
     for (const n of this.workerLiveGames.values()) total += n;
     return total;
+  }
+
+  // OPENLINKD phase 4: running public games, most players first.
+  liveGameList(): LiveGame[] {
+    return [...this.workerLiveList.values()]
+      .flat()
+      .sort((a, b) => b.players - a.players || a.startedAt - b.startedAt);
   }
 
   isHealthy(): boolean {

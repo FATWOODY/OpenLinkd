@@ -12,6 +12,8 @@ import type {
 import "./components/leaderboard/LeaderboardTribeTable";
 import type { LeaderboardTribeTable } from "./components/leaderboard/LeaderboardTribeTable";
 import "./components/OlProgressPanels";
+import "./components/OlWatchPanels";
+import type { OlWatchBoard } from "./components/OlWatchPanels";
 import type { OlSeasonBoard } from "./components/OlProgressPanels";
 import type {
   OlBountyBoard,
@@ -59,6 +61,8 @@ export class LeaderboardModal extends BaseModal {
   private tournamentBoard?: OlTournamentBoard;
   @query("ol-bounty-board")
   private bountyBoard?: OlBountyBoard;
+  @query("ol-watch-board")
+  private watchBoard?: OlWatchBoard;
 
   private loadToken = 0;
   private lastRankedType: PlayerLadder = RankedType.OneVOne;
@@ -83,6 +87,8 @@ export class LeaderboardModal extends BaseModal {
         // OPENLINKD phase 2: Saturday Showdown and bounties.
         { key: "tournament", label: "Tournament" },
         { key: "bounties", label: "Bounties" },
+        // OPENLINKD phase 4: live games to spectate and recent replays.
+        { key: "watch", label: "Watch" },
       ],
     };
   }
@@ -97,6 +103,7 @@ export class LeaderboardModal extends BaseModal {
     if (tab === "season") return this.seasonBoard;
     if (tab === "tournament") return this.tournamentBoard;
     if (tab === "bounties") return this.bountyBoard;
+    if (tab === "watch") return this.watchBoard;
     return this.tribeTable;
   }
 
@@ -217,6 +224,9 @@ export class LeaderboardModal extends BaseModal {
         <ol-bounty-board
           class=${this.activeTab === "bounties" ? "block h-full overflow-y-auto" : "hidden"}
         ></ol-bounty-board>
+        <ol-watch-board
+          class=${this.activeTab === "watch" ? "block h-full overflow-y-auto" : "hidden"}
+        ></ol-watch-board>
       </div>
     `;
   }

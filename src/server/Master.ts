@@ -335,6 +335,14 @@ app.get("/api/health", (_req, res) => {
   }
 });
 
+// OPENLINKD phase 4: public games running now, for the Watch list. Game ids
+// of public games are already in the lobby browser before they start.
+app.get("/api/live_games", (_req, res) => {
+  const games = lobbyService?.liveGameList() ?? [];
+  res.set("Cache-Control", "no-store");
+  res.json({ games: games.slice(0, 50), serverTime: Date.now() });
+});
+
 // SPA fallback route
 app.get("/{*splat}", async function (req, res) {
   // OPENLINKD: a missing file (a path ending in an extension) is a real 404,

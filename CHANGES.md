@@ -896,3 +896,35 @@ public lobbies again, the way they did in dev.
 - Tests: `shop-api/test/clanwars.test.js`, `tests/server/OlIdentity.test.ts`,
   `tests/zbin/wire.test.ts`.
 - Backup tag `backup-pre-clanwars-20261204`.
+
+## 2026-12-04 Historical scenarios, replays and spectating (feature batch phase 4)
+
+- Spectating: workers now report their running public games (id, map, mode,
+  players, start time) with the lobby list; the master serves them at
+  `GET /api/live_games`. Matchmaking, hidden-name, trusted-only, clan-only and
+  allowlist games are never listed. A new Watch tab (Leaderboard) lists them
+  with a Spectate button that opens the game's existing `?spectate` link, so
+  the server seats the visitor as a spectator, not a player.
+- Replays: shop-api `replays.js` keeps a `replay_index` row for each archived
+  public multiplayer game (at least 60 s, same exclusions as above), filled on
+  archive and backfilled once from stored records at startup, pruned with the
+  records. `GET /public/replays` lists the newest 30; the Watch tab opens each
+  in the replay viewer through the game's archive link. Single player games are
+  never listed.
+- Historical scenarios: Europe 1805 (Age of Napoleon), 1914 (The Great War)
+  and 1939 (The Gathering Storm), single player on the stock Europe map.
+  Built in the browser with the scenario editor's own pipeline (stock map
+  start, export, test-play start): each power's land is grown over land from
+  the stock map's country anchors and a few cities it held that year, so
+  borders are approximate. Pick a power and AI difficulty from the new
+  "Historical scenarios" button on Play. Flags are ones already in
+  `resources/flags`. Usual single player rewards only.
+- Main menu: a Watch strip under the tournament strip (live count, replays,
+  historical scenarios).
+- Cut: no curated per-tile historical borders (approximate fill instead), no
+  multiplayer scenario lobbies, and the live list is per server process
+  (one cluster here), refreshed every 15 s while the tab is open.
+- Tests: `shop-api/test/replays.test.js`, `tests/server/OlLiveGames.test.ts`,
+  `tests/client/scenario/HistoricalScenarios.test.ts`; lobby service mocks
+  gained `liveGames`.
+- Backup tag `backup-pre-scenarios-20261204`.

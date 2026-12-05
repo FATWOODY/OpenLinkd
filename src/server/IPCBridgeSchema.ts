@@ -54,7 +54,22 @@ const WorkerLobbyListSchema = z.object({
   // when a draining server is empty. Optional for a worker build that
   // predates it; absent counts as zero.
   liveGames: z.number().int().min(0).optional(),
+  // OPENLINKD phase 4: the public games this worker is running, for the
+  // spectate list (Master GET /api/live_games). Validated per entry by the
+  // master with LiveGameSchema.
+  live: z.array(z.unknown()).max(500).optional(),
 });
+
+// OPENLINKD phase 4: one running public game a visitor can watch.
+export const LiveGameSchema = z.object({
+  gameID: z.string().regex(/^[A-Za-z0-9]{8,10}$/),
+  map: z.string().max(64),
+  mode: z.string().max(32),
+  teams: z.union([z.number().int(), z.string().max(32)]).optional(),
+  players: z.number().int().min(0),
+  startedAt: z.number().int().min(0),
+});
+export type LiveGame = z.infer<typeof LiveGameSchema>;
 
 const WorkerReadySchema = z.object({
   type: z.literal("workerReady"),

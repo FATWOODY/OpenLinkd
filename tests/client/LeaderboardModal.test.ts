@@ -772,6 +772,7 @@ describe("LeaderboardModal", () => {
         ["season", "Season"],
         ["tournament", "Tournament"],
         ["bounties", "Bounties"],
+        ["watch", "Watch"],
       ]);
     });
   });
