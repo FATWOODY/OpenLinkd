@@ -6,6 +6,7 @@ import { openDb } from "../src/db.js";
 import { createReplays, replayRow } from "../src/replays.js";
 
 const rec = (id, over = {}, cfg = {}) => ({
+  gitCommit: "a".repeat(40),
   info: {
     gameID: id,
     start: 1_700_000_000_000,
@@ -28,6 +29,8 @@ test("a plain public game is listed with its winner", () => {
   assert.equal(row.winner, "Alpha");
   assert.equal(row.players, 2);
   assert.equal(row.map, "Europe");
+  assert.equal(row.git_commit, "a".repeat(40));
+  assert.equal(replayRow({ ...rec("AAAAAAAD"), gitCommit: "DEV<x>" }).git_commit, null);
   assert.equal(replayRow(rec("AAAAAAAB", { winner: ["team", "Red", "c1"] })).winner, "Team Red");
   assert.equal(replayRow(rec("AAAAAAAC", { winner: undefined })).winner, null);
 });
@@ -62,4 +65,9 @@ test("index, list newest first, prune with records, backfill once", () => {
   const r2 = createReplays(db2);
   assert.equal(r2.backfill(), 1);
   assert.equal(r2.list().replays[0].gameID, "DDDDDDDA");
+  assert.equal(r2.list().replays[0].gitCommit, "a".repeat(40));
+  // Rows indexed before the build was kept get it from their record.
+  db2.prepare("UPDATE replay_index SET git_commit=NULL").run();
+  createReplays(db2).backfill();
+  assert.equal(r2.list().replays[0].gitCommit, "a".repeat(40));
 });

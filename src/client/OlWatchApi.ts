@@ -20,6 +20,8 @@ export interface ReplayRow {
   winner: string | null;
   start: number;
   duration: number;
+  /** The build that recorded it; a replay plays only on that build. */
+  gitCommit: string | null;
 }
 
 async function getJson<T>(url: string): Promise<T | null> {

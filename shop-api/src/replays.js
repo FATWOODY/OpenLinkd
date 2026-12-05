@@ -9,7 +9,8 @@ export const REPLAY_RULES = Object.freeze({ listMax: 30, minDurationSec: 60, bac
 export const REPLAYS_SCHEMA = `
 CREATE TABLE IF NOT EXISTS replay_index (
   game_id TEXT PRIMARY KEY, map TEXT, mode TEXT, teams TEXT, players INTEGER NOT NULL,
-  winner TEXT, start INTEGER NOT NULL, duration INTEGER NOT NULL, created_at INTEGER NOT NULL
+  winner TEXT, start INTEGER NOT NULL, duration INTEGER NOT NULL, created_at INTEGER NOT NULL,
+  git_commit TEXT
 );
 CREATE INDEX IF NOT EXISTS replay_index_start ON replay_index(start DESC);
 `;
@@ -41,13 +42,23 @@ export function replayRow(rec) {
     game_id: id, map: clean(cfg.gameMap), mode: clean(cfg.gameMode),
     teams: cfg.playerTeams === undefined || cfg.playerTeams === null ? null : clean(String(cfg.playerTeams)),
     players: players.length, winner, start, duration,
+    // A replay plays only on the build that recorded it (deterministic engine).
+    git_commit: typeof rec.gitCommit === "string" && /^[0-9a-f]{7,40}$/.test(rec.gitCommit) ? rec.gitCommit : null,
   };
 }
 
 export function createReplays(db, { now = Date.now } = {}) {
   db.exec(REPLAYS_SCHEMA);
-  const ins = db.prepare(`INSERT OR IGNORE INTO replay_index(game_id,map,mode,teams,players,winner,start,duration,created_at)
-    VALUES (@game_id,@map,@mode,@teams,@players,@winner,@start,@duration,@created_at)`);
+  const cols = new Set(db.prepare("PRAGMA table_info(replay_index)").all().map((c) => c.name));
+  if (!cols.has("git_commit")) db.exec("ALTER TABLE replay_index ADD COLUMN git_commit TEXT");
+  const ins = db.prepare(`INSERT OR IGNORE INTO replay_index(game_id,map,mode,teams,players,winner,start,duration,created_at,git_commit)
+    VALUES (@game_id,@map,@mode,@teams,@players,@winner,@start,@duration,@created_at,@git_commit)`);
+  const readRecord = (id) => {
+    const row = db.prepare("SELECT data FROM game_records WHERE id=?").get(id);
+    if (!row) return null;
+    const rec = JSON.parse(zlib.gunzipSync(row.data).toString("utf8"));
+    return String(rec?.info?.gameID) === id ? rec : null;
+  };
   function index(rec) {
     const row = replayRow(rec);
     if (!row) return false;
@@ -57,17 +68,21 @@ export function createReplays(db, { now = Date.now } = {}) {
   function prune() {
     return db.prepare("DELETE FROM replay_index WHERE game_id NOT IN (SELECT id FROM game_records)").run().changes;
   }
-  /** One-time fill from the newest stored multiplayer records. */
+  /**
+   * One-time fill from the newest stored multiplayer records, and the build
+   * of rows indexed before the index kept it.
+   */
   function backfill() {
-    if (db.prepare("SELECT 1 FROM replay_index LIMIT 1").get()) return 0;
     let n = 0;
-    const rows = db.prepare("SELECT id FROM game_records WHERE kind='multiplayer' ORDER BY created_at DESC LIMIT ?").all(REPLAY_RULES.backfill);
-    const get = db.prepare("SELECT data FROM game_records WHERE id=?");
-    for (const { id } of rows) {
-      try {
-        const rec = JSON.parse(zlib.gunzipSync(get.get(id).data).toString("utf8"));
-        if (String(rec?.info?.gameID) === id && index(rec)) n++;
-      } catch { /* an unreadable record is skipped */ }
+    if (!db.prepare("SELECT 1 FROM replay_index LIMIT 1").get()) {
+      const rows = db.prepare("SELECT id FROM game_records WHERE kind='multiplayer' ORDER BY created_at DESC LIMIT ?").all(REPLAY_RULES.backfill);
+      for (const { id } of rows) {
+        try { const rec = readRecord(id); if (rec && index(rec)) n++; } catch { /* an unreadable record is skipped */ }
+      }
+    }
+    const setCommit = db.prepare("UPDATE replay_index SET git_commit=? WHERE game_id=?");
+    for (const { game_id } of db.prepare("SELECT game_id FROM replay_index WHERE git_commit IS NULL LIMIT ?").all(REPLAY_RULES.backfill)) {
+      try { const rec = readRecord(game_id); const c = rec && replayRow(rec)?.git_commit; if (c) setCommit.run(c, game_id); } catch { /* skipped */ }
     }
     return n;
   }
@@ -78,7 +93,7 @@ export function createReplays(db, { now = Date.now } = {}) {
     return {
       replays: rows.map((r) => ({
         gameID: r.game_id, map: r.map, mode: r.mode, teams: r.teams, players: r.players,
-        winner: r.winner, start: r.start, duration: r.duration,
+        winner: r.winner, start: r.start, duration: r.duration, gitCommit: r.git_commit ?? null,
       })),
     };
   }

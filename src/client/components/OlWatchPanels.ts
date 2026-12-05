@@ -54,6 +54,12 @@ function goToGame(gameID: string, spectate: boolean) {
   );
 }
 
+/** Whether this build can play the replay (the engine is deterministic). */
+function replayPlayable(r: ReplayRow): boolean {
+  const commit = ClientEnv.gitCommit();
+  return commit === "DEV" || r.gitCommit === commit;
+}
+
 @customElement("ol-watch-board")
 export class OlWatchBoard extends LitElement {
   @state() private live: LiveGame[] | null = null;
@@ -140,12 +146,22 @@ export class OlWatchBoard extends LitElement {
           player${r.players === 1 ? "" : "s"}${r.winner ? ` · won by ${r.winner}` : ""}
         </div>
       </div>
-      <button
-        class="shrink-0 rounded-lg bg-white/10 px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-white hover:bg-white/20"
-        @click=${() => goToGame(r.gameID, false)}
-      >
-        Watch replay
-      </button>
+      ${
+        replayPlayable(r)
+          ? html`<button
+              class="shrink-0 rounded-lg bg-white/10 px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-white hover:bg-white/20"
+              @click=${() => goToGame(r.gameID, false)}
+            >
+              Watch replay
+            </button>`
+          : html`<span
+              class="shrink-0 rounded-lg border border-white/10 px-3 py-1.5 text-[11px] uppercase tracking-wider text-white/40"
+              title="Recorded on an earlier version of the game. A replay plays only on the version that recorded it."
+              data-replay-old
+            >
+              Older version
+            </span>`
+      }
     </li>`;
   }
 
@@ -194,7 +210,8 @@ export class OlWatchBoard extends LitElement {
             Recent replays
           </h3>
           <span class="text-xs text-white/50"
-            >Finished public games, newest first.</span
+            >Finished public games, newest first. Each plays on the game version
+            that recorded it.</span
           >
         </div>
         ${

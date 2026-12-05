@@ -908,9 +908,11 @@ public lobbies again, the way they did in dev.
 - Replays: shop-api `replays.js` keeps a `replay_index` row for each archived
   public multiplayer game (at least 60 s, same exclusions as above), filled on
   archive and backfilled once from stored records at startup, pruned with the
-  records. `GET /public/replays` lists the newest 30; the Watch tab opens each
-  in the replay viewer through the game's archive link. Single player games are
-  never listed.
+  records. `GET /public/replays` lists the newest 30 with the build that
+  recorded each; the Watch tab opens a replay in the replay viewer through the
+  game's archive link when this build recorded it, and marks older ones
+  "Older version" (the engine is deterministic, and no older builds are
+  served). Single player games are never listed.
 - Historical scenarios: Europe 1805 (Age of Napoleon), 1914 (The Great War)
   and 1939 (The Gathering Storm), single player on the stock Europe map.
   Built in the browser with the scenario editor's own pipeline (stock map
