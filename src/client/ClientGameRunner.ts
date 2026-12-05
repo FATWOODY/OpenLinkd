@@ -1263,10 +1263,13 @@ export class ClientGameRunner {
       }
       if (message.type === "turn") {
         this.health.recordTurn(performance.now());
+        // OPENLINKD: wait for the name location too. A scenario game starts
+        // past the spawn phase, before the first name placement, and going
+        // there then did nothing and never tried again.
         if (
           !this.gameView.inSpawnPhase() &&
           !hasGoneToPlayer &&
-          this.gameView.myPlayer() &&
+          this.gameView.myPlayer()?.nameLocation() !== undefined &&
           this.userSettings.goToPlayer()
         ) {
           hasGoneToPlayer = true;
