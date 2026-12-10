@@ -45,6 +45,7 @@ import {
   momentShareText,
   momentShareUrl,
 } from "../../MomentShare";
+import { showGuestPrompt } from "../../components/OlGuestPrompt";
 import { type OlRecapCard, recapFrom } from "../../OlRecapCard";
 import { Platform } from "../../Platform";
 import { CLASS_META, classIconSvg } from "../../PlayerClassMeta";
@@ -305,7 +306,9 @@ export class WinModal extends LitElement implements Controller {
               : html`<button
                   type="button"
                   data-win-action="share"
-                  class="win-action win-action-main win-action-icon ${this.tapGuard ? "opacity-60" : ""}"
+                  class="win-action win-action-share flex-1 ${
+                    this.isWin ? "order-first basis-full" : ""
+                  } ${this.tapGuard ? "opacity-60" : ""}"
                   title=${translateText("win_modal.share")}
                   aria-label=${translateText("win_modal.share")}
                   @click=${() => {
@@ -313,8 +316,10 @@ export class WinModal extends LitElement implements Controller {
                     void this._handleShare();
                   }}
                 >
-                  <span class="relative flex items-center justify-center"
-                    >${iconShare}</span
+                  <span class="relative flex items-center justify-center gap-2"
+                    >${iconShare}<span
+                      >${translateText("win_modal.share")}</span
+                    ></span
                   >
                 </button>`
           }
@@ -532,6 +537,33 @@ export class WinModal extends LitElement implements Controller {
         );
         border-color: rgba(255, 255, 255, 0.35);
         box-shadow: 0 0 14px rgba(255, 255, 255, 0.25);
+      }
+      /* OPENLINKD: Share is the way the game grows, so it is a labelled gold
+         button (a full row after a win) rather than a small icon. */
+      .win-action-share {
+        background: linear-gradient(
+          to top,
+          rgba(180, 110, 10, 0.95) 0%,
+          rgba(245, 180, 40, 0.9) 100%
+        );
+        border-color: rgba(255, 222, 130, 0.75);
+        color: #1b1200;
+        font-weight: 800;
+        min-height: 3rem;
+      }
+      .win-action-share:hover,
+      .win-action-share:focus-visible {
+        background: linear-gradient(
+          to top,
+          rgba(210, 135, 15, 1) 0%,
+          rgba(255, 205, 70, 1) 100%
+        );
+        border-color: rgba(255, 238, 180, 1);
+        box-shadow: 0 0 22px rgba(255, 200, 70, 0.6);
+      }
+      .win-action-share svg {
+        width: 1.25rem;
+        height: 1.25rem;
       }
       .win-action-icon {
         padding: 0;
@@ -1060,6 +1092,22 @@ export class WinModal extends LitElement implements Controller {
     );
   }
 
+  // OPENLINKD: the "Save your progress" card for a guest's win. Tutorials,
+  // replays and spectators don't get it; neither does anyone with an
+  // account, nor a player whose session couldn't be read (unknown).
+  private async offerAccountToGuest(): Promise<void> {
+    try {
+      const config = this.game.config();
+      if (config.isReplay() || config.gameConfig().tutorial === true) return;
+      if (!this.game.myPlayer()) return;
+      const account = await resolveXpAccount();
+      if (account.kind !== "signed_out") return;
+      showGuestPrompt();
+    } catch {
+      // A failed check just means no prompt.
+    }
+  }
+
   private async _handleShare() {
     await shareGame(this.game?.gameID());
   }
@@ -1169,6 +1217,8 @@ export class WinModal extends LitElement implements Controller {
         void this.show();
       }
     });
+    // OPENLINKD: a guest who just won is offered an account (never a block).
+    if (winUpdates.length > 0 && this.isWin) void this.offerAccountToGuest();
     // After the vote, so a figure from the end has what was voted.
     if (winUpdates.length > 0) {
       void this.updateXp(true);

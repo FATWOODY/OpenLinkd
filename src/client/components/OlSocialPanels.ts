@@ -17,6 +17,7 @@ import {
   isError,
   sendLobbyInvite,
 } from "../OlSocialApi";
+import { shareGame } from "../utilities/ShareGame";
 import { showToast } from "../Utils";
 
 const btn =
@@ -61,11 +62,20 @@ export class OlInviteFriends extends LitElement {
       (f) => presenceOf(f).status !== "offline",
     );
     return html`<div
-      class="rounded-xl border border-white/10 bg-white/5 p-3 space-y-2"
+      class="rounded-xl border border-amber-300/50 bg-amber-400/10 p-4 space-y-3 shadow-[0_0_18px_rgba(251,191,36,0.15)]"
       data-ol-invite-friends
     >
       <div class="flex flex-wrap items-center gap-2">
-        <span class="text-sm font-bold text-white flex-1">Invite friends</span>
+        <span class="text-lg font-extrabold text-white flex-1"
+          >Invite friends</span
+        >
+        <button
+          class="px-4 py-2 text-sm font-extrabold uppercase tracking-wider rounded-lg border border-amber-200/70 bg-gradient-to-t from-amber-600 to-amber-400 text-black hover:from-amber-500 hover:to-amber-300"
+          data-ol-invite-copy
+          @click=${() => void shareGame(this.gameId)}
+        >
+          Copy invite link
+        </button>
         <button
           class="${btn} bg-sky-600 hover:bg-sky-500 text-white"
           @click=${() => void this.toggle()}

@@ -239,6 +239,10 @@ export class WorkerLobbyService {
       lobbies: [...publicLobbies, ...hostedLobbies],
       liveGames: this.gm.activeGames(),
       live: this.gm.liveGames(),
+      online: {
+        menu: this.lobbyClients.size,
+        inGame: this.gm.activeClients(),
+      },
     } satisfies WorkerLobbyList);
   }
 

@@ -982,3 +982,42 @@ public lobbies again, the way they did in dev.
   `tests/client/scenario/HistoricalScenarios.test.ts`, shop-api caps and
   replays tests.
 - Backup tag `backup-pre-warmaps-20261204`.
+
+## 2026-12-09 Home screen, SEO and guest prompt (batch 5)
+
+- Players online and next lobby: workers now report their open lobby-list
+  sockets (visitors on the home screen) and their connected game clients
+  (`online` on the `lobbyList` IPC message, optional so an older worker still
+  works). The master sums them (`MasterLobbyService.onlineSnapshot`) and
+  serves `GET /api/online` (no-store): `players`, `menu`, `inGame`, `next`
+  (soonest scheduled Free For All or Teams lobby: `startsAt`, `type`,
+  `gameID`) and `serverTime`. The home strip (`ol-online-strip`) polls it
+  every 15 s and counts down against the server clock. The lobby feed closes
+  once a player joins, so nobody is counted twice. It is a live count of
+  connected browsers, not unique accounts. If the server can't be reached
+  the strip says so instead of showing numbers.
+- Invite friends: a gold "Invite friends" button in the strip (share sheet,
+  or copies the site link), and the lobby's invite card is now a prominent
+  gold-bordered card with a "Copy invite link" button (works for guests).
+- Win screen: Share is a labelled gold button (a full row after a win)
+  instead of a small icon.
+- No fixed community match time was added (asked for suggestions only).
+- SEO: served title is "OPENLINKD - Free Multiplayer Strategy .io Game"
+  (`index.html` and `main.title` in `en.json`, since the client rewrites the
+  title from it), og/twitter titles match, and the served HTML carries a real
+  h1, a short description and links to two static pages: `/how-to-play` and
+  `/faq` (`resources/public/*.html`, also at `.html`; clean routes in
+  `Master.ts`), both in `sitemap.xml`. The FAQ also has FAQPage JSON-LD. Every
+  fact on them was taken from the game's own text and code (80% land win bar,
+  75 s lobby wait from `LOBBY_WAIT_SECONDS`, Saturday Showdown 8:00 to 10:00
+  PM CT, Ranked needs a verified email, classes, buildings).
+- Guest prompt: after a signed-out player wins, a small dismissible card
+  "Save your progress and join the leaderboard" with Sign up and Sign in
+  (opens the account page in a new tab so a running game is untouched).
+  Not shown for the tutorial, replays, spectators or accounts; a dismissal
+  keeps it quiet for 7 days; it hides itself after 60 s. Guests have no
+  levels (they earn no XP), so there is no guest level-up moment to hook.
+- Tests: `tests/server/MasterLobbyServiceOnline.test.ts`,
+  `tests/client/OlOnlineStrip.test.ts`, `tests/client/OlGuestPrompt.test.ts`,
+  `tests/StaticSeoPages.test.ts`, WinModal tests, worker mocks gained
+  `activeClients`.

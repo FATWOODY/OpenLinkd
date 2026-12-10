@@ -58,6 +58,16 @@ const WorkerLobbyListSchema = z.object({
   // spectate list (Master GET /api/live_games). Validated per entry by the
   // master with LiveGameSchema.
   live: z.array(z.unknown()).max(500).optional(),
+  // OPENLINKD: who is connected to this worker right now. `menu` is the open
+  // lobby-list sockets (visitors on the home screen), `inGame` the clients
+  // connected to its game servers (lobbies and running games, spectators
+  // included). Summed by the master for GET /api/online.
+  online: z
+    .object({
+      menu: z.number().int().min(0),
+      inGame: z.number().int().min(0),
+    })
+    .optional(),
 });
 
 // OPENLINKD phase 4: one running public game a visitor can watch.

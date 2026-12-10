@@ -47,6 +47,11 @@ export class MasterLobbyService {
   private readonly workerLiveGames = new Map<number, number>();
   // OPENLINKD phase 4: each worker's watchable games, from its last report.
   private readonly workerLiveList = new Map<number, LiveGame[]>();
+  // OPENLINKD: each worker's connected visitors, from its last report.
+  private readonly workerOnline = new Map<
+    number,
+    { menu: number; inGame: number }
+  >();
   private readonly readyWorkers = new Set<number>();
   // gameID => consecutive broadcast cycles a hosted lobby has lost the
   // per-creator dedup or overflowed the cluster-wide cap. Losing once can be
@@ -114,6 +119,7 @@ export class MasterLobbyService {
         case "lobbyList":
           this.workerLobbies.set(workerId, this.validLobbies(msg.lobbies));
           this.workerLiveGames.set(workerId, msg.liveGames ?? 0);
+          this.workerOnline.set(workerId, msg.online ?? { menu: 0, inGame: 0 });
           this.workerLiveList.set(
             workerId,
             (msg.live ?? []).flatMap((g) => {
@@ -153,6 +159,7 @@ export class MasterLobbyService {
     this.workerLobbies.delete(workerId);
     this.workerLiveGames.delete(workerId);
     this.workerLiveList.delete(workerId);
+    this.workerOnline.delete(workerId);
     this.readyWorkers.delete(workerId);
   }
 
@@ -162,6 +169,43 @@ export class MasterLobbyService {
     let total = 0;
     for (const n of this.workerLiveGames.values()) total += n;
     return total;
+  }
+
+  /**
+   * OPENLINKD: who is on the site right now and when the next public lobby
+   * starts, from the workers' last reports. `players` is visitors on the home
+   * screen plus clients connected to games (the home screen's lobby feed is
+   * closed once a player joins, so nobody is counted twice). `next` is the
+   * soonest countdown among the scheduled public lobbies (Free For All and
+   * Teams), or null when none is counting down.
+   */
+  onlineSnapshot(now = Date.now()): {
+    players: number;
+    menu: number;
+    inGame: number;
+    next: { startsAt: number; type: PublicGameType; gameID: string } | null;
+  } {
+    let menu = 0;
+    let inGame = 0;
+    for (const o of this.workerOnline.values()) {
+      menu += o.menu;
+      inGame += o.inGame;
+    }
+    let next: {
+      startsAt: number;
+      type: PublicGameType;
+      gameID: string;
+    } | null = null;
+    const all = this.getAllLobbies().games;
+    for (const type of ["ffa", "team"] as const) {
+      for (const l of all[type]) {
+        if (l.startsAt === undefined || l.startsAt < now - 1000) continue;
+        if (next === null || l.startsAt < next.startsAt) {
+          next = { startsAt: l.startsAt, type, gameID: l.gameID };
+        }
+      }
+    }
+    return { players: menu + inGame, menu, inGame, next };
   }
 
   // OPENLINKD phase 4: running public games, most players first.

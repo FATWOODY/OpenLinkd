@@ -222,7 +222,7 @@ describe("WinModal tick win handling", () => {
     expect(actions[0].classList.contains("win-action-quiet")).toBe(true);
     expect(actions[1].classList.contains("win-action-quiet")).toBe(true);
     expect(actions[2].classList.contains("win-action-main")).toBe(true);
-    expect(actions[3].classList.contains("win-action-main")).toBe(true);
+    expect(actions[3].classList.contains("win-action-share")).toBe(true);
 
     actions[2].click();
     await modal!.updateComplete;

@@ -1007,6 +1007,7 @@ describe("WorkerLobbyService hosted lobbies", () => {
       game: vi.fn().mockReturnValue(null),
       activeGames: vi.fn().mockReturnValue(0),
       liveGames: vi.fn().mockReturnValue([]),
+      activeClients: vi.fn().mockReturnValue(0),
     };
     const server = new EventEmitter();
     service = new WorkerLobbyService(
@@ -1151,6 +1152,28 @@ describe("WorkerLobbyService hosted lobbies", () => {
     const lobbyList = sent.find((m) => m.type === "lobbyList");
     expect(lobbyList).toBeDefined();
     expect(lobbyList.liveGames).toBe(7);
+  });
+
+  it("reports who is connected for the home screen's players-online count", () => {
+    gm.activeClients.mockReturnValue(5);
+    connectClient();
+    delete (service as any).sendToMaster;
+    const realSend = process.send;
+    const sent: any[] = [];
+    process.send = ((msg: any, ...rest: any[]) => {
+      if (msg?.type === "lobbyList" || msg?.type === "workerReady") {
+        sent.push(msg);
+        return true;
+      }
+      return (realSend as any)?.apply(process, [msg, ...rest]) ?? true;
+    }) as any;
+    try {
+      emitBroadcast({ ffa: [], team: [], special: [], hosted: [] });
+    } finally {
+      process.send = realSend;
+    }
+    const lobbyList = sent.find((m) => m.type === "lobbyList");
+    expect(lobbyList.online).toEqual({ menu: 1, inGame: 5 });
   });
 
   it("strips creatorID from broadcasts and primed snapshots sent to clients", () => {

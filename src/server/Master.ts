@@ -343,6 +343,39 @@ app.get("/api/live_games", (_req, res) => {
   res.json({ games: games.slice(0, 50), serverTime: Date.now() });
 });
 
+// OPENLINKD SEO: crawlable static pages at clean URLs (the files are also
+// served as /how-to-play.html and /faq.html by express.static above).
+app.get(["/how-to-play", "/faq"], (req, res, next) => {
+  const name = req.path === "/faq" ? "faq" : "how-to-play";
+  res.sendFile(
+    path.join(staticDir, `${name}.html`),
+    { headers: { "Cache-Control": "public, max-age=300" } },
+    (err) => {
+      if (err) next();
+    },
+  );
+});
+
+// OPENLINKD: the home screen's "players online" and next public lobby
+// countdown. Real counts from the workers' last reports; fails closed (the
+// client shows nothing) when the lobby service isn't up.
+app.get("/api/online", (_req, res) => {
+  res.set("Cache-Control", "no-store");
+  if (!lobbyService) {
+    res.status(503).json({ error: "unavailable" });
+    return;
+  }
+  const now = Date.now();
+  const o = lobbyService.onlineSnapshot(now);
+  res.json({
+    players: o.players,
+    menu: o.menu,
+    inGame: o.inGame,
+    next: o.next,
+    serverTime: now,
+  });
+});
+
 // SPA fallback route
 app.get("/{*splat}", async function (req, res) {
   // OPENLINKD: a missing file (a path ending in an extension) is a real 404,

@@ -12,6 +12,7 @@ import "./OlProgressPanels";
 import "./OlWinterPanels";
 import "./OlWeeklyPanels";
 import "./OlWatchPanels";
+import "./OlOnlineStrip";
 import "./HomeShoutbox";
 
 @customElement("play-page")
@@ -122,6 +123,8 @@ export class PlayPage extends LitElement {
           </div>
         </div>
 
+        <!-- OPENLINKD: players online, next public lobby countdown, invite. -->
+        <ol-online-strip class="block"></ol-online-strip>
         <!-- OPENLINKD Winter 2026 event (December 2026 only), with a countdown. -->
         <ol-winter-banner class="block"></ol-winter-banner>
         <!-- OPENLINKD weekly rule for public FFA lobbies, with a countdown. -->

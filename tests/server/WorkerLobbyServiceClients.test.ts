@@ -16,6 +16,7 @@ describe("WorkerLobbyService.connectedClients", () => {
       game: vi.fn().mockReturnValue(null),
       activeGames: vi.fn().mockReturnValue(0),
       liveGames: vi.fn().mockReturnValue([]),
+      activeClients: vi.fn().mockReturnValue(0),
     };
     const server = new EventEmitter();
     service = new WorkerLobbyService(

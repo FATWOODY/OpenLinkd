@@ -448,7 +448,7 @@ describe("WinModal share button", () => {
     expect(shareButton).toBeNull();
   });
 
-  it("renders a square share button with tooltip and aria-label matching row height", async () => {
+  it("renders a labelled gold share button with tooltip and aria-label", async () => {
     const el = await createModal();
     const shareButton = el.querySelector<HTMLButtonElement>(
       'button[data-win-action="share"]',
@@ -457,8 +457,57 @@ describe("WinModal share button", () => {
     expect(shareButton?.title).toBe("Share");
     expect(shareButton?.getAttribute("aria-label")).toBe("Share");
     expect(shareButton?.classList.contains("win-action")).toBe(true);
-    expect(shareButton?.classList.contains("win-action-main")).toBe(true);
-    expect(shareButton?.classList.contains("win-action-icon")).toBe(true);
+    expect(shareButton?.classList.contains("win-action-share")).toBe(true);
+    expect(shareButton?.classList.contains("win-action-icon")).toBe(false);
+    expect(shareButton?.textContent).toContain("Share");
+  });
+
+  describe("guest account prompt after a win", () => {
+    const offer = (el: WinModal, game: Record<string, unknown>) => {
+      (el as unknown as { game: unknown }).game = game;
+      return (
+        el as unknown as { offerAccountToGuest(): Promise<void> }
+      ).offerAccountToGuest();
+    };
+    const liveGame = (extra?: { isReplay?: boolean; tutorial?: boolean }) => ({
+      myPlayer: () => ({}),
+      config: () => ({
+        isReplay: () => extra?.isReplay ?? false,
+        gameConfig: () => ({ tutorial: extra?.tutorial }),
+      }),
+    });
+    afterEach(() => {
+      document.querySelectorAll("ol-guest-prompt").forEach((e) => e.remove());
+      localStorage.clear();
+    });
+
+    it("shows for a signed-out player", async () => {
+      const el = await createModal({ isWin: true });
+      vi.mocked(resolveXpAccount).mockResolvedValue({ kind: "signed_out" });
+      await offer(el, liveGame());
+      expect(document.querySelector("ol-guest-prompt")).not.toBeNull();
+    });
+
+    it("does not show for a signed-in or unknown account, a replay or the tutorial", async () => {
+      const el = await createModal({ isWin: true });
+      vi.mocked(resolveXpAccount).mockResolvedValue({ kind: "unknown" });
+      await offer(el, liveGame());
+      expect(document.querySelector("ol-guest-prompt")).toBeNull();
+      vi.mocked(resolveXpAccount).mockResolvedValue({ kind: "signed_out" });
+      await offer(el, liveGame({ isReplay: true }));
+      await offer(el, liveGame({ tutorial: true }));
+      expect(document.querySelector("ol-guest-prompt")).toBeNull();
+    });
+  });
+
+  it("gives Share a full row after a win only", async () => {
+    const winEl = await createModal({ isWin: true });
+    const win = winEl.querySelector('button[data-win-action="share"]');
+    expect(win?.classList.contains("basis-full")).toBe(true);
+    winEl.remove();
+    const lossEl = await createModal({ isWin: false });
+    const loss = lossEl.querySelector('button[data-win-action="share"]');
+    expect(loss?.classList.contains("basis-full")).toBe(false);
   });
 
   it("appears on both the win and the death/loss modal", async () => {

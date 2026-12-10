@@ -8,7 +8,7 @@
       name="viewport"
       content="width=device-width, initial-scale=1.0, viewport-fit=cover"
     />
-    <title data-i18n="main.title">OPENLINKD</title>
+    <title data-i18n="main.title">OPENLINKD - Free Multiplayer Strategy .io Game</title>
     <link rel="manifest" href="<%- manifestHref %>" />
     <link rel="icon" type="image/svg+xml" href="<%- faviconHref %>" />
     <!-- iOS takes its home-screen icon from here before the manifest. Without it
@@ -76,7 +76,7 @@
 
     <!-- Open Graph -->
     <meta property="og:url" content="https://openlinkd.com/" />
-    <meta property="og:title" content="OPENLINKD - Multiplayer Strategy" />
+    <meta property="og:title" content="OPENLINKD - Free Multiplayer Strategy .io Game" />
     <meta
       property="og:description"
       content="A free real-time strategy game in your browser. Expand your nation, build cities and ports, trade, form alliances and conquer the map against players and AI nations."
@@ -88,7 +88,7 @@
 
     <!-- Twitter / X card -->
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="OPENLINKD - Multiplayer Strategy" />
+    <meta name="twitter:title" content="OPENLINKD - Free Multiplayer Strategy .io Game" />
     <meta name="twitter:description" content="A free real-time strategy game in your browser. Expand your nation, build cities and ports, trade, form alliances and conquer the map against players and AI nations." />
     <meta name="twitter:image" content="<%- (String(gameplayScreenshotUrl).startsWith('/') ? 'https://openlinkd.com' : '') + gameplayScreenshotUrl %>" />
 
@@ -335,8 +335,33 @@
         ></detailed-view-modal>
       </main-layout>
 
+      <!-- OPENLINKD SEO: real, crawlable text in the served HTML (not rendered
+           by JavaScript): the page's h1, what the game is, and links to the
+           static How to play and FAQ pages. -->
+      <section
+        id="ol-about"
+        class="[.in-game_&]:hidden in-[.page-open]:hidden mt-auto mx-auto w-full max-w-3xl shrink-0 px-4 pt-8 pb-4 text-center text-white/70"
+      >
+        <h1 class="text-lg font-bold text-white">
+          OPENLINKD: free multiplayer strategy game in your browser
+        </h1>
+        <p class="mt-2 text-sm">
+          OPENLINKD is a free real-time strategy .io game. Expand your nation,
+          build cities and ports, trade, form alliances and conquer the map
+          against other players and AI nations. Jump in as a guest with no
+          download and no account.
+        </p>
+        <p class="mt-2 text-sm">
+          <a class="underline hover:text-white" href="/how-to-play"
+            >How to play</a
+          >
+          &middot;
+          <a class="underline hover:text-white" href="/faq">FAQ</a>
+        </p>
+      </section>
+
       <div
-        class="[.in-game_&]:hidden in-[.page-open]:compact:hidden mt-auto flex flex-col shrink-0"
+        class="[.in-game_&]:hidden in-[.page-open]:compact:hidden flex flex-col shrink-0"
       >
         <page-footer></page-footer>
       </div>
